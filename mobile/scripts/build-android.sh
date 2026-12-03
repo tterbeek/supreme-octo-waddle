@@ -6,9 +6,9 @@ if [ -d .toolchain/jdk21 ]; then export JAVA_HOME="$PWD/.toolchain/jdk21"; fi
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 node --version
-./node_modules/.bin/tsc -p tsconfig.json
 npm test
 npm run web:build
+./node_modules/.bin/tsc -p tsconfig.json
 npx cap sync android
 ./android/gradlew -p android :app:assembleDebug --max-workers=2
 mkdir -p artifacts

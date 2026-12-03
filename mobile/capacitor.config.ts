@@ -13,6 +13,12 @@ const config: CapacitorConfig = {
     allowMixedContent: local,
     webContentsDebuggingEnabled: process.env.MOVENOTES_WEBVIEW_DEBUG === "1",
   },
-  plugins: { CapacitorHttp: { enabled: false } },
+  plugins: {
+    CapacitorHttp: { enabled: false },
+    SystemBars: { style: "LIGHT", hidden: false, insetsHandling: "native" },
+    CapacitorUpdater: { autoUpdate: false, statsUrl: "", channelUrl: "", updateUrl: "",
+      appReadyTimeout: 60000, autoDeleteFailed: true, autoDeletePrevious: true,
+      shakeMenu: false, allowShakeChannelSelector: false, httpsOnly: true },
+  },
 };
 export default config;

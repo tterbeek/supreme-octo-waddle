@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-03",
+  "apk": "mobile/artifacts/MoveNotes-capacitor-debug.apk",
+  "bytes": 12503982,
+  "sha256": "fe1c680878335f7f6bc2385c1aa7687d84d6b132c8ca6c30e71f6f12740595ab",
+  "backend": "production ljthydvstmbcgqdnqkvx",
+  "webViewDebugging": false,
+  "webTests": 320,
+  "mobileTests": 8,
+  "runtime": "Not installed or tested on physical phone yet",
+  "signing": "Development APK signature verified"
+}

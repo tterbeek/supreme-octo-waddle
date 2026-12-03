@@ -35,3 +35,75 @@ jobs:
 
       - name: Verify local Supabase schema
         run: npm run supabase:verify-local
+
+  android-update:
+    name: Publish Android UI update
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: android-production-updates
+      cancel-in-progress: false
+    env:
+      MOVENOTES_ALLOW_HOSTED_BUILD: '1'
+      MOVENOTES_ANDROID_ENV: ${{ github.workspace }}/mobile/.env.production.local
+      MOVENOTES_UPDATE_PRIVATE_KEY: ${{ github.workspace }}/mobile/.keys/update-private.pem
+      SUPABASE_URL: https://ljthydvstmbcgqdnqkvx.supabase.co
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+
+      - name: Check publishing configuration
+        env:
+          ANDROID_PUBLIC_ENV: ${{ secrets.ANDROID_PUBLIC_ENV }}
+          ANDROID_UPDATE_PRIVATE_KEY: ${{ secrets.ANDROID_UPDATE_PRIVATE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          for name in ANDROID_PUBLIC_ENV ANDROID_UPDATE_PRIVATE_KEY SUPABASE_SECRET_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "Missing GitHub Actions secret: $name. See mobile/LIVE_UPDATES.md."
+              exit 1
+            fi
+          done
+          mkdir -p mobile/.keys
+          printf '%s\n' "$ANDROID_PUBLIC_ENV" > mobile/.env.production.local
+          printf '%s\n' "$ANDROID_UPDATE_PRIVATE_KEY" > "$MOVENOTES_UPDATE_PRIVATE_KEY"
+          chmod 600 mobile/.keys/update-private.pem mobile/.env.production.local
+
+      - name: Install web and mobile tooling
+        run: |
+          npm ci
+          npm ci --prefix mobile
+
+      - name: Verify mobile update policies
+        run: npm test --prefix mobile
+
+      - name: Prepare signed Android bundle
+        run: npm run updates:prepare --prefix mobile
+
+      - name: Require compatible native APK
+        run: node mobile/scripts/check-native-release.mjs
+
+      - name: Publish only the current main commit
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          current_main=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$current_main" != "$GITHUB_SHA" ]; then
+            echo "A newer main commit exists; skipping this older update."
+            exit 0
+          fi
+          release=$(node -p "require('./mobile/verification/update-build.json').version")
+          node mobile/scripts/publish-update.mjs "mobile/artifacts/live/$release" --publish
+
+      - name: Remove publishing credentials
+        if: always()
+        run: rm -f mobile/.keys/update-private.pem mobile/.env.production.local

@@ -1,3 +1,4 @@
+import { installLiveUpdates } from "./live-updates";
 import { installLocalImages } from "./local-images";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
@@ -99,3 +100,5 @@ if (Capacitor.isNativePlatform()) {
 }
 
 if (Capacitor.isNativePlatform()) installLocalImages();
+
+if (Capacitor.isNativePlatform()) void installLiveUpdates().catch(() => {});

@@ -125,8 +125,38 @@ export async function replaceActivityEquipment(
   activityId: string,
   equipmentIds: string[]
 ) {
-  const { error } = await supabase.rpc("set_activity_equipment", { p_activity: activityId, p_ids: equipmentIds });
-  return { error };
+  const ids = [...new Set(equipmentIds)];
+  const { error } = await supabase.rpc("set_activity_equipment", { p_activity: activityId, p_ids: ids });
+  // Older hosted schemas do not yet have the challenge-aware atomic RPC.
+  // Never bypass permission, validation or network failures from an existing RPC.
+  if (!error || error.code !== "PGRST202") return { error };
+
+  const activity = await supabase.from("activities").select("id, import_status")
+    .eq("id", activityId).maybeSingle();
+  if (activity.error) return { error: activity.error };
+  if (!activity.data || activity.data.import_status !== "ready") {
+    return { error: new Error("Activity unavailable") };
+  }
+  const existing = await supabase.from("activity_equipment").select("equipment_id")
+    .eq("activity_id", activityId);
+  if (existing.error) return { error: existing.error };
+  const previous = new Set((existing.data || []).map(row => row.equipment_id));
+  const additions = ids.filter(id => !previous.has(id));
+  const removals = [...previous].filter(id => !ids.includes(id));
+  // Insert first: failed/unauthorized additions must not erase saved selections.
+  // Existing table RLS checks ownership of both activity and equipment.
+  if (additions.length) {
+    const inserted = await supabase.from("activity_equipment").insert(
+      additions.map(equipment_id => ({ activity_id: activityId, equipment_id }))
+    );
+    if (inserted.error) return { error: inserted.error };
+  }
+  if (removals.length) {
+    const deleted = await supabase.from("activity_equipment").delete()
+      .eq("activity_id", activityId).in("equipment_id", removals);
+    if (deleted.error) return { error: deleted.error };
+  }
+  return { error: null };
 }
 
 export async function replacePresetEquipment(

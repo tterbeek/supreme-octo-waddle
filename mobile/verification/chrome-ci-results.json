@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-03",
+  "apk": "mobile/artifacts/MoveNotes-capacitor-debug.apk",
+  "sha256": "ffd0ca5dca09b4031f969292696cf7a948c9e81fdc87b84f975b07ff2bdf369c",
+  "nativeId": "c0219b9d650da4556d646533",
+  "versionName": "1.2",
+  "versionCode": 3,
+  "checks": [
+    "Android build and APK signature pass",
+    "320 web tests and15 mobile tests pass",
+    "Workflow YAML/main-only/needs-verify gates validated",
+    "Signed bundle preparation matches recorded native APK",
+    "Splash mark ink within192dp safe circle",
+    "SystemBars pinned light/dark-icons with native insets; WebView debugging off"
+  ],
+  "limits": [
+    "No phone cold/warm/dark-system restart verification",
+    "No hosted GitHub Actions run or secret configuration",
+    "No production update publication"
+  ]
+}

@@ -2,7 +2,7 @@
 
 This packages the **existing PWA**. Screens, React components, styles, validation, services and backend contracts come directly from `../index.html`, `../src` and `../public`. There are no copied screens and no separate mobile UI.
 
-The independent package/lock here contains Capacitor tooling/plugins only. The root PWA dependencies, build/deployment settings and backend remain unchanged. iOS can use the same wrapper/adapters later; no iOS project has been created.
+The independent package/lock here contains Capacitor tooling/plugins only. The root PWA dependencies, web build/deployment settings and backend remain unchanged. The owner-requested GitHub CI publishing job is documented in LIVE_UPDATES.md. iOS can use the same wrapper/adapters later; no iOS project has been created.
 
 ## Install / rebuild
 
@@ -65,3 +65,7 @@ node mobile/scripts/check-boundary.mjs
 Android smoke scripts under `scripts/` use ADB/WebView debugging and fictional local users only; they are not production tooling. Test sessions/tokens are never written to reports. Retained local user/activity identifiers are test fixtures, not credentials. Test scripts can create local records; do not run against hosted data.
 
 References: [Capacitor setup](https://capacitorjs.com/docs/getting-started), [Android](https://capacitorjs.com/docs/android), [App Back/lifecycle](https://capacitorjs.com/docs/apis/app), [native sharing](https://capacitorjs.com/docs/apis/share).
+
+## Live updates
+
+Self-hosted signed Android updates are prepared under mobile/. See [LIVE_UPDATES.md](LIVE_UPDATES.md) for the one-time APK install, publishing commands, private-key backup and verification limits. No updates are published automatically by a website deployment.

@@ -2,7 +2,7 @@ import ImportingActivityCard from './ImportingActivityCard';
 import ActivityPhotoPreview from './ActivityPhotoPreview';
 import ActivityRouteMap from './ActivityRouteMap';
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { MapPin, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { SOCIAL_V2_ENABLED } from '../config/social';
 import ActivitySharingSheet from './social/ActivitySharingSheet';
 import {
@@ -125,10 +125,6 @@ function ReadyActivityCard({
     const first = equipmentItems[0];
     return typeof first?.name === "string" ? first.name.trim() : "";
   })();
-  const locationName =
-    typeof activity.locationTag?.value === "string"
-      ? activity.locationTag.value.trim()
-      : "";
   const durationLabel =
     activity.duration_min != null
       ? formatDurationMinutes(Number(activity.duration_min))
@@ -271,30 +267,9 @@ function ReadyActivityCard({
           </div>
         )}
 
-        {(locationName || equipmentName) && (
-          <div className="mb-1 flex items-center justify-center gap-2 text-sm text-gray-600 min-w-0 overflow-hidden whitespace-nowrap">
-            {locationName && (
-              <span
-                className={`inline-flex min-w-0 items-center gap-1 ${
-                  equipmentName ? "max-w-[55%]" : "max-w-full"
-                }`}
-              >
-                <MapPin size={14} strokeWidth={1.8} className="shrink-0" />
-                <span className="truncate">{locationName}</span>
-              </span>
-            )}
-            {locationName && equipmentName && (
-              <span className="shrink-0 text-gray-400">·</span>
-            )}
-            {equipmentName && (
-              <span
-                className={`min-w-0 truncate ${
-                  locationName ? "max-w-[45%]" : "max-w-full"
-                }`}
-              >
-                {equipmentName}
-              </span>
-            )}
+        {equipmentName && (
+          <div className="mb-1 text-center text-sm text-gray-600 truncate">
+            {equipmentName}
           </div>
         )}
 

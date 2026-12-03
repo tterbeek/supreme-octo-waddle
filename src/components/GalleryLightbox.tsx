@@ -7,7 +7,7 @@ import {
   useState,
   type SyntheticEvent,
 } from "react";
-import { IconX, IconMinus, IconPlus } from "@tabler/icons-react";
+import { IconX, IconMinus, IconPlus, IconMapPin } from "@tabler/icons-react";
 import { lockPageScroll, overlayStack } from "../lib/formLifecycle";
 import { createPortal } from "react-dom";
 import type { GalleryItem } from "../lib/photos";
@@ -80,6 +80,8 @@ export default function GalleryLightbox({
 
   const activeNoteText = activeItem ? getActivityNoteText(activeItem.activity) : "";
   const activeMeta = activeItem ? formatActivityMeta(activeItem.activity) : "";
+  const activeLocation = typeof activeItem?.activity?.locationTag?.value === "string"
+    ? activeItem.activity.locationTag.value.trim() : "";
   const dotsVisible = showDots && items.length > 1;
 
   useEffect(() => {
@@ -600,6 +602,12 @@ export default function GalleryLightbox({
                     {activeNoteText}
                   </div>
                 )}
+              </div>
+            )}
+            {activeLocation && (
+              <div className="mt-2 flex items-center gap-1 text-sm text-white/90">
+                <IconMapPin size={14} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />
+                <span>{activeLocation}</span>
               </div>
             )}
           </div>

@@ -52,3 +52,27 @@ native picker cancellation retains the app with the exact-version compatibility
 guard. Local image rendering required a wrapper-only HTTP-to-blob bridge.
 
 Image display follow-up: all eight persisted Journal photos have nonzero natural dimensions after the local HTTP bridge (including portrait camera capture). The bridge restricts requests to emulator storage image paths; a focused URL-boundary regression test is included.
+
+## Self-hosted updater build — 2026-12-03
+
+APK v1.1/code2 includes the latest shared UI/equipment fixes and manual-mode Capgo
+updater8.54.2.320 web tests and15 mobile tests pass. APK signing, signed release
+manifest, ZIP SHA256/integrity and matching native compatibility ID are verified.
+WebView inspection is off and updater telemetry endpoints are empty. No Supabase
+bucket or remote update was published. Pixel_8 exited139 before ADB connected;
+on-device OTA installation, form/camera continuity, session persistence and native
+watchdog rollback remain unverified. See LIVE_UPDATES.md and
+verification/live-updates-results.json.
+
+## Native appearance and automated publishing — 2026-12-03
+
+APKv1.2/code3 builds and signature verifies. System bar defaults now match the
+fixed warm window/splash/post-splash theme, dark icons are reapplied on resume/focus,
+and Capacitor native inset/keyboard handling is retained. The existing mark is padded
+for splash and adaptive launcher masks; pixel analysis confirms splash ink stays
+within the192dp circle. Phone appearance across restart/night mode remains unverified.
+
+320 web tests/15 mobile tests pass. Workflow YAML and main-only/needs-verify publishing
+gates validate. Local CI-equivalent preparation matches recorded native APK. No
+GitHub secrets configured, no hosted workflow run, no production uploads. Three
+repository secrets and owner commit/push are required. LIVE_UPDATES.md documents setup.

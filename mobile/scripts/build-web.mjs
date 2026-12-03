@@ -1,3 +1,4 @@
+import { updateKey, nativeId, bucket } from "./update-common.mjs";
 import { build } from "../../node_modules/vite/dist/node/index.js";
 import { parse } from "../../node_modules/dotenv/lib/main.js";
 import fs from "node:fs";
@@ -44,6 +45,13 @@ fs.writeFileSync(
     2,
   ) + "\n",
 );
+const key=updateKey();
+const id=nativeId(process.env.VITE_SUPABASE_URL);
+const sequence=process.env.MOVENOTES_UPDATE_SEQUENCE || "builtin";
+const updateBuild={enabled:!local,nativeId:id,version:sequence,publicKey:key.publicKey,
+ base:`${url.origin}/storage/v1/object/public/${bucket}/android/${id}/`};
+fs.writeFileSync(path.join(mobile,"src/update-build.json"),JSON.stringify(updateBuild,null,2)+"\n");
+fs.writeFileSync(path.join(mobile,"verification/update-build.json"),JSON.stringify(updateBuild,null,2)+"\n");
 process.chdir(root);
 await build({
   configFile: path.join(mobile, "vite.config.ts"),

@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "nativeId": "c0219b9d650da4556d646533",
+  "version": "1796302582393",
+  "publicKey": {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "9MuTSYOgdZLh_3RZVHcvENq8S2yO3vPnTuhtY7cqo4k"
+  },
+  "base": "https://ljthydvstmbcgqdnqkvx.supabase.co/storage/v1/object/public/mobile-updates/android/c0219b9d650da4556d646533/"
+}
