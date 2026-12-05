@@ -28,7 +28,7 @@ export function nativeId(backend) {
    // generated presence differs between a clean CI checkout and a local APK
    // build, but the effective plugin/native configuration is fingerprinted
    // separately through the locked Capacitor dependencies and native sources.
-   else if(!(folder==='android/app/src/main/res'&&relative==='res/xml/config.xml'))include.push(relative);
+   else if(relative!=='android/app/src/main/res/xml/config.xml')include.push(relative);
   }
  };
  walk('android/app/src/main/java');walk('android/app/src/main/res');

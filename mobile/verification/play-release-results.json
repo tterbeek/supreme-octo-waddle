@@ -15,7 +15,7 @@
     "android.permission.FOREGROUND_SERVICE",
     "app.movenotes.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
   ],
-  "sha256": "63feca8cb42445eadb1d5db7f10a231f20758b2f49cffa8af537b43fe2d5eb56",
+  "sha256": "1ffe2359b561e8ee8c11731f2b8df334ccd181c53581012d265fb5908468635a",
   "artifact": "mobile/artifacts/MoveNotes-play-release.aab",
   "readyForUpload": true,
   "remaining": [
@@ -25,7 +25,7 @@
     "Owner store disclosures/screenshots/account verification"
   ],
   "signature": "jarsigner verified",
-  "bytes": 8873288,
+  "bytes": 8873303,
   "readyForInternalTestUpload": true,
   "readyForPublicRelease": false
 }
