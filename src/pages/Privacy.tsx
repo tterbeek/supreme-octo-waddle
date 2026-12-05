@@ -86,8 +86,10 @@ export default function Privacy() {
         </ul>
 
         <p className="mt-2 mb-4 leading-relaxed">
-          We never sell or share your data with advertisers. Your information is
-          not used for profiling, targeted advertising, or public social features.
+          We never sell your data or share it with advertisers. Your information
+          is not used for profiling or targeted advertising. If you choose to use
+          Circle or Communities, the fields and photos you approve are shown to
+          the audiences selected in your sharing settings.
         </p>
 
         <h2 className="text-xl font-semibold text-movenotes-primary mt-8 mb-2">
@@ -120,12 +122,33 @@ export default function Privacy() {
         </p>
 
         <p className="mb-4 leading-relaxed">
-          MoveNotes does not record GPS tracks itself. When you connect a supported
-          activity service, it may import and store a simplified route to display
-          your activity on a map. Route coordinates are sent to Mapbox to render
-          maps, and route locations may be sent to Google to generate locality
-          names. Routes are not shared with Circle or Communities. You can choose
-          to export a map image, with start and finish hiding enabled by default.
+          The Android app can record a GPS route when you choose “With GPS” for a
+          live recording, grant location permission, and start recording. GPS is
+          optional: you can choose “Without GPS” to save duration only. During a
+          recording, accepted location points are stored on your device. When you
+          save the activity, its route and calculated distance are saved with the
+          activity in MoveNotes. The PWA does not provide this live GPS recorder.
+        </p>
+
+        <p className="mb-4 leading-relaxed">
+          If you connect Polar or Strava, MoveNotes may also import a route supplied
+          by that service when one is available. If you add a photo on Android and
+          the photo contains location metadata, MoveNotes may use that location to
+          show a place label with the photo. You can use MoveNotes without live GPS,
+          a connected activity service, or photo location data.
+        </p>
+
+        <p className="mb-4 leading-relaxed">
+          Route coordinates are sent to Mapbox to display activity maps. Coordinates
+          may also be sent to Google Maps Platform to look up a town or nearby place
+          name. These services receive the coordinates needed for their map or
+          location lookup. Mapbox maps may include a route when you share an
+          activity map. Start and finish areas are hidden by default in shared
+          maps. Including maps with activities shared to Circle or Communities is
+          controlled by your map-sharing consent; you can change this in the app’s
+          social settings. Other activity fields and photos follow their separate
+          sharing choices. You can also export a map image through your device’s
+          share menu.
         </p>
 
         <p className="mb-4 leading-relaxed">
