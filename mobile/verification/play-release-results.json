@@ -1,7 +1,7 @@
 {
   "package": "app.movenotes.android",
-  "version": "1.4",
-  "versionCode": "5",
+  "version": "1.5.5",
+  "versionCode": "11",
   "targetSdk": "36",
   "unsigned": false,
   "debuggable": false,
@@ -15,7 +15,7 @@
     "android.permission.FOREGROUND_SERVICE",
     "app.movenotes.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
   ],
-  "sha256": "343ac440e05df3fc123f9401568f265e234a42a0e384c17212b2a0c90caa60fb",
+  "sha256": "63feca8cb42445eadb1d5db7f10a231f20758b2f49cffa8af537b43fe2d5eb56",
   "artifact": "mobile/artifacts/MoveNotes-play-release.aab",
   "readyForUpload": true,
   "remaining": [
@@ -25,7 +25,7 @@
     "Owner store disclosures/screenshots/account verification"
   ],
   "signature": "jarsigner verified",
-  "bytes": 8850634,
+  "bytes": 8873288,
   "readyForInternalTestUpload": true,
   "readyForPublicRelease": false
 }

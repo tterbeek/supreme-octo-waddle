@@ -100,7 +100,7 @@ Without approved signing credentials, use `npm run android:bundle -- --unsigned`
 with explicit production build env; the resulting UNSIGNED.aab cannot be uploaded.
 No store credentials are required for ordinary live-update bundles.
 
-Prepared artifact: `artifacts/MoveNotes-play-release.aab` (v1.4/code5). Signature and
+Prepared artifact: `artifacts/MoveNotes-play-release.aab` (v1.5.5/code11). Signature and
 package/production-config checks are recorded in verification/play-release-results.json.
 Draft listing fields are in play/store-listing-draft.json; play/store-icon.png reuses
 the existing512px icon. Feature graphic and genuine phone screenshots remain needed.

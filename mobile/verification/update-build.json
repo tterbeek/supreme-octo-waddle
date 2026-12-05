@@ -1,11 +1,11 @@
 {
   "enabled": true,
-  "nativeId": "67663f85d1891b9cd78c6366",
+  "nativeId": "1d68b61264e3017ce3ef617a",
   "version": "builtin",
   "publicKey": {
     "kty": "OKP",
     "crv": "Ed25519",
     "x": "9MuTSYOgdZLh_3RZVHcvENq8S2yO3vPnTuhtY7cqo4k"
   },
-  "base": "https://ljthydvstmbcgqdnqkvx.supabase.co/storage/v1/object/public/mobile-updates/android/67663f85d1891b9cd78c6366/"
+  "base": "https://ljthydvstmbcgqdnqkvx.supabase.co/storage/v1/object/public/mobile-updates/android/1d68b61264e3017ce3ef617a/"
 }
