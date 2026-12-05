@@ -137,7 +137,7 @@ Commit the resulting native-release.json with the native release. A new compatib
 channel does not update older installed shells; install that new APK first. For
 UI-only changes, no native release recording or APK installation is needed.
 
-APK v1.2/code3 includes fixed warm system-bar/window colors and a padded Android12
+APK v1.3/code4 includes MoveNotes green system-bar/window colors with white icons and a padded Android12
 splash icon. Install it once to receive updates in this new native channel. The
 previous v1.1 shell remains on its separate channel. Production storage and GitHub
 secrets have not been changed by this native/automation implementation run.

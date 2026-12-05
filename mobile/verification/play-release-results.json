@@ -1,0 +1,31 @@
+{
+  "package": "app.movenotes.android",
+  "version": "1.4",
+  "versionCode": "5",
+  "targetSdk": "36",
+  "unsigned": false,
+  "debuggable": false,
+  "nativeLibraries": [],
+  "permissions": [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_MEDIA_LOCATION",
+    "android.permission.WAKE_LOCK",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.FOREGROUND_SERVICE",
+    "app.movenotes.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "sha256": "343ac440e05df3fc123f9401568f265e234a42a0e384c17212b2a0c90caa60fb",
+  "artifact": "mobile/artifacts/MoveNotes-play-release.aab",
+  "readyForUpload": true,
+  "remaining": [
+    "Owner Play Console upload/internal phone test",
+    "Repeatable reviewer access to OTP login",
+    "Mobile provider callback completion before public review",
+    "Owner store disclosures/screenshots/account verification"
+  ],
+  "signature": "jarsigner verified",
+  "bytes": 8850634,
+  "readyForInternalTestUpload": true,
+  "readyForPublicRelease": false
+}

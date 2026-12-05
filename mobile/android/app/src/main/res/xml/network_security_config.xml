@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+  <!-- Store release: all traffic must use HTTPS. Emulator exception is debug-only. -->
   <base-config cleartextTrafficPermitted="false" />
-  <!-- Emulator-only local development. Hosted Supabase must use HTTPS. -->
-  <domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain></domain-config>
 </network-security-config>

@@ -69,3 +69,110 @@ References: [Capacitor setup](https://capacitorjs.com/docs/getting-started), [An
 ## Live updates
 
 Self-hosted signed Android updates are prepared under mobile/. See [LIVE_UPDATES.md](LIVE_UPDATES.md) for the one-time APK install, publishing commands, private-key backup and verification limits. No updates are published automatically by a website deployment.
+
+## Google Play release preparation
+
+Permanent store package: `app.movenotes.android`. Development builds keep
+`app.movenotes.android.dev` via debug applicationIdSuffix. Java namespace remains
+internal implementation detail; release manifest verification confirms the store ID.
+The store app is a separate installation from the development APK; sign in again to
+access the same cloud account. No account data is migrated or deleted by packaging.
+
+Owner approved generation/use of a new upload key. Keep these backed up securely:
+
+- `.keys/android-upload.p12`: private Play upload keystore.
+- `.env.upload.local`: ignored generated passwords/path/alias. Never commit or share.
+- `.keys/update-private.pem`: separate live-update signing key, not the Play key.
+
+Public upload certificate: `play/upload-certificate.pem`. Play App Signing should
+manage the distribution app-signing key; this local key signs upload bundles only.
+
+Rebuild a signed AAB after updating the versionCode for each Play upload:
+
+```bash
+cd mobile
+node --env-file=.env.upload.local scripts/build-play.mjs
+```
+
+This selects the existing production public frontend configuration and packages
+locally. It does not upload to Google Play, deploy the website, or publish live updates.
+Without approved signing credentials, use `npm run android:bundle -- --unsigned`
+with explicit production build env; the resulting UNSIGNED.aab cannot be uploaded.
+No store credentials are required for ordinary live-update bundles.
+
+Prepared artifact: `artifacts/MoveNotes-play-release.aab` (v1.4/code5). Signature and
+package/production-config checks are recorded in verification/play-release-results.json.
+Draft listing fields are in play/store-listing-draft.json; play/store-icon.png reuses
+the existing512px icon. Feature graphic and genuine phone screenshots remain needed.
+
+Owner next steps in Play Console:
+
+1. Create MoveNotes with package app.movenotes.android and review language/free/paid choices.
+2. Test and release → Testing → Internal testing → Create release. Configure Google
+   Play App Signing and upload the signed AAB; add your tester email and use the
+   resulting opt-in link to install the Play version.
+3. Test sign-in, Journal, activity save/reflection, camera/photos, maps, Back and
+   update/restart behavior. Native provider authorization/email callbacks remain
+   documented mobile blockers; do not claim they are production-verified.
+4. Before review, supply the dedicated test account credentials via **App access**.
+   The mobile login screen offers password sign-in under **More sign-in options**.
+5. Complete store listing, content rating, target audience, ads declaration, Data
+   safety and Health apps declaration using actual functionality. Fitness/activity
+   records, account identifiers, uploaded photos, photo GPS/route coordinates, private
+   notes and optional Companion processing need accurate treatment. Service-provider
+   processing is not automatically equivalent to public sharing. Draft listing is
+   not a completed/legal-approved declaration.
+6. Review existing /privacy against current photo-GPS, route sharing and Companion
+   processing. It currently has legacy statements about route sharing/privacy; no
+   policy text was changed in this run. Verify its deletion-request section is
+   prominent and describes actual processing, and provide that public URL to Play.
+7. Personal accounts created after13Nov2023 need the applicable closed-test gate:
+   currently12 testers opted in continuously14 days before applying for production.
+   Older personal accounts are treated differently; follow the Console's actual gate.
+
+No store upload, tester invitations, account changes or public rollout performed.
+No actual Play-installed runtime result is claimed yet.
+
+### Move from internal to closed testing
+
+1. In Play Console, open **Test and release → Testing → Closed testing → Manage track**.
+   In **Testers**, add the testers' Google account emails and a contact for feedback.
+2. In **Create release**, select the existing Play bundle from the library if the
+   group should start with the internal-tested build. To test the live recorder,
+   upload the newly signed bundle with an unused version code. Review and submit
+   the release on the closed track.
+3. Share the closed-track opt-in link once the release is available. Internal
+   testers need to leave the internal test before joining the closed one. For the
+   personal-account gate, keep at least 12 testers opted in continuously for 14 days.
+
+The recorder build adds a location foreground service. Complete its declaration
+under **App content** if requested. Suggested description:
+
+> The user starts a GPS recording from the Journal. The service records the route
+> and distance while the screen is locked, with an ongoing Android notification.
+> Pausing, finishing or discarding stops location collection. Duration-only
+> recording uses no location access.
+
+For the demonstration video, show the GPS method, permission prompts, Start,
+the ongoing notification and Finish. Testers use their own email login codes.
+Google's **App access** section requests separate, reusable reviewer sign-in
+details. Use the confirmed reviewer account's email and password. In the review
+instructions, tell reviewers to open **More sign-in options** on the login screen,
+enter the password, and tap **Sign in with password**. The reviewer account needs
+the Companion access migration applied to the backend used by the Play build.
+During review the account can opt in to Companion from Settings.
+
+References: [Closed testing setup](https://support.google.com/googleplay/android-developer/answer/9845334),
+[foreground-service declaration](https://support.google.com/googleplay/android-developer/answer/13392821),
+and [reviewer sign-in requirements](https://support.google.com/googleplay/android-developer/answer/15748846).
+
+Official references checked during preparation:
+- https://support.google.com/googleplay/android-developer/answer/9859152
+- https://support.google.com/googleplay/android-developer/answer/14151465
+- https://support.google.com/googleplay/android-developer/answer/15748846
+- https://support.google.com/googleplay/android-developer/answer/13327111
+- https://support.google.com/googleplay/android-developer/answer/14738291
+
+Live updates remain limited to interpreted web assets. They must comply with Play
+policies; they cannot be used to replace native APKs or bypass review requirements.
+https://support.google.com/googleplay/android-developer/answer/16559646

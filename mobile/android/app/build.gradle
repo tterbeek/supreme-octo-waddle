@@ -1,14 +1,26 @@
 apply plugin: 'com.android.application'
 
+// Upload key is local/CI-only; never use the live-update signing key for Play.
+def uploadStore = System.getenv('MOVENOTES_UPLOAD_KEYSTORE')
+def uploadStorePassword = System.getenv('MOVENOTES_UPLOAD_STORE_PASSWORD')
+def uploadAlias = System.getenv('MOVENOTES_UPLOAD_KEY_ALIAS')
+def uploadKeyPassword = System.getenv('MOVENOTES_UPLOAD_KEY_PASSWORD')
+def signingValues = [uploadStore, uploadStorePassword, uploadAlias, uploadKeyPassword]
+def hasUploadSigning = signingValues.every { it != null && !it.isEmpty() }
+if (signingValues.any { it != null && !it.isEmpty() } && !hasUploadSigning) {
+    throw new GradleException('Incomplete upload signing configuration; set all four MOVENOTES_UPLOAD_* variables')
+}
+
+
 android {
     namespace = "app.movenotes.android.dev"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.movenotes.android.dev"
+        applicationId "app.movenotes.android"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.2"
+        versionCode 10
+        versionName "1.5.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +28,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        upload {
+            if (hasUploadSigning) {
+                storeFile file(uploadStore)
+                storePassword uploadStorePassword
+                keyAlias uploadAlias
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
     buildTypes {
+        debug {
+            applicationIdSuffix ".dev"
+        }
         release {
+            if (hasUploadSigning) signingConfig signingConfigs.upload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

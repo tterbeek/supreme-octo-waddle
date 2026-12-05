@@ -43,6 +43,7 @@ if (Capacitor.isNativePlatform()) {
     }
   });
   const openLink = async (url: string) => {
+    if (document.querySelector('.mn-recorder-fullscreen[aria-modal="true"]')) return;
     const target = nativeLinkTarget(url);
     if (
       !target ||

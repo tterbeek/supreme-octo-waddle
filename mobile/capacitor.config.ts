@@ -4,7 +4,7 @@ const local = JSON.parse(
   readFileSync("verification/build-environment.json", "utf8"),
 ).backend.startsWith("local");
 const config: CapacitorConfig = {
-  appId: "app.movenotes.android.dev",
+  appId: "app.movenotes.android",
   appName: "MoveNotes",
   webDir: "web-dist",
   server: { androidScheme: "https", cleartext: local },
@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
   },
   plugins: {
     CapacitorHttp: { enabled: false },
-    SystemBars: { style: "LIGHT", hidden: false, insetsHandling: "native" },
+    SystemBars: { style: "DARK", hidden: false, insetsHandling: "native" },
     CapacitorUpdater: { autoUpdate: false, statsUrl: "", channelUrl: "", updateUrl: "",
       appReadyTimeout: 60000, autoDeleteFailed: true, autoDeletePrevious: true,
       shakeMenu: false, allowShakeChannelSelector: false, httpsOnly: true },

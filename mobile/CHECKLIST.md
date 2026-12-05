@@ -64,3 +64,52 @@ changes still require APK updates; backend migrations remain separate.
   published by agent. Install new APK for native fixes/new update channel.
 - [ ] Actual cold/warm restart, dark-system mode, camera return and splash visuals
   on phone. Emulator was unavailable/crashed during earlier live-update run.
+
+## Green Android chrome — 2026-12-03
+
+- APKv1.3/code4: MoveNotes green (#5A7A69) native status/navigation backgrounds, white icons, native3-button contrast scrim disabled. WebView/content and splash stay warm.
+- Native build and15 mobile tests pass; APK signature and compatibility baseline checked. Phone visual verification remains pending. Install new APK for native colors; no production upload/push performed.
+
+## Google Play preparation — 2026-12-03
+
+- [x] Owner confirmed personal account and permanent app.movenotes.android; nothing uploaded before this run.
+- [x] Keep debug .dev suffix; release targets API36/min24, HTTPS-only network policy, WebView debugging off. No native .so libraries found in AAB.
+- [x] Build unsigned inspection bundle, then generate/use a new upload key after explicit owner approval. Keystore/password files ignored with0600 permissions; public certificate exported.
+- [x] Signed AABv1.4/code5 built and jarsigner verified; record verification/play-release-results.json. Reproducible command and store checklist in README.md.
+- [x] Build matching debug APK and record compatibility baseline for live-update CI.
+- [ ] Owner securely backs up .keys/android-upload.p12 and .env.upload.local (separate from live-update key).
+- [ ] Owner creates Console app/internal release and installs via opt-in; no store API access or upload used here.
+- [ ] Resolve OTP reviewer access, native provider/email callbacks, real phone acceptance and accurate policy/deletion disclosures before public review. Complete actual store listing/assets/declarations and any personal-account closed testing gate.
+
+## Movement recorder — 2026-12-04
+
+- [x] Android-only Journal entry point and GPS foreground service with an ongoing notification. Recording state and samples persist locally.
+- [x] Pause/resume, offline route preview, recovery, GPX export, existing Quick Log and reflection with stable activity IDs.
+- [x] PWA build and 320 web tests, 17 mobile tests and five Android unit tests passed. Both debug APK builds and signature/manifest checks passed. Changes are confined to mobile/.
+- [x] Local backend APK: `artifacts/MoveNotes-recorder-local.apk`. Existing production backend phone test APK: `artifacts/MoveNotes-recorder-phone.apk`. Both v1.5/code 6 use the development package. No Play or live-update publication.
+- [ ] Physical Android device acceptance. ADB showed no connected device. Follow [RECORDER.md](RECORDER.md) for permissions, lock-screen GPS, battery, offline recovery and save retry testing before preparing a Play candidate.
+
+- [x] Short-walk follow-up. APK v1.5.1/code 7 requests fixes more frequently, accepts moderate accuracy and retains adaptive movement and jump filtering. Recorder distinguishes weak signal, a first fix and a captured route. Mobile tests, Android unit tests, APK build and signature verified. Awaiting outdoor retest on the phone.
+
+- [x] Full-screen recorder replaces the route/metric switches with the preferred metric and a route map. Mapbox opens after the first fix and falls back to the local path on offline or load failure. Phone test APK rebuilt and signed, with 17 mobile tests passing.
+- [ ] Verify map rendering, offline fallback, and Pause/Resume/Finish layout on a physical Android phone.
+
+- [x] Recorder v1.5.2/code 8 warms GPS during the type picker, displays second-accurate active time and distance to 0.1 km, uses the X to confirm discard and restores active/paused sessions on Journal launch or app resume. Package, signature and 18 mobile tests verified.
+- [ ] Physical phone check for permission prompts, warm-up cancel/handoff, lock and reopen, paused stopwatch and X/Back confirmation.
+
+- [x] Recorder v1.5.3/code 9 shows the Mapbox map from the in-memory warm-up fix before Start. The point is display-only, and recorded positions take over after Start. APK and 18 mobile tests verified. Preview timing and the map transition still need phone verification.
+
+- [x] Centered full-screen recorder decisions cover Finish and discard from the recorder or prefilled Quick Log. The Android test APK builds, signature verifies and all 18 mobile tests pass. Device confirmation layout remains to be checked.
+
+## Recording methods — 2026-12-05
+
+- [x] Added per-activity GPS defaults and a session-level override. GPS setup reserves a map area and shows a blurred Brussels basemap while waiting for a fix. Duration-only mode uses a persisted timer and the existing Quick Log.
+- [x] Built `artifacts/MoveNotes-recorder-phone.apk` v1.5.4/code 10 with the existing hosted backend configuration. Type checking, 19 mobile tests, five Android unit tests, APK signature and checksum passed.
+- [ ] Physical device verification of both recording methods, lock-screen timer and map transition. ADB found no connected device. Follow [RECORDER.md](RECORDER.md).
+
+## Google Play reviewer sign-in
+
+- [x] Capacitor login keeps email codes as the default. **More sign-in options** opens password sign-in with the existing email field.
+- [x] Mobile browser verification with simulated Supabase responses covered password success and failure, switching back to email codes, and redirect after success. The unsigned v1.5.4/code 10 bundle built with 19 mobile checks passing.
+- [x] The reviewer entitlement migration and focused SQL test passed in PGlite with a fixture auth schema. The reviewer can use Companion and reserve a weekly thought with Companion enabled. Admin access stays owner-only. The full isolated Supabase suite could not start because Docker was unavailable.
+- [ ] Apply the entitlement migration to the review backend, verify login with the dedicated account on a Play-installed build, and supply its credentials through Play Console App access. The unsigned bundle needs approval for signing before upload.

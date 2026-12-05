@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {randomBytes} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {mobile} from './update-common.mjs';
+const keystore=path.join(mobile,'.keys/android-upload.p12');
+const envfile=path.join(mobile,'.env.upload.local');
+if(fs.existsSync(keystore)||fs.existsSync(envfile))throw Error('Upload signing files already exist; refusing to replace them');
+fs.mkdirSync(path.dirname(keystore),{recursive:true});
+const password=randomBytes(32).toString('base64url');
+const settings={MOVENOTES_UPLOAD_KEYSTORE:keystore,MOVENOTES_UPLOAD_STORE_PASSWORD:password,MOVENOTES_UPLOAD_KEY_ALIAS:'movenotes-upload',MOVENOTES_UPLOAD_KEY_PASSWORD:password};
+const jdk=path.join(mobile,'.toolchain/jdk21/bin/keytool');
+execFileSync(fs.existsSync(jdk)?jdk:'keytool',['-genkeypair','-keystore',keystore,'-storetype','PKCS12','-alias',settings.MOVENOTES_UPLOAD_KEY_ALIAS,'-keyalg','RSA','-keysize','2048','-sigalg','SHA256withRSA','-validity','10000','-dname','CN=MoveNotes Android Upload','-storepass:env','MOVENOTES_UPLOAD_STORE_PASSWORD','-keypass:env','MOVENOTES_UPLOAD_KEY_PASSWORD'],{env:{...process.env,...settings},stdio:['ignore','ignore','pipe']});
+fs.chmodSync(keystore,0o600);
+fs.writeFileSync(envfile,Object.entries(settings).map(([k,v])=>`${k}=${v}`).join('\n')+'\n',{mode:0o600,flag:'wx'});
+execFileSync(fs.existsSync(jdk)?jdk:'keytool',['-exportcert','-rfc','-keystore',keystore,'-alias',settings.MOVENOTES_UPLOAD_KEY_ALIAS,'-storepass:env','MOVENOTES_UPLOAD_STORE_PASSWORD','-file',path.join(mobile,'play/upload-certificate.pem')],{env:{...process.env,...settings},stdio:['ignore','ignore','pipe']});
+console.log('Upload key and ignored password file created. Back up .keys/android-upload.p12 and .env.upload.local securely. Public certificate: play/upload-certificate.pem');

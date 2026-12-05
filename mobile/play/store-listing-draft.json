@@ -1,0 +1,24 @@
+{
+  "status": "draft-owner-review",
+  "appName": "MoveNotes",
+  "packageName": "app.movenotes.android",
+  "defaultLanguage": "en-US",
+  "proposedCategory": "Health & Fitness",
+  "shortDescription": "A private movement journal. Move, log and reflect without pressure.",
+  "fullDescription": "MoveNotes is a calm place to remember your movement.\n\nLog runs, walks, rides, dance, strength, yoga and other activities. Record the details that matter to you, then optionally add how it felt, a note or photos.\n\nRevisit your memories, explore gentle trends and choose a Direction or Tiny Tweak when it helps. Your journal notes and reflections stay private. You choose which activity summaries and photos to share with your Circle or a closed Community.\n\nMove. Log. Reflect.",
+  "supportEmail": "info@movenotes.app",
+  "website": "https://movenotes.app",
+  "privacyPolicy": "https://movenotes.app/privacy",
+  "requiredOwnerDecisions": [
+    "Confirm free/paid listing and countries",
+    "Confirm target age group and content rating",
+    "Complete Data safety and Health apps declaration accurately",
+    "Provide reviewer access that does not require the owner to supply fresh OTPs",
+    "Confirm public account-deletion request URL and actual processing",
+    "Provide genuine screenshots without exposing other users data"
+  ],
+  "pendingAssets": [
+    "1024x500 feature graphic",
+    "At least two genuine phone screenshots"
+  ]
+}

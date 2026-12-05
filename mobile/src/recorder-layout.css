@@ -1,0 +1,59 @@
+.mn-recorder-fullscreen .mn-form-body:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+
+.mn-recorder-fullscreen .mn-form-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.mn-recorder-decision {
+  justify-content: center;
+}
+
+.mn-recorder-decision .mn-form-header {
+  justify-content: center;
+  border: 0;
+  text-align: center;
+}
+
+.mn-recorder-decision .mn-close {
+  display: none;
+}
+
+.mn-recorder-decision .mn-form-body {
+  width: min(100%, 28rem);
+  margin-inline: auto;
+  scrollbar-gutter: auto;
+}
+
+.mn-recording-method {
+  display: flex;
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem 0.25rem;
+  border: 2px solid var(--mn-border, rgb(90 122 105 / 25%));
+  border-radius: 0.875rem;
+  text-align: center;
+}
+
+.mn-recording-method:has(input:checked) {
+  border-color: #5a7a69;
+}
+
+.mn-recording-method:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.mn-recorder-map-blurred .mapboxgl-canvas {
+  filter: blur(4px);
+  transform: scale(1.04);
+}

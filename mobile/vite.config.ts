@@ -1,5 +1,10 @@
+import { adaptRecording } from "./recording-adapter.mjs";
+import { adaptLogin } from "./login-adapter.mjs";
 import { defineConfig, type PluginOption } from "../node_modules/vite";
 import web from "../vite.config";
+import tailwind from "tailwindcss";
+import autoprefixer from "autoprefixer";
+import tailwindConfig from "../tailwind.config.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -12,6 +17,7 @@ const plugins = (web.plugins || [])
 export default defineConfig({
   ...web,
   root,
+  css: { postcss: { plugins: [tailwind({ ...tailwindConfig, content: [...tailwindConfig.content, "./mobile/src/**/*.{ts,tsx}"] }), autoprefixer()] } },
   envDir: fileURLToPath(new URL("./.config", import.meta.url)),
   plugins: [
     ...plugins,
@@ -38,6 +44,15 @@ export default defineConfig({
           return fileURLToPath(new URL("./src/exif.ts", import.meta.url));
       },
       transform(code, id) {
+        if (id === path.join(root, "src/pages/Login.tsx")) return adaptLogin(code);
+        if (id.startsWith(root + "src/")) {
+          const modulePath = (file: string) => JSON.stringify(fileURLToPath(new URL(file, import.meta.url)));
+          const adapted = adaptRecording(code, id.slice(root.length), {
+            home: `import MovementRecorder, { useRecorderRecovery } from ${modulePath("./src/MovementRecorder.tsx")};\nimport { canRecord } from ${modulePath("./src/recording-service.ts")};\n`,
+            draft: `import { useRecordingDraft, saveRecording } from ${modulePath("./src/recording-save.ts")};\n`,
+          });
+          if (adapted !== undefined) return adapted;
+        }
         if (
           id.replace(/\\/g, "/").endsWith("/src/main.tsx") &&
           id.startsWith(root)

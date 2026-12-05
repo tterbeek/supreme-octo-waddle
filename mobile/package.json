@@ -11,7 +11,8 @@
     "test": "node tests/run.mjs",
     "updates:prepare": "node scripts/prepare-update.mjs",
     "updates:publish": "node scripts/publish-update.mjs",
-    "android:record-release": "node scripts/record-native-release.mjs"
+    "android:record-release": "node scripts/record-native-release.mjs",
+    "android:bundle": "bash scripts/build-play.sh"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

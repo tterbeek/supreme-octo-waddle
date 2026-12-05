@@ -12,5 +12,10 @@ npm run web:build
 npx cap sync android
 ./android/gradlew -p android :app:assembleDebug --max-workers=2
 mkdir -p artifacts
-cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/MoveNotes-capacitor-debug.apk
-sha256sum artifacts/MoveNotes-capacitor-debug.apk > artifacts/SHA256SUMS
+output="${MOVENOTES_DEBUG_APK:-artifacts/MoveNotes-capacitor-debug.apk}"
+cp android/app/build/outputs/apk/debug/app-debug.apk "$output"
+if [ "$output" = "artifacts/MoveNotes-capacitor-debug.apk" ]; then
+  sha256sum "$output" > artifacts/SHA256SUMS
+else
+  sha256sum "$output" > "$output.sha256"
+fi
