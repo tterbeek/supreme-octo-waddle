@@ -113,3 +113,15 @@ changes still require APK updates; backend migrations remain separate.
 - [x] Mobile browser verification with simulated Supabase responses covered password success and failure, switching back to email codes, and redirect after success. The unsigned v1.5.4/code 10 bundle built with 19 mobile checks passing.
 - [x] The reviewer entitlement migration and focused SQL test passed in PGlite with a fixture auth schema. The reviewer can use Companion and reserve a weekly thought with Companion enabled. Admin access stays owner-only. The full isolated Supabase suite could not start because Docker was unavailable.
 - [ ] Apply the entitlement migration to the review backend, verify login with the dedicated account on a Play-installed build, and supply its credentials through Play Console App access. The unsigned bundle needs approval for signing before upload.
+
+## Account and data deletion
+
+- [x] Shared Account settings entry and public deletion page, Privacy Policy link,
+  fresh email verification, deletion confirmation and recoverable receipt.
+- [x] Isolated Supabase Auth and Storage test with two disposable accounts, plus
+  the browser flow. The Android build compiles recorder and cached-file cleanup.
+- [ ] Configure the production worker secret, verified operational-log window
+  and Vault dispatch; deploy the migration, Edge Function and frontend. There
+  is no backup delay on the current Free project. Verify on a Play-installed
+  Android device with a disposable account using
+  [the deployment instructions](../docs/account-deletion.md).

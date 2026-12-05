@@ -1,9 +1,11 @@
 -- Additional lifecycle, media, pagination and rollback checks; fictional data only.
 begin;
-insert into auth.users(id,email) values
+with fixture_users as (insert into auth.users(id,email) values
  ('a1000000-0000-4000-8000-000000000001','social-owner@example.test'),
  ('b1000000-0000-4000-8000-000000000001','social-viewer@example.test'),
- ('c1000000-0000-4000-8000-000000000001','social-outsider@example.test');
+ ('c1000000-0000-4000-8000-000000000001','social-outsider@example.test') returning id)
+insert into public.social_terms_acceptances(user_id,version,accepted_at)
+ select id,'2026-12-05','2000-01-01' from fixture_users;
 insert into user_connections(requester_user_id,addressee_user_id,status) values
  ('a1000000-0000-4000-8000-000000000001','b1000000-0000-4000-8000-000000000001','accepted');
 insert into user_preferences(user_id,social_profile_image_path,social_profile_thumb_path) values

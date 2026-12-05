@@ -1,3 +1,4 @@
+import BlockedAccounts from "../components/social/BlockedAccounts";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { IconAdjustmentsAlt, IconAi, IconDatabaseExport, IconFileShredder, IconLogout, IconReload, IconRulerMeasure, IconTemplate } from '@tabler/icons-react';
@@ -11,8 +12,6 @@ import {
 } from "lucide-react";
 import ModalSheet from "../components/ModalSheet";
 import FormPage from "../components/forms/FormPage";
-import { FormActions } from "../components/forms/FormLayout";
-import { allowFormNavigation } from "../lib/formLifecycle";
 import CompanionSettings from "../components/CompanionSettings";
 import { fetchCompanionAccess } from "../services/companion.service";
 import { supabase } from "../supabaseClient";
@@ -196,12 +195,11 @@ function UnitOption({
 
 export default function SettingsPage() {
   const [exporting, setExporting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [showDeleteAccountSheet, setShowDeleteAccountSheet] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [savingUnit, setSavingUnit] = useState(false);
   const [unitError, setUnitError] = useState<string | null>(null);
   const [showUnitsSheet, setShowUnitsSheet] = useState(false);
+  const [showBlockedAccounts, setShowBlockedAccounts] = useState(false);
   const [showCompanionSheet, setShowCompanionSheet] = useState(false);
   const [companionAllowed, setCompanionAllowed] = useState(false);
   useEffect(() => {
@@ -305,22 +303,6 @@ export default function SettingsPage() {
     window.location.href = "/";
   };
 
-  const handleDeleteAccount = async () => {
-    setDeleting(true);
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    const email = user?.email || "";
-    const mailto = `mailto:info@movenotes.app?subject=${encodeURIComponent(
-      "Account deletion request"
-    )}&body=${encodeURIComponent(
-      `Please delete my MoveNotes account associated with ${email || "this email"}.`
-    )}`;
-    allowFormNavigation(() => { window.location.href = mailto; });
-    setDeleting(false);
-    setShowDeleteAccountSheet(false);
-  };
-
   const handleRestartOnboarding = () => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("movenotes_onboarding_done");
@@ -364,6 +346,7 @@ export default function SettingsPage() {
 
           <div className="space-y-1.5">
             <NavigationRow label="Social circle" to="/settings/circle" icon={Users} />
+            <ActionRow label="Blocked accounts" onClick={() => setShowBlockedAccounts(true)} />
           </div>
 
           <div className="space-y-1.5">
@@ -385,26 +368,19 @@ export default function SettingsPage() {
               onClick={handleExport}
               disabled={exporting}
             />
-            <ActionRow
-              label={deleting ? "Opening mail..." : "Delete account"}
-              icon={IconFileShredder}
-              onClick={() => setShowDeleteAccountSheet(true)}
-              disabled={deleting}
-              destructive
-            />
+
           </div>
 
-          <div className="space-y-1.5">
+          <section aria-labelledby="account-settings" className="space-y-1.5">
+            <h2 id="account-settings" className="px-3 text-sm font-semibold">Account</h2>
+            <NavigationRow label="Delete account" to="/delete-account" icon={IconFileShredder} />
             <ActionRow label="Log out" icon={IconLogout} onClick={handleLogout} />
-          </div>
+          </section>
         </div>
       </FormPage>
 
+      {showBlockedAccounts && <BlockedAccounts onClose={() => setShowBlockedAccounts(false)} />}
       {showCompanionSheet && <CompanionSettings onClose={() => setShowCompanionSheet(false)} />}
-      {showDeleteAccountSheet && <ModalSheet title="Request account deletion" presentation="dialog" busy={deleting} onClose={() => setShowDeleteAccountSheet(false)}>
-        <p>We’ll open your mail app so you can request deletion by email. Nothing is deleted here.</p>
-        <FormActions><button type="button" onClick={() => void handleDeleteAccount()} disabled={deleting}>{deleting ? "Opening mail…" : "Open mail app"}</button></FormActions>
-      </ModalSheet>}
       {showUnitsSheet ? (
         <ModalSheet title="Units" busy={savingUnit} onClose={() => setShowUnitsSheet(false)} sheetClassName="max-w-md">
           <div className="px-1 pb-2">

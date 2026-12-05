@@ -1,10 +1,12 @@
 -- Addendum release gate: one thread through every currently authorized route.
 begin;
-insert into auth.users(id,email) values
+with fixture_users as (insert into auth.users(id,email) values
  ('a8000000-0000-4000-8000-000000000001','one-owner@example.test'),
  ('b8000000-0000-4000-8000-000000000001','one-circle@example.test'),
  ('c8000000-0000-4000-8000-000000000001','one-community@example.test'),
- ('d8000000-0000-4000-8000-000000000001','one-later@example.test');
+ ('d8000000-0000-4000-8000-000000000001','one-later@example.test') returning id)
+insert into public.social_terms_acceptances(user_id,version,accepted_at)
+ select id,'2026-12-05','2000-01-01' from fixture_users;
 insert into user_preferences(user_id,social_display_name,social_profile_thumb_path) values
  ('b8000000-0000-4000-8000-000000000001','Bob','b8000000-0000-4000-8000-000000000001/thumb/profile.jpg')
  on conflict(user_id) do update set social_display_name=excluded.social_display_name,social_profile_thumb_path=excluded.social_profile_thumb_path;

@@ -1,3 +1,4 @@
+import { SocialTermsRules } from "../components/social/SocialTerms";
 import HeaderLogo from "../components/HeaderLogo";
 import PublicTopNav from "../components/PublicTopNav";
 
@@ -13,7 +14,7 @@ export default function Terms() {
           Terms of Service
         </h1>
         <p className="text-sm text-movenotes-muted mb-8 text-center">
-          Last updated: 16 March 2026
+          Last updated: 5 December 2026
         </p>
 
         <p className="mb-6 leading-relaxed">
@@ -63,6 +64,11 @@ export default function Terms() {
           <li>Attempt to access accounts that are not your own</li>
           <li>Reverse-engineer or disrupt the platform</li>
         </ul>
+
+        <section id="social-terms" className="mt-6">
+          <h3 className="mb-2 text-lg font-semibold">Circle &amp; Communities Social Terms</h3>
+          <SocialTermsRules />
+        </section>
 
         <h2 className="text-xl font-semibold text-movenotes-primary mt-8 mb-2">
           4. Privacy and Data
@@ -135,8 +141,9 @@ export default function Terms() {
           9. Account Deletion
         </h2>
         <p className="mb-4 leading-relaxed">
-          You may delete your account and request the removal of all associated
-          data at any time, either through the app or by contacting us directly.
+          You may request permanent deletion in the app’s Account settings or on the
+          public <a href="/delete-account" className="underline">account deletion page</a>.
+          The Privacy Policy explains what is deleted and which records can remain temporarily.
         </p>
 
         <h2 className="text-xl font-semibold text-movenotes-primary mt-8 mb-2">

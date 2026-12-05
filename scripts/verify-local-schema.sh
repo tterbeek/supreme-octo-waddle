@@ -79,4 +79,13 @@ if [[ -f "$repo_root/scripts/check-journey-concurrency.py" ]]; then
   python3 "$repo_root/scripts/check-journey-concurrency.py" --container "supabase_db_${verify_project_id}"
 fi
 
+if [[ "${MOVENOTES_VERIFY_ACCOUNT_DELETION:-0}" == "1" ]]; then
+  (
+    umask 077
+    cd "$local_project"
+    npx supabase status --output json > "$temp_root/account-deletion-status.json"
+  )
+  node "$repo_root/scripts/check-account-deletion-local.mjs" "$temp_root/account-deletion-status.json"
+fi
+
 echo "Local schema verification passed. No hosted Supabase project was changed."

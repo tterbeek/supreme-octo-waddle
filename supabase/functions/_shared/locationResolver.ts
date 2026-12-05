@@ -449,11 +449,12 @@ export async function resolveLocation(params: {
   lat: number;
   lng: number;
   logPrefix?: string;
+  userId?: string;
 }): Promise<ResolvedLocation | null> {
-  const { serviceClient, googleMapsApiKey, logPrefix = "[location-resolver]" } = params;
+  const { serviceClient, userId, googleMapsApiKey, logPrefix = "[location-resolver]" } = params;
   const lat = normalizeCoord(params.lat);
   const lng = normalizeCoord(params.lng);
-  const cacheKey = normalizeKey(lat, lng);
+  const cacheKey = userId ? `${userId}:${normalizeKey(lat, lng)}` : normalizeKey(lat, lng);
 
   if (serviceClient) {
     const { data: cached, error: cacheError } = await serviceClient
@@ -502,6 +503,7 @@ export async function resolveLocation(params: {
       .from("location_cache")
       .upsert({
         key: cacheKey,
+        ...(userId ? { user_id: userId } : {}),
         lat,
         lng,
         name: resolved.name,

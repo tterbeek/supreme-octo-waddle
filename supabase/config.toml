@@ -431,3 +431,6 @@ verify_jwt = false # Requires the server-only x-worker-secret header.
 
 [functions.social-route]
 verify_jwt = false # Handler verifies auth.getUser; only protected geometry is returned.
+
+[functions.account-deletion]
+verify_jwt = false # Public status uses an opaque receipt. Confirmation requires an email OTP. Worker access uses a server secret.

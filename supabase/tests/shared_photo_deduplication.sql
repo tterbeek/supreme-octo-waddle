@@ -1,6 +1,8 @@
 begin;
 update social_config set enabled=true;
-insert into auth.users(id,email) values('f8000000-0000-4000-8000-000000000001','photo-gallery@example.test');
+with fixture_users as (insert into auth.users(id,email) values('f8000000-0000-4000-8000-000000000001','photo-gallery@example.test') returning id)
+insert into public.social_terms_acceptances(user_id,version,accepted_at)
+ select id,'2026-12-05','2000-01-01' from fixture_users;
 set local role authenticated;
 set local request.jwt.claim.sub='f8000000-0000-4000-8000-000000000001';
 insert into activities(id,user_id,type,date,note_image_url) values

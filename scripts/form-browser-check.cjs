@@ -45,6 +45,32 @@ const exceptions = [];
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:(process.env.FORM_QA_URL||'http://127.0.0.1:5182')+'/scripts/form-qa/index.html'});
   await waitFor('!!window.formQA');
+  if(process.env.ACCOUNT_DELETE_ONLY==='1'){
+    await choose('settings');await click('Delete account');
+    await waitFor("location.pathname==='/delete-account'&&document.querySelector('#deletion-email')?.readOnly");
+    await views('signed-in account deletion');
+    await evaluate("window.formQA.signedOut=true;localStorage.setItem('test-delete-private','fixture');localStorage.setItem('movenotes-update-sequence:fixture','42')");
+    await choose('delete-account');await waitFor("location.pathname==='/delete-account'&&!document.querySelector('#deletion-email')?.readOnly");
+    await views('public account deletion');
+    await waitFor("!!document.querySelector('a[href^=mailto]')&&document.body.innerText.includes('without signing in')");
+    await type('#deletion-email','fictional@example.invalid');await click('Send verification code');
+    await waitFor("!!document.querySelector('#deletion-code')&&window.formQA.authRequests.at(-1).options.shouldCreateUser===false");
+    await type('#deletion-code','87654321');
+    await waitFor("[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Permanently delete account')?.disabled");
+    await evaluate("document.querySelector('input[type=checkbox]').click()");await click('Permanently delete account');
+    await waitFor("document.body.innerText.includes('Invalid fixture code.')");
+    await type('#deletion-code','12345678');await click('Permanently delete account');
+    await waitFor("document.body.innerText.includes('deletion is in progress')&&localStorage.getItem('test-delete-private')===null");
+    await waitFor("localStorage.getItem('movenotes-update-sequence:fixture')==='42'&&!!localStorage.getItem('movenotes-account-deletion-receipt')");
+    await evaluate('window.formQA.deletionComplete=true');await choose('delete-account');
+    await waitFor("document.body.innerText.includes('Your account has been deleted')&&document.body.innerText.includes('disconnect MoveNotes in Polar Flow')",200);
+    await click('Return to welcome');await waitFor("location.pathname==='/'&&localStorage.getItem('movenotes-account-deletion-receipt')===null");
+    if(await evaluate('window.formQA?.network.length||0'))throw Error('Unexpected Supabase network request');
+    results.push('public OTP, explicit confirmation, invalid code, pending receipt, cache clear and welcome redirect');
+    console.log(`Passed ${results.length} account deletion browser scenarios.`);
+    return;
+  }
+
   const overlays=['log','import','edit','edit-reflection','note','journal','journal-edit','preset-add','preset-edit','equipment-add','equipment-select','direction-choice','direction-measures','direction-add','direction-edit','tweak','tweak-adjust','companion-settings','welcome','onboarding','add-choice','type-choice','drawer','export'];
   const pages=['preset-page','equipment-page','activity-preferences','circle-profile','circle-invite','connections','settings','login','signup','polar-callback','strava-callback'];
   for(const name of (process.env.FORM_QA_SKIP_MATRIX ? [] : [...overlays,...pages])){
@@ -85,7 +111,7 @@ const exceptions = [];
   await click('Stop using this equipment');await views('equipment retirement confirmation');await click('Close Stop using this equipment');
   await type('input','Changed shoes');await escape();await click('Keep editing');await evaluate('window.formQA.fail=true');await click('Save changes');await waitFor("!!document.querySelector('[role=alert]')");
   await choose('settings');await click('Units');await views('units selector');await escape();
-  await choose('settings');await click('Delete account');await views('account deletion request');await escape();
+  await choose('settings');await click('Delete account');await waitFor("location.pathname==='/delete-account'");await views('account deletion page');await click('Back from Delete your MoveNotes account');
   await choose('activity-preferences');await click('Walk metric preference');await views('metric selector');await escape();
   await choose('edit');await click('Activity details');await type('input[type=date]','2026-10-16');await layout('expanded activity details and date');await escape();await click('Discard changes');
   await choose('direction-add');await evaluate("(()=>{const s=document.querySelector('select');s.value='month';s.dispatchEvent(new Event('change',{bubbles:true}))})()");await layout('Direction period dropdown');await escape();await click('Discard changes');

@@ -1118,6 +1118,13 @@ export type Database = {
       create_activity_preset: { Args: { p_activity: string; p_name: string }; Returns: string }
       recent_equipment_for_type: { Args: { p_type: string }; Returns: Database["public"]["Tables"]["equipment"]["Row"][] }
       social_home: { Args: Record<string, never>; Returns: Json }
+      social_terms: { Args: { p_accept_version?: string }; Returns: Json }
+      social_blocked_accounts: { Args: Record<string, never>; Returns: Json }
+      social_unblock: { Args: { p_user: string }; Returns: undefined }
+      social_safety_action: { Args: { p_activity: string; p_kind: string; p_reason?: string; p_content?: string }; Returns: undefined }
+      admin_social_reports: { Args: { p_before?: Json }; Returns: Json }
+      admin_social_report_photo: { Args: { p_report: string }; Returns: Json }
+      admin_social_resolve: { Args: { p_report: string; p_action: string }; Returns: undefined }
       social_map_consent: { Args: { p_enabled?: boolean }; Returns: Json }
       social_route_input: { Args: { p_activity: string; p_viewer: string }; Returns: string | null }
       social_set_rule: { Args: { p_audience: string; p_mode: string; p_types: string[]; p_zone: string }; Returns: undefined }

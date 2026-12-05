@@ -1,9 +1,11 @@
 begin;
 update social_config set enabled=true;
-insert into auth.users(id,email) values
+with fixture_users as (insert into auth.users(id,email) values
  ('fd000000-0000-4000-8000-000000000001','map-owner@example.test'),
  ('fd000000-0000-4000-8000-000000000002','map-viewer@example.test'),
- ('fd000000-0000-4000-8000-000000000003','map-outsider@example.test');
+ ('fd000000-0000-4000-8000-000000000003','map-outsider@example.test') returning id)
+insert into public.social_terms_acceptances(user_id,version,accepted_at)
+ select id,'2026-12-05','2000-01-01' from fixture_users;
 insert into user_connections(requester_user_id,addressee_user_id,status) values
  ('fd000000-0000-4000-8000-000000000001','fd000000-0000-4000-8000-000000000002','accepted');
 set local role authenticated;

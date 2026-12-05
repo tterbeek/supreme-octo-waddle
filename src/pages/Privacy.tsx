@@ -13,7 +13,7 @@ export default function Privacy() {
           Privacy Policy
         </h1>
         <p className="text-sm text-movenotes-muted mb-8 text-center">
-          Last updated: 28 October 2026
+          Last updated: 5 December 2026
         </p>
 
         <p className="mb-6 leading-relaxed">
@@ -164,7 +164,7 @@ export default function Privacy() {
         <ul className="list-disc list-inside space-y-1 ml-4">
           <li>All data in transit is encrypted (HTTPS/TLS)</li>
           <li>Your photos are stored privately in Supabase Storage</li>
-          <li>Your entries and media are accessible only to your account</li>
+          <li>Private Journal entries and media are accessible only through your account. Shared fields and photos are available to the audiences you choose.</li>
         </ul>
 
         <h2 className="text-xl font-semibold text-movenotes-primary mt-8 mb-2">
@@ -172,17 +172,21 @@ export default function Privacy() {
         </h2>
 
         <p className="mb-4 leading-relaxed">
-          Users may delete their account at any time.
+          Use <a className="underline" href="/delete-account">Delete your MoveNotes account</a> on the web or choose
+          Delete account in the app’s Account settings. Verify with a one-time email code or contact support for a
+          verified request if you no longer have inbox access.
         </p>
-
         <p className="mb-4 leading-relaxed">
-          Deleting an account permanently removes associated activity data and
-          reflections from MoveNotes servers within a reasonable period.
+          Deletion removes your live account, private Journal data and media, linked integration data, and your shared
+          activities, comments and reactions. Communities with other members may continue under new ownership. Copies
+          previously shared externally remain with their recipients or services.
         </p>
-
         <p className="mb-4 leading-relaxed">
-          Users may also disconnect third-party integrations such as Strava from
-          the application settings.
+          MoveNotes currently uses Supabase Free, which does not include automatic database backups or point-in-time
+          recovery. Operational logs follow the hosting retention period shown on the deletion page. A minimal deletion
+          receipt containing your account ID, request status and provider cleanup status is retained for seven days so
+          you can confirm completion and the app can clear local data. Service providers apply their own retention
+          policies to the limited data they process.
         </p>
 
         <h2 className="text-xl font-semibold text-movenotes-primary mt-8 mb-2">

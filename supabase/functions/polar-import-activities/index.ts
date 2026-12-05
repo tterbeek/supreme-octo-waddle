@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
         if (!withRoute) throw new Error('Workout details not available yet.');
         const complete = { ...session, ...withRoute };
         const title = await generateImportedActivityTitle(polarTitleInput(complete, activity.type, sports), {
-          resolveLocality: importedLocalityResolver(context.admin, Deno.env.get('GOOGLE_MAPS_API_KEY')),
+          resolveLocality: importedLocalityResolver(context.admin, Deno.env.get('GOOGLE_MAPS_API_KEY'), context.user.id),
         });
         return { title, route_polyline: polarRoutePolyline(complete), route_checked_at: new Date().toISOString() };
       }));

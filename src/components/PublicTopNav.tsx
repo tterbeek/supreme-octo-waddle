@@ -8,6 +8,7 @@ export default function PublicTopNav() {
     location.pathname === "/login" ||
     location.pathname === "/signup" ||
     location.pathname === "/privacy" ||
+    location.pathname === "/delete-account" ||
     location.pathname === "/terms" ||
     location.pathname === "/about" ||
     location.pathname === "/support";

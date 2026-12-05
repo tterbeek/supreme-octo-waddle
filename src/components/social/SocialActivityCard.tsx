@@ -1,3 +1,4 @@
+import SocialSafetyDialog, { type SafetyTarget } from "./SocialSafetyDialog";
 import SocialRouteMap from './SocialRouteMap';
 import ActivityPhotoPreview from '../ActivityPhotoPreview';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
@@ -39,6 +40,7 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [safety, setSafety] = useState<SafetyTarget>();
   const [sharingOpen, setSharingOpen] = useState(false);
   const [visible, setVisible] = useState(false);
   const card = useRef<HTMLElement>(null);
@@ -171,9 +173,17 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
         <ProfileImage name={activity.author} url={urls.profile} onError={() => setUrls(previous => ({ ...previous, profile: '' }))} />
         <p className="min-w-0 break-words"><span className="font-semibold">{activity.author}</span><span className="mx-2 text-movenotes-muted">·</span><time dateTime={activity.date} className="text-movenotes-muted">{dateLabel}</time></p>
       </div>
-      {activity.author_id===viewerId&&<div ref={menu} className="relative shrink-0" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false); }}>
+      {viewerId&&<div ref={menu} className="relative shrink-0" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false); }}>
         <button ref={menuButton} type="button" aria-label="Shared activity options" aria-haspopup="menu" aria-expanded={menuOpen} className="rounded-full p-3 text-gray-500 hover:bg-white/50" onClick={() => setMenuOpen(open => !open)}><IconDotsVertical size={18} /></button>
-        {menuOpen && <div role="menu" className="absolute right-0 top-full z-10 w-52 rounded-xl border border-warm-200 bg-warm-100 p-1 shadow-lg"><button role="menuitem" type="button" className="w-full rounded-lg px-3 py-3 text-left text-sm hover:bg-white/60" onClick={() => { setMenuOpen(false); leave.request(()=>{setBody('');setSharingOpen(true);}); }}>Modify sharing</button></div>}
+        {menuOpen && <div role="menu" className="absolute right-0 top-full z-10 w-52 rounded-xl border border-warm-200 bg-warm-100 p-1 shadow-lg">
+          {activity.author_id === viewerId
+            ? <button role="menuitem" type="button" className="w-full rounded-lg px-3 py-3 text-left text-sm hover:bg-white/60" onClick={() => { setMenuOpen(false); leave.request(()=>{setBody('');setSharingOpen(true);}); }}>Modify sharing</button>
+            : ([
+                ["activity", "Report activity"], ["user", "Report user"], ["block", "Block user"],
+              ] as const).map(([kind, label]) => <button key={kind} role="menuitem" type="button"
+                className="w-full rounded-lg px-3 py-3 text-left text-sm hover:bg-white/60"
+                onClick={() => { setMenuOpen(false); setSafety({ kind, name: activity.author }); }}>{label}</button>)}
+        </div>}
       </div>}
     </header>
     <div className="space-y-4 py-6 text-center sm:py-7">
@@ -211,8 +221,13 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
       </form>
     </section>
     {leave.confirm && <DialogSheet title="Unsaved comment" onClose={leave.keep}><DiscardPrompt keep={leave.keep} discard={() => { setBody(''); leave.discard(); }} /></DialogSheet>}
-    {selectedComment && <CommentActions activityId={activity.id} comment={selectedComment} onClose={()=>setSelectedComment(null)} onUpdated={value=>{++sequence.current;setDiscussion(value);setRefreshComments(n=>n+1);}}/>}
+    {selectedComment && <CommentActions activityId={activity.id} comment={selectedComment} viewerId={viewerId} onBlocked={()=>setRefreshComments(n=>n+1)} onClose={()=>setSelectedComment(null)} onUpdated={value=>{++sequence.current;setDiscussion(value);setRefreshComments(n=>n+1);}}/>}
+    {safety && <SocialSafetyDialog activity={activity.id} target={safety} onClose={()=>setSafety(undefined)} />}
     {sharingOpen && <ActivitySharingSheet activityId={activity.id} onClose={()=>setSharingOpen(false)}/>}
-    <GalleryLightbox open={active !== null} items={items} activeIndex={active || 0} onActiveIndexChange={setActive} onClose={() => setActive(null)} signedImages={fullUrls} signedThumbs={urls} />
+    <GalleryLightbox open={active !== null} items={items} activeIndex={active || 0} onActiveIndexChange={setActive} onClose={() => setActive(null)} signedImages={fullUrls} signedThumbs={urls}
+      onReport={viewerId && activity.author_id !== viewerId ? index => {
+        setActive(null);
+        setSafety({ kind: 'photo', content: activity.photos[index].id, name: activity.author });
+      } : undefined} />
   </article>;
 }

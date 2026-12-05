@@ -1,9 +1,11 @@
 begin;
 update social_config set enabled=true;
-insert into auth.users(id,email) values
+with fixture_users as (insert into auth.users(id,email) values
  ('b5000000-0000-4000-8000-000000000001','curated-owner@example.test'),
  ('b5000000-0000-4000-8000-000000000002','curated-member@example.test'),
- ('b5000000-0000-4000-8000-000000000003','curated-outsider@example.test');
+ ('b5000000-0000-4000-8000-000000000003','curated-outsider@example.test') returning id)
+insert into public.social_terms_acceptances(user_id,version,accepted_at)
+ select id,'2026-12-05','2000-01-01' from fixture_users;
 insert into communities(id,owner_id,name) values('b5100000-0000-4000-8000-000000000001','b5000000-0000-4000-8000-000000000001','Curated fixture');
 insert into community_members(community_id,user_id,role,status,joined_at) values
  ('b5100000-0000-4000-8000-000000000001','b5000000-0000-4000-8000-000000000001','owner','active','2019-01-01'),

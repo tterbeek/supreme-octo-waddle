@@ -1,3 +1,6 @@
+import DeleteAccountPage from "../../src/pages/DeleteAccountPage";
+import SocialTermsPrompt from "../../src/components/social/SocialTerms";
+import AdminSocialReports from "../../src/components/social/AdminSocialReports";
 import { curatedJourneys,journeyPosition } from '../../src/lib/curatedJourneys';
 import CuratedJourneyDetails from '../../src/components/journeys/CuratedJourneyDetails';
 import ModalSheet from '../../src/components/ModalSheet';
@@ -135,11 +138,12 @@ qa.resetAccountEmail=()=>{qa.emailUser={...user,email:'original@example.invalid'
 qa.finishAccountEmail=()=>{qa.emailUser={...qa.emailUser,email:qa.emailUser.new_email,new_email:''};emailAuthListeners.forEach(callback=>callback('USER_UPDATED',{user:qa.emailUser}));};
 
 auth.getUser = async () => ({ data: { user: ["owner-admin","owner-weekly"].includes(qa.case)?qa.ownerUser:["profile-email","email-change-callback"].includes(qa.case)?qa.emailSignedOut?null:qa.emailUser:(qa as any).signedOut?null:qa.case === "admin-weekly" ? { ...user, id: "7725b4a2-16df-47dd-bae0-c7695717a342", email: "renamed-owner@example.invalid" } : user }, error: null });
-auth.getSession = async () => ({ data: { session: { user:qa.case==="profile-email"?qa.emailUser:user, access_token: "fictional-not-a-token" } }, error: null });
+auth.getSession = async () => ({ data: { session: qa.signedOut ? null : { user:qa.case==="profile-email"?qa.emailUser:user, access_token: "fictional-not-a-token" } }, error: null });
 auth.onAuthStateChange = (callback:(event:string,session:any)=>void) => {emailAuthListeners.add(callback);return {data:{subscription:{unsubscribe(){emailAuthListeners.delete(callback);}}}};};
 auth.updateUser=async(attributes:any,options:any)=>{qa.emailRequests.push({attributes,options});await wait();if(qa.emailFail)return {data:{user:null},error:{message:'Email change could not be requested'}};qa.emailUser={...qa.emailUser,new_email:attributes.email};emailAuthListeners.forEach(callback=>callback('USER_UPDATED',{user:qa.emailUser}));return {data:{user:qa.emailUser},error:null};};
 auth.resend=async(options:any)=>{qa.emailResends.push(options);await wait();return {error:qa.emailFail?{message:'Please wait before requesting another email'}:null};};
 auth.signInWithOtp = async (options:any) => { qa.authRequests=(qa.authRequests||[]).concat([options]);await wait(); return { error: qa.authError ? {message:qa.authError} : qa.fail ? { message: "Simulated auth error" } : null }; };
+auth.signOut = async () => { qa.signedOut = true; return { error: null }; };
 auth.verifyOtp = async () => { await wait(); return { data: { session: { user }, user }, error: qa.fail ? { message: "Simulated auth error" } : null }; };
 (supabase as any).from = (table: string) => {
   let op = "read"; let payload: any; let filters: any[] = []; const ranges: Array<[string,string,unknown]> = []; let selection = "";
@@ -193,11 +197,23 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
   if(name==='set_activity_equipment'){qa.writes.push({table:'activity_equipment',op:'replace',payload:args.p_ids.map((id:string)=>({activity_id:args.p_activity,equipment_id:id}))});return {data:null,error:qa.fail?{message:'Simulated equipment error'}:null};}
   if(name==='refresh_activity_bike_default')return {data:null,error:null};
   if(name==='recent_equipment_for_type')return {data:equipment.filter(e=>e.activity_types?.includes(args.p_type)).slice(0,2),error:null};
+  if(name==='admin_social_reports')return {data:qa.safetyReportResolved?[]:[{id:'sample-report',kind:'photo',reason:'Review this image',subject:'Fictional friend',created_at:'2026-10-25T09:00:00Z',has_photo:true,evidence:null}],error:null};
+  if(name==='admin_social_resolve'){qa.safetyReportResolved=true;qa.writes.push({table:name,payload:args});return {data:null,error:null};}
+  if(name==='social_terms'){
+    if(args.p_accept_version){qa.acceptedSocialTerms=true;qa.writes.push({table:name,payload:args});}
+    return {data:{version:'2026-12-05',accepted:!!qa.acceptedSocialTerms},error:null};
+  }
+  if(name==='social_blocked_accounts')return {data:qa.safetyBlocked?[{id:'fictional-friend',name:'Fictional friend'}]:[],error:null};
   if(name.startsWith('social_')){
     if(qa.socialReadDelay)await new Promise(resolve=>setTimeout(resolve,qa.socialReadDelay));
     if(qa.fail)return {data:null,error:{message:'Simulated social error'}};
     const read=name==='social_journey_route'||name==='social_journey_catalog'||name==='social_journey_details'||name==='social_map_consent'&&args.p_enabled===undefined||name==='social_home'||name==='social_feed'||name==='social_activity'&&!args.p_change||name==='social_community'&&args.p_action==='get'||name==='social_discussion'&&args.p_action==='read'||name==='social_own_comments'||name==='social_challenges'&&args.p_action==='list'||name==='social_invite'&&['preview','get'].includes(args.p_action);
     if(!read){qa.writes.push({table:name,payload:args});await wait();}
+    if(name==='social_safety_action'){
+      if(args.p_kind==='block')qa.safetyBlocked=true;
+      return {data:null,error:null};
+    }
+    if(name==='social_unblock'){qa.safetyBlocked=false;return {data:null,error:null};}
     if(name==='social_map_consent'){
       if(args.p_enabled!==undefined)qa.mapConsent=args.p_enabled;
       return {data:{decided:qa.mapConsent!==undefined&&qa.mapConsent!==null,enabled:qa.mapConsent===true,has_route:!!qa.mapHasRoute},error:null};
@@ -209,7 +225,7 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
       return {data:{...socialSharing,audiences:socialSharing.audiences.map((a:any)=>({...a}))},error:null};
     }
     if(name==='social_feed'&&args.p_activity==='social-owned-activity')return {data:[{...socialRows[0],id:'social-owned-activity',author_id:user.id,author:'You',contexts:[]}],error:null};
-    if(name==='social_feed')return {data:socialRows.filter(a=>!args.p_activity||a.id===args.p_activity).map(a=>({...a,has_map:!!qa.mapHasRoute&&qa.mapConsent===true,comment_count:(socialComments[a.id]||[]).length,reaction_counts:socialReactions[a.id]?[{reaction:socialReactions[a.id],count:1}]:[],contexts:args.p_audience?a.contexts.filter((c:any)=>args.p_audience==='00000000-0000-0000-0000-000000000001'?c.kind==='circle':c.audience===args.p_audience):a.contexts})).filter(a=>a.contexts.length),error:null};
+    if(name==='social_feed')return {data:socialRows.filter(a=>!qa.safetyBlocked&&(!args.p_activity||a.id===args.p_activity)).map(a=>({...a,has_map:!!qa.mapHasRoute&&qa.mapConsent===true,comment_count:(socialComments[a.id]||[]).length,reaction_counts:socialReactions[a.id]?[{reaction:socialReactions[a.id],count:1}]:[],contexts:args.p_audience?a.contexts.filter((c:any)=>args.p_audience==='00000000-0000-0000-0000-000000000001'?c.kind==='circle':c.audience===args.p_audience):a.contexts})).filter(a=>a.contexts.length),error:null};
     if(name==='social_community'){
       if(args.p_action==='create'){const id='community-created';if(!socialAudiences.some(a=>a.community_id===id))socialAudiences.push({id:'audience-created',kind:'community',community_id:id,name:args.p_data.name,description:args.p_data.description,role:'owner',mode:'manual',types:[]});return {data:{id},error:null};}
       if(args.p_action==='edit')Object.assign(socialAudiences.find(a=>a.community_id===args.p_id),{name:args.p_data.name,description:args.p_data.description});
@@ -224,6 +240,7 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
     }
     if(name==='social_discussion'){
       const c=args.p_activity;const p=args.p_data||{};socialComments[c]??=[];
+      if(args.p_action==='comment'&&qa.requireSocialTerms&&!qa.acceptedSocialTerms)return {data:null,error:{message:'Accept the Social Terms before publishing.'}};
       if(args.p_action==='comment')socialComments[c].push({id:'my-comment-'+qa.writes.length,author_id:user.id,author:'You',body:p.body,created_at:new Date().toISOString(),can_delete:true});
       if(args.p_action==='delete_comment')socialComments[c]=socialComments[c].filter((x:any)=>x.id!==p.id);
       if(args.p_action==='reaction')socialReactions[c]=p.reaction;
@@ -290,6 +307,18 @@ Object.defineProperty(supabase, "functions", { value: { invoke: async (name: str
   }
   if(name==='polar-activity-route'&&qa.case==='share-map-legacy')return {data:{polyline:encodeRoute([[50.83,4.43],[50.85,4.43],[50.85,4.46],[50.87,4.46]])},error:null};
   if(name==='polar-activity-route')return {data:{polyline:qa.case==='map-none'?null:encodeRoute([[50.835,4.435],[50.837,4.438],[50.839,4.436],[50.838,4.431],[50.835,4.435]])},error:qa.fail?{message:'Simulated route failure'}:null};
+  if(name==='social-media'&&(options as any)?.body?.report)return {data:{url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="green"/></svg>')},error:null};
+  if(name==='account-deletion'){
+    const body=(options as any).body;
+    if(body.action==='policy')return {data:{available:true,backupDays:7,logDays:7,ledgerDays:8},error:null};
+    if(body.action==='confirm'){
+      if(body.code!=='12345678')return {data:null,error:{context:Response.json({error:'Invalid fixture code.'},{status:401})}};
+      qa.deletionReceipt=body.receipt;
+      return {data:{state:'pending',userId:user.id},error:null};
+    }
+    if(body.receipt!==qa.deletionReceipt)return {data:null,error:{context:Response.json({error:'Fixture receipt unavailable.'},{status:404})}};
+    return {data:{state:qa.deletionComplete?'complete':'pending',polarConnected:!!qa.deletionComplete},error:null};
+  }
   if(name==='social-route')return {data:{segments:[[[50.01,4],[50.02,4],[50.03,4]]]},error:null};
   if(name==='social-media'&&(options as any)?.body?.challenge)return {data:{url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="330"><rect width="900" height="330" fill="#bad3c4"/><circle cx="450" cy="165" r="135" fill="#5a7c6d"/><path d="M0 280 900 90" stroke="#f3dfae" stroke-width="15"/><text x="450" y="175" text-anchor="middle" font-family="sans-serif" font-size="36" fill="#fff">Fictional Community cover</text></svg>'),expires_in:60},error:null};
   if(name==='social-media'&&(options as any)?.body?.photo?.startsWith('qa-')){const portrait=(options as any).body.photo==='qa-portrait';return {data:{url:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${portrait?400:600}" height="${portrait?600:400}" viewBox="0 0 600 400"><rect width="600" height="400" fill="#b7c9ac"/><path d="M0 400 280 150 600 400" fill="#6e8b73"/><circle cx="460" cy="85" r="45" fill="#f3dfae"/><text x="300" y="365" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#fff">Fictional shared photo</text></svg>`),expires_in:60},error:null};}
@@ -391,6 +420,7 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     case "profile-email": return <ProfileSettingsPage/>;
     case "email-change-callback": return <EmailChangePage/>;
     case "trends": return <TrendsScenario/>;
+    case 'social-admin-reports': return <AdminSocialReports/>;
     case 'social-page': return <SocialPage/>;
     case 'social-sharing': return <ActivitySharingSheet activityId="social-owned-activity" onClose={close} onSaved={saved}/>;
     case 'community-join': return <CommunityJoinPage/>;
@@ -455,13 +485,14 @@ function Harness() {
   const [name, setName] = useState(""); const [key, setKey] = useState(0); const [open, setOpen] = useState(false);
   const [unitSystem, setUnitSystem] = useState<"metric" | "imperial">("metric");
   const navigate = useNavigate(); const location = useLocation();
-  qa.select = (value: string) => { allowFormNavigation(() => navigate(value === "circle-invite" ? "/circle/invite/fictional" : value==='community-join'?'/community/join/'+'a'.repeat(64):value==='memories-nav'?'/memories':"/forms", { replace: true })); qa.case = value; qa.fail = false; qa.delay = 0; setName(value); setKey(n => n + 1); setOpen(true); };
+  qa.select = (value: string) => { allowFormNavigation(() => navigate(value === "circle-invite" ? "/circle/invite/fictional" : value==='community-join'?'/community/join/'+'a'.repeat(64):value==='memories-nav'?'/memories':value==='delete-account'?'/delete-account':"/forms", { replace: true })); qa.case = value; qa.fail = false; qa.delay = 0; setName(value); setKey(n => n + 1); setOpen(true); };
   qa.setUnits = setUnitSystem;
   qa.checkpoint = () => allowFormNavigation(() => navigate("/forms?checkpoint=1"));
   qa.navigate = (to: string) => navigate(to);
   const close = () => { qa.closed++; setOpen(false); };
-  return <UnitContext.Provider value={{ unitSystem, setUnitSystem }}><FormNavigationGuard />
+  return <UnitContext.Provider value={{ unitSystem, setUnitSystem }}><FormNavigationGuard /><SocialTermsPrompt />
     <main className="p-4" style={{ minHeight: 1800 }}><button type="button" onClick={() => setOpen(true)}>Open form</button><p>Fictional form QA only</p>
+      {location.pathname==='/delete-account'&&<DeleteAccountPage account={qa.signedOut?undefined:user}/>}
       {name==='memories-nav'?<MemoryNavigationFixture key={key}/>:(["/forms","/settings","/settings/profile","/settings/circle","/circle","/signup","/login","/auth/email-change"].includes(location.pathname) || location.pathname.startsWith("/circle/invite/") || location.pathname.startsWith('/community/join/')) && open && <Scenario key={key+location.pathname} name={location.pathname==="/auth/email-change"?"email-change-callback":location.pathname==="/signup"?"signup":location.pathname==="/login"?"login":location.pathname==="/settings/profile"?"profile-settings":location.pathname==="/settings"?"settings":location.pathname==="/settings/circle"?"circle-connections":name} close={close} saved={() => qa.saved++} />}
     </main>
   </UnitContext.Provider>;

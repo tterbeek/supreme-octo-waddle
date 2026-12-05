@@ -7,7 +7,7 @@ import {
   useState,
   type SyntheticEvent,
 } from "react";
-import { IconX, IconMinus, IconPlus, IconMapPin } from "@tabler/icons-react";
+import { IconFlag, IconX, IconMinus, IconPlus, IconMapPin } from "@tabler/icons-react";
 import { lockPageScroll, overlayStack } from "../lib/formLifecycle";
 import { createPortal } from "react-dom";
 import type { GalleryItem } from "../lib/photos";
@@ -22,6 +22,7 @@ type GalleryLightboxProps = {
   signedImages: Record<string, string>;
   signedThumbs: Record<string, string>;
   showDots?: boolean;
+  onReport?: (index: number) => void;
 };
 
 export default function GalleryLightbox({
@@ -33,6 +34,7 @@ export default function GalleryLightbox({
   signedImages,
   signedThumbs,
   showDots = true,
+  onReport,
 }: GalleryLightboxProps) {
   const overlayId = useId();
   const [chromeVisible, setChromeVisible] = useState(false);
@@ -505,6 +507,15 @@ export default function GalleryLightbox({
         className="absolute top-4 right-4 z-[1] flex items-center gap-2 rounded-full bg-black/55 px-2 py-1.5 text-white/95 backdrop-blur"
         data-gallery-ui
       >
+        {onReport && <button
+          type="button"
+          aria-label="Report photo"
+          className="rounded-full p-1.5 hover:bg-white/10"
+          onClick={event => {
+            event.stopPropagation();
+            onReport(activeIndex);
+          }}
+        ><IconFlag size={20} aria-hidden="true" /></button>}
         <button
           type="button"
           onClick={(event) => {

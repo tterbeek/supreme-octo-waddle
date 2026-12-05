@@ -1,41 +1,50 @@
-import { useId, useState } from 'react';
-import { IconFlag, IconTrash } from '@tabler/icons-react';
-import DialogSheet from '../DialogSheet';
-import FormTextarea from '../forms/FormTextarea';
-import { FormActions, FormError } from '../forms/FormLayout';
-import { socialConversation, type Conversation, type SocialComment } from '../../services/social.service';
+import { useState } from "react";
+import { IconFlag, IconTrash, IconUserOff } from "@tabler/icons-react";
+import DialogSheet from "../DialogSheet";
+import { FormError } from "../forms/FormLayout";
+import { socialConversation, type Conversation, type SocialComment } from "../../services/social.service";
+import SocialSafetyDialog, { type SafetyTarget } from "./SocialSafetyDialog";
 
-export default function CommentActions({ activityId, comment, onClose, onUpdated }: {
+export default function CommentActions({ activityId, comment, viewerId, onClose, onUpdated, onBlocked }: {
   activityId: string;
   comment: SocialComment;
+  viewerId?: string;
   onClose: () => void;
   onUpdated: (value: Conversation) => void;
+  onBlocked: () => void;
 }) {
-  const id = useId();
-  const [reporting, setReporting] = useState(false);
-  const [reason, setReason] = useState('');
+  const [target, setTarget] = useState<SafetyTarget>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const act = async (action: 'report' | 'delete_comment') => {
-    setBusy(true); setError('');
+  const [error, setError] = useState("");
+  const other = viewerId && viewerId !== comment.author_id;
+  const actionClass = "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm hover:bg-white/50";
+
+  async function remove() {
+    setBusy(true);
+    setError("");
     try {
-      const value = await socialConversation(activityId, action, action === 'report' ? { comment: comment.id, reason } : { id: comment.id });
-      onUpdated(value); onClose();
-    } catch (e) { setError((e as Error).message); }
+      onUpdated(await socialConversation(activityId, "delete_comment", { id: comment.id }));
+      onClose();
+    } catch (failure) { setError((failure as Error).message); }
     finally { setBusy(false); }
-  };
-  return <DialogSheet title={reporting ? 'Report comment' : 'Comment actions'} onClose={onClose} busy={busy} dirty={reporting && !!reason.trim()}>
-    <div className="space-y-4">
-      <div><p className="text-sm font-semibold">{comment.author}</p><p className="whitespace-pre-wrap break-words text-sm text-movenotes-muted">{comment.body}</p></div>
-      <FormError>{error}</FormError>
-      {reporting ? <>
-        <div className="mn-field"><label htmlFor={id}>What should be reviewed?</label><FormTextarea id={id} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} /></div>
-        <p className="text-xs text-movenotes-muted">Reports are visible to the activity owner.</p>
-        <FormActions><button disabled={busy || !reason.trim()} onClick={() => void act('report')}>Send report</button></FormActions>
-      </> : <div className="space-y-1">
-        <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm hover:bg-white/50" onClick={() => setReporting(true)}><IconFlag size={18} />Report comment</button>
-        {comment.can_delete && <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm hover:bg-white/50" onClick={() => void act('delete_comment')}><IconTrash size={18} />Delete comment</button>}
-      </div>}
-    </div>
-  </DialogSheet>;
+  }
+
+  if (target) return <SocialSafetyDialog activity={activityId} target={target} onClose={onClose} onBlocked={onBlocked} />;
+  return (
+    <DialogSheet title="Comment actions" onClose={onClose} busy={busy}>
+      <div className="space-y-4">
+        <div>
+          <p className="text-sm font-semibold">{comment.author}</p>
+          <p className="whitespace-pre-wrap break-words text-sm text-movenotes-muted">{comment.body}</p>
+        </div>
+        <FormError>{error}</FormError>
+        {other && <div>
+          <button type="button" className={actionClass} onClick={() => setTarget({ kind: "comment", content: comment.id, name: comment.author })}><IconFlag size={18} />Report comment</button>
+          <button type="button" className={actionClass} onClick={() => setTarget({ kind: "user", content: comment.id, name: comment.author })}><IconFlag size={18} />Report user</button>
+          <button type="button" className={actionClass} onClick={() => setTarget({ kind: "block", content: comment.id, name: comment.author })}><IconUserOff size={18} />Block user</button>
+        </div>}
+        {comment.can_delete && <button type="button" className={actionClass} onClick={() => void remove()}><IconTrash size={18} />Delete comment</button>}
+      </div>
+    </DialogSheet>
+  );
 }

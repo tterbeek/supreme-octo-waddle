@@ -1,11 +1,13 @@
 -- Fictional cross-audience integration/RLS checks; all changes roll back.
 begin;
-insert into auth.users(id,email) values
+with fixture_users as (insert into auth.users(id,email) values
  ('aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa','alice-social@example.test'),
  ('bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb','bob-social@example.test'),
  ('cccccccc-cccc-4ccc-cccc-cccccccccccc','carol-social@example.test'),
  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','dave-social@example.test'),
- ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','eve-social@example.test');
+ ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','eve-social@example.test') returning id)
+insert into public.social_terms_acceptances(user_id,version,accepted_at)
+ select id,'2026-12-05','2000-01-01' from fixture_users;
 insert into user_connections(id,requester_user_id,addressee_user_id,status) values
  ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb','accepted'),
  ('22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa','cccccccc-cccc-4ccc-cccc-cccccccccccc','accepted'),

@@ -1,9 +1,11 @@
 -- Challenge covers are Community assets, never a shortcut to private attachments.
 begin;
-insert into auth.users(id,email) values
+with fixture_users as (insert into auth.users(id,email) values
  ('a7000000-0000-4000-8000-000000000001','cover-owner@example.test'),
  ('b7000000-0000-4000-8000-000000000001','cover-member@example.test'),
- ('c7000000-0000-4000-8000-000000000001','cover-outsider@example.test');
+ ('c7000000-0000-4000-8000-000000000001','cover-outsider@example.test') returning id)
+insert into public.social_terms_acceptances(user_id,version,accepted_at)
+ select id,'2026-12-05','2000-01-01' from fixture_users;
 insert into storage.objects(bucket_id,name) values
  ('actvity-notes','a7000000-0000-4000-8000-000000000001/challenge-cover-first.jpg'),
  ('actvity-notes','b7000000-0000-4000-8000-000000000001/challenge-cover-replacement.jpg'),

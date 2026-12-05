@@ -47,3 +47,14 @@ it('never signs a cover for an outsider or removed member',async()=>{
  const sign=vi.fn();const handler=createSocialMediaHandler({viewer:async()=>({photo:async()=>null,challenge:async()=>null}),sign});
  expect((await handler(request({challenge:'unavailable'}))).status).toBe(403);expect(sign).not.toHaveBeenCalled();
 });
+it('signs reported photos only after authorization for an open report', async () => {
+  const report = vi.fn(async (id: string) => id === 'open' ? { owner: 'owner', path: 'owner/photo.jpg' } : null);
+  const photo = vi.fn(async () => null);
+  const sign = vi.fn(async () => 'signed-report-image');
+  const handler = createSocialMediaHandler({ viewer: async () => ({ photo, report }), sign });
+  expect((await handler(request({ report: 'unavailable', context: 'c', photo: 'p' }))).status).toBe(403);
+  expect(photo).not.toHaveBeenCalled();
+  expect(sign).not.toHaveBeenCalled();
+  expect((await handler(request({ report: 'open' }))).status).toBe(200);
+  expect(sign).toHaveBeenCalledExactlyOnceWith('actvity-notes', 'owner/photo.jpg', 60);
+});

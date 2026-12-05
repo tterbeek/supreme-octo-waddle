@@ -1,8 +1,10 @@
 begin;
 update social_config set enabled=true;
-insert into auth.users(id,email) values
+with fixture_users as (insert into auth.users(id,email) values
  ('aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa','invite-owner@example.test'),
- ('bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb','invite-member@example.test');
+ ('bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb','invite-member@example.test') returning id)
+insert into public.social_terms_acceptances(user_id,version,accepted_at)
+ select id,'2026-12-05','2000-01-01' from fixture_users;
 set local role authenticated;
 set local request.jwt.claim.sub='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
 do $$ declare c uuid;first jsonb;second jsonb;begin

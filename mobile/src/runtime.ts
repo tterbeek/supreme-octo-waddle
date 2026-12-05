@@ -1,3 +1,5 @@
+import { CLEAR_DELETED_ACCOUNT_EVENT } from "../../src/services/accountDeletion.service";
+import { canRecord, recording } from "./recording-service";
 import { installLiveUpdates } from "./live-updates";
 import { installLocalImages } from "./local-images";
 import { Capacitor } from "@capacitor/core";
@@ -10,6 +12,24 @@ import { overlayStack, formLeaves } from "../../src/lib/formLifecycle";
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.dataset.movenotesPlatform = Capacitor.getPlatform();
+  window.addEventListener(CLEAR_DELETED_ACCOUNT_EVENT, event => {
+    const { userId, waitUntil } = (event as CustomEvent<{
+      userId: string; waitUntil: (task: Promise<unknown>) => void;
+    }>).detail;
+    if (canRecord()) {
+      waitUntil((async () => {
+        await recording.cancelWarmup({ owner: userId });
+        const { session } = await recording.snapshot({ owner: userId });
+        if (session) await recording.discard({ owner: userId, id: session.id });
+      })());
+    }
+    waitUntil((async () => {
+      const { files } = await Filesystem.readdir({ path: "", directory: Directory.Cache });
+      await Promise.all(files.filter(file => /^(movement-.*\.gpx|movenotes-(media|share)-.*)$/.test(file.name))
+        .map(file => Filesystem.deleteFile({ path: file.name, directory: Directory.Cache })));
+    })());
+  });
+
   void App.addListener("backButton", ({ canGoBack }) => {
     if (
       overlayStack.count() > 0 ||

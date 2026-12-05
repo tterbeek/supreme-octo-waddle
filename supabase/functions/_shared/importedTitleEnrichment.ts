@@ -23,12 +23,12 @@ export function localityFromGeocode(results: GeocodeResult[]) {
 
 /** Prefer a locality; only then reuse the existing nearby-place resolver.
  * The separate locality cache prevents a photo POI from masquerading as a town. */
-export function importedLocalityResolver(client: SupabaseClient, apiKey: string | undefined) {
+export function importedLocalityResolver(client: SupabaseClient, apiKey: string | undefined, userId?: string) {
   return async (point: RoutePoint): Promise<string | null> => {
     if (!apiKey) return null;
     const lat = Number(point.lat.toFixed(3));
     const lng = Number(point.lng.toFixed(3));
-    const key = `import-locality:${lat},${lng}`;
+    const key = `${userId ? userId + ":" : ""}import-locality:${lat},${lng}`;
     const { data: cached } = await client.from("location_cache").select("name, type").eq("key", key).maybeSingle();
     if (cached?.type === "locality") {
       const name = sensibleLocality(cached.name);
@@ -43,11 +43,11 @@ export function importedLocalityResolver(client: SupabaseClient, apiKey: string 
     if (payload.status !== "OK" && payload.status !== "ZERO_RESULTS") return null;
     const name = localityFromGeocode(payload.results ?? []);
     if (name) {
-      await client.from("location_cache").upsert({ key, lat, lng, name, type: "locality" });
+      await client.from("location_cache").upsert({ key, lat, lng, name, type: "locality", ...(userId ? { user_id: userId } : {}) });
       return name;
     }
     const place = await resolveLocation({
-      serviceClient: client, googleMapsApiKey: apiKey,
+      serviceClient: client, userId, googleMapsApiKey: apiKey,
       lat: point.lat, lng: point.lng, logPrefix: "[imported-title]",
     });
     return sensibleLocality(place?.name);
@@ -69,7 +69,7 @@ export async function applyImportedTitle(client: SupabaseClient, snapshot: Impor
 }
 
 export async function enrichImportedTitle(client: SupabaseClient, snapshot: ImportedTitleSnapshot, input: ImportedTitleInput, apiKey?: string) {
-  const title = await generateImportedActivityTitle(input, { resolveLocality: importedLocalityResolver(client, apiKey) });
+  const title = await generateImportedActivityTitle(input, { resolveLocality: importedLocalityResolver(client, apiKey, snapshot.user_id) });
   await applyImportedTitle(client, snapshot, title);
 }
 

@@ -356,3 +356,27 @@ count badge, portrait/landscape sizing and multi-photo navigation.
 Apply the migration before deploying the frontend. The existing social-media
 function calls the updated database media resolver, so no function redeployment
 is needed.
+
+## Social safety and store review
+
+- On another person's activity, open the three-dot menu to report the activity,
+  report the user, or block the user. On a comment, tap it for the same person-level
+  controls or to report the comment. In the photo viewer, use **Report photo** to
+  report the displayed image. **Settings → Blocked accounts** lists outgoing
+  blocks and lets the user unblock them.
+- Use **Circle & Communities → Configure → Social Terms** to review or accept the
+  current rules. A publishing attempt can also open terms. After accepting, retry
+  the action in the open form. Automatic sharing resumes for activities created
+  after acceptance. Private Journal saves, including Polar and Strava imports,
+  continue while consent is pending.
+- The owner opens **Admin → Social reports** to review incoming reports, preview
+  a reported photo, dismiss a report, remove reported social content, or suspend
+  social access for a reported account. Removal preserves private activity and
+  photo records. Activity owners and Community admins retain their existing
+  controls for their thread or Community placement, respectively.
+- Ship together: apply `20261205010000_social_safety.sql`, deploy the
+  `social-media` Edge Function, and build the frontend and the Play bundle with
+  `VITE_SOCIAL_V2_ENABLED=true`. The updated report and unblock controls are in
+  the Circle & Communities interface. A Play tester can exercise these features
+  using two ordinary accounts with shared sample content. Keep site moderation
+  access on the owner account.

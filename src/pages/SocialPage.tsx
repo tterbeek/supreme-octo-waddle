@@ -1,3 +1,4 @@
+import { openSocialTerms } from "../components/social/SocialTerms";
 import { buildCommunityFeed } from '../lib/communityFeed';
 import SocialMapConsent from '../components/social/SocialMapConsent';
 import FloatingAddButton from '../components/FloatingAddButton';
@@ -69,6 +70,7 @@ export default function SocialPage() {
    {home?.enabled&&<>
     <Link className="inline-block min-h-11 py-3 underline text-sm" to="/settings/circle">Manage Circle connections</Link>
     <button className="block min-h-11 underline text-sm" onClick={()=>setOwnComments(true)}>Your comments</button>
+    <button type="button" className="block min-h-11 underline text-sm" onClick={openSocialTerms}>Social Terms</button>
     <SocialMapConsent editable />
    {home.audiences.map(a=><section key={a.id} className="rounded-xl border p-4 space-y-2">
      <h2 className="font-semibold break-words">{a.name}</h2>

@@ -7,7 +7,10 @@ Deno.serve(createSocialMediaHandler({
   const client=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{global:{headers:{Authorization:authorization}}});
   const {data,error}=await client.auth.getUser();
   if(error||!data.user)return null;
-  return {async challenge(id){
+  return {async report(id){
+   const result=await client.rpc('admin_social_report_photo',{p_report:id});
+   return result.error||!result.data?.path||!result.data?.owner?null:result.data;
+  },async challenge(id){
    const result=await client.rpc('social_challenge_media_path',{p_challenge:id});
    return result.error||!result.data?.path||!result.data?.owner?null:result.data;
   },async profile(activity,author){

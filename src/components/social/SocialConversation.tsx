@@ -1,3 +1,4 @@
+import SocialSafetyDialog, { type SafetyTarget } from "./SocialSafetyDialog";
 import { useEffect,useRef,useState } from 'react';
 import ModalSheet from '../ModalSheet';
 import DialogSheet from '../DialogSheet';
@@ -11,7 +12,7 @@ import { allowFormNavigation } from '../../lib/formLifecycle';
 export default function SocialConversation({activity,onClose,onChanged,viewerId,moderationCommunity}:{activity:SocialActivity;moderationCommunity?:{id:string;name:string};onClose:()=>void;onChanged:()=>void;viewerId?:string}) {
  const activityId=activity.id;
  const [selectedComment,setSelectedComment]=useState<SocialComment|null>(null);
- const [data,setData]=useState<Conversation|null>(null);const [body,setBody]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [version,setVersion]=useState(0);const [action,setAction]=useState<'report'|'block'|null>(null);const [reason,setReason]=useState('');
+ const [data,setData]=useState<Conversation|null>(null);const [body,setBody]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [version,setVersion]=useState(0);const [action,setAction]=useState<SafetyTarget>();
  const [removePlacement,setRemovePlacement]=useState(false);
  const [avatars,setAvatars]=useState<Record<string,string>>({});
  const avatarAuthors=(data?.comments||[]).filter(c=>c.has_avatar).map(c=>c.author_id).filter((id,index,all)=>all.indexOf(id)===index).sort().join(',');
@@ -19,7 +20,7 @@ export default function SocialConversation({activity,onClose,onChanged,viewerId,
  const pages=useRef(1);const [dataActivity,setDataActivity]=useState('');
  useEffect(()=>{pages.current=1;},[activityId]);
  useEffect(()=>{let cancel=false;setError('');if(!activityId)return;const load=()=>void socialHistory(activityId,pages.current).then(value=>{if(!cancel){setData(value);setDataActivity(activityId);}}).catch(()=>{if(!cancel){setData(null);setError('This conversation is unavailable. Access may have changed.');}});load();const timer=window.setInterval(load,30_000);return()=>{cancel=true;window.clearInterval(timer);};},[activityId,version]);
- const mutate=async(next:string,payload:Record<string,string|null>={})=>{setBusy(true);setError('');try{const value=await socialConversation(activityId,next,payload);if(value.blocked){setBody('');allowFormNavigation(()=>{onChanged();onClose();});return;}if(next==='comment')setBody('');if(next==='report'){setAction(null);setReason('');}setData(value);onChanged();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
+ const mutate=async(next:string,payload:Record<string,string|null>={})=>{setBusy(true);setError('');try{const value=await socialConversation(activityId,next,payload);if(value.blocked){setBody('');allowFormNavigation(()=>{onChanged();onClose();});return;}if(next==='comment')setBody('');setData(value);onChanged();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
  return <ModalSheet title="Shared activity conversation" onClose={onClose} busy={busy} dirty={!!body.trim()}><div className="space-y-4">
   <h3 className="font-semibold">{activity.title||activity.type}</h3>
   {!activity.contexts.length&&activity.author_id===viewerId&&<p className="text-sm text-movenotes-muted">Only you can access this thread until you share the activity again.</p>}
@@ -30,14 +31,15 @@ export default function SocialConversation({activity,onClose,onChanged,viewerId,
    {data.has_more&&<button type="button" className="min-h-11 underline text-sm" onClick={()=>{pages.current++;setVersion(n=>n+1);}}>Older comments</button>}
    {data.can_moderate&&!!data.reports?.length&&<section className="rounded-xl border p-3 space-y-2"><h4 className="text-sm font-semibold">Reports in this conversation</h4>{data.reports.map(report=><div key={report.id}><p className="text-sm whitespace-pre-wrap break-words">{report.reason}</p><button className="min-h-11 underline text-sm" onClick={()=>void mutate('resolve_report',{id:report.id})}>Mark reviewed</button></div>)}</section>}
    <div className="mn-field"><label htmlFor="social-comment">Your comment</label><FormTextarea id="social-comment" maxLength={1000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Add a comment if you wish"/><p className="text-xs text-movenotes-muted">Comments are visible to everyone this activity is shared with.</p></div>
-   <div className="flex flex-wrap gap-4 text-sm"><button className="min-h-11 underline" onClick={()=>setAction('report')}>Report</button>{activity.author_id!==viewerId&&<button className="min-h-11 underline" onClick={()=>setAction('block')}>Block author</button>}</div>
+   {activity.author_id!==viewerId&&<div className="flex flex-wrap gap-4 text-sm">
+    {([['activity', 'Report activity'], ['user', 'Report user'], ['block', 'Block user']] as const).map(([kind, label]) =>
+      <button key={kind} type="button" className="min-h-11 underline" onClick={()=>setAction({ kind, name: activity.author })}>{label}</button>)}
+   </div>}
    <FormActions><button disabled={busy||!body.trim()} onClick={()=>void mutate('comment',{body})}>Post comment</button></FormActions>
   </>}
-  {selectedComment&&<CommentActions activityId={activityId} comment={selectedComment} onClose={()=>setSelectedComment(null)} onUpdated={value=>{setData(value);setVersion(n=>n+1);onChanged();}}/>}
-  {action&&<DialogSheet title={action==='report'?'Report activity':'Block author?'} onClose={()=>setAction(null)} busy={busy} dirty={action==='report'&&!!reason.trim()}>
-   {action==='report'?<div className="mn-field"><label htmlFor="social-report">What should be reviewed?</label><FormTextarea id="social-report" maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/><p className="text-xs text-movenotes-muted">Reports are visible to the activity owner.</p></div>:<p>Activities and conversations between you and this author will no longer be accessible through Circle or Communities. Any unsent comment here will be discarded.</p>}
-   <FormError>{error}</FormError><FormActions><button disabled={busy||(action==='report'&&!reason.trim())} onClick={()=>void mutate(action,action==='report'?{reason}:{})}>{action==='report'?'Send report':'Block author'}</button></FormActions>
-  </DialogSheet>}
+  {selectedComment&&<CommentActions activityId={activityId} comment={selectedComment} viewerId={viewerId} onBlocked={()=>{setVersion(n=>n+1);onChanged();}} onClose={()=>setSelectedComment(null)} onUpdated={value=>{setData(value);setVersion(n=>n+1);onChanged();}}/>}
+  {action&&<SocialSafetyDialog activity={activityId} target={action} onClose={()=>setAction(undefined)}
+    onBlocked={()=>{setBody('');allowFormNavigation(()=>{onChanged();onClose();});}}/>}
   {moderationCommunity&&activity.author_id!==viewerId&&<button className="min-h-11 underline text-sm" onClick={()=>setRemovePlacement(true)}>Remove from {moderationCommunity.name}</button>}
   {removePlacement&&moderationCommunity&&<DialogSheet title="Remove Community placement?" onClose={()=>setRemovePlacement(false)} busy={busy}>
    <p>This removes the activity from {moderationCommunity.name} only. Its Journal record, other shares, comments and reactions stay intact. Any unsent comment here will be discarded.</p>

@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -480,7 +480,7 @@ const resolveLocationFromGoogle = async (
   return extractLocalityFallback(results);
 };
 
-const deleteLocationTag = async (client: ReturnType<typeof createClient>, activityId: string) => {
+const deleteLocationTag = async (client: SupabaseClient, activityId: string) => {
   const { error } = await client
     .from("activity_tags")
     .delete()
@@ -491,7 +491,7 @@ const deleteLocationTag = async (client: ReturnType<typeof createClient>, activi
 };
 
 const upsertLocationTag = async (
-  client: ReturnType<typeof createClient>,
+  client: SupabaseClient,
   tag: ActivityLocationTagRow
 ) => {
   const { data, error } = await client
@@ -598,7 +598,7 @@ Deno.serve(async (req) => {
   const avgLng = normalizeCoord(
     coords.reduce((sum, item) => sum + item.lng, 0) / coords.length
   );
-  const cacheKey = normalizeKey(avgLat, avgLng);
+  const cacheKey = `${user.id}:${normalizeKey(avgLat, avgLng)}`;
 
   const { data: cached, error: cacheError } = await serviceClient
     .from("location_cache")
@@ -646,6 +646,7 @@ Deno.serve(async (req) => {
         .from("location_cache")
         .upsert({
           key: cacheKey,
+          user_id: user.id,
           lat: avgLat,
           lng: avgLng,
           name: null,
@@ -670,6 +671,7 @@ Deno.serve(async (req) => {
       .from("location_cache")
       .upsert({
         key: cacheKey,
+        user_id: user.id,
         lat: avgLat,
         lng: avgLng,
         name: resolved.name,

@@ -1,3 +1,5 @@
+import DeleteAccountPage from "./pages/DeleteAccountPage";
+import SocialTermsPrompt from "./components/social/SocialTerms";
 import { Routes, Route } from "react-router-dom";
 import FormNavigationGuard from "./components/forms/FormNavigationGuard";
 import { useEffect, useState } from "react";
@@ -137,6 +139,7 @@ export default function App() {
     <UnitProvider>
       <>
         <FormNavigationGuard />
+        {user && <SocialTermsPrompt key={user.id} />}
         {showCarousel && user && (
           <OnboardingCarousel
             onComplete={completeCarousel}
@@ -164,6 +167,7 @@ export default function App() {
               {/* 🌿 Public routes (always visible) */}
               <Route path="/terms" element={<Terms />} />
               <Route path="/privacy" element={<Privacy />} />
+              <Route path="/delete-account" element={<DeleteAccountPage account={user ?? undefined} />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/support" element={<SupportPage />} />
               <Route path="/auth/email-change" element={<EmailChangePage />} />

@@ -8,6 +8,7 @@
     "sync": "cap sync android",
     "android:build": "bash scripts/build-android.sh",
     "android:open": "cap open android",
+    "pretest": "node scripts/make-media-fixtures.mjs",
     "test": "node tests/run.mjs",
     "updates:prepare": "node scripts/prepare-update.mjs",
     "updates:publish": "node scripts/publish-update.mjs",

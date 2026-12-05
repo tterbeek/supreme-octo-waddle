@@ -257,6 +257,7 @@ const resolveBestLocation = async (
   coords: RepresentativeCoord[],
   params: {
     serviceClient: SupabaseClient | null;
+    userId: string;
     googleMapsApiKey?: string | null;
     activityId?: number;
   }
@@ -270,6 +271,7 @@ const resolveBestLocation = async (
   for (const coord of coords) {
     const resolved = await resolveLocation({
       serviceClient: params.serviceClient,
+      userId: params.userId,
       googleMapsApiKey: params.googleMapsApiKey,
       lat: coord.lat,
       lng: coord.lng,
@@ -348,6 +350,7 @@ const getSmartActivityTitle = async (
   activityType: MoveNotesActivityType,
   params: {
     serviceClient: SupabaseClient | null;
+    userId: string;
     googleMapsApiKey?: string | null;
   }
 ) => {
@@ -618,7 +621,7 @@ export async function importStravaActivities({
       const item = hasRouteData(listItem) && listItem.map?.summary_polyline
         ? listItem : await fetchStravaActivityDetail(validConnection.access_token, listItem.id);
       const activityType = mapStravaSportTypeToMoveNotesType(item.sport_type ?? null, item.type ?? null);
-      const title = await getSmartActivityTitle(item, activityType, { serviceClient, googleMapsApiKey });
+      const title = await getSmartActivityTitle(item, activityType, { serviceClient, googleMapsApiKey, userId });
       return {
         title: title ?? item.name ?? normalized.title,
         route_polyline: encodeRoute(decodeRoute(item.map?.summary_polyline)), route_checked_at: new Date().toISOString(),

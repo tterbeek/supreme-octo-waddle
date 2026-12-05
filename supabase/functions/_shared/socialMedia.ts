@@ -1,5 +1,5 @@
 type ApprovedPhoto = { path:string;owner:string };
-type Viewer = { photo:(context:string,photo:string,thumb:boolean)=>Promise<ApprovedPhoto|null>;profile?:(activity:string,author:string)=>Promise<ApprovedPhoto|null>;challenge?:(id:string)=>Promise<ApprovedPhoto|null> };
+type Viewer = { photo:(context:string,photo:string,thumb:boolean)=>Promise<ApprovedPhoto|null>;profile?:(activity:string,author:string)=>Promise<ApprovedPhoto|null>;challenge?:(id:string)=>Promise<ApprovedPhoto|null>;report?:(id:string)=>Promise<ApprovedPhoto|null> };
 type MediaDependencies = {
  viewer:(authorization:string)=>Promise<Viewer|null>;
  sign:(bucket:string,path:string,seconds:number)=>Promise<string|null>;
@@ -16,7 +16,8 @@ export function createSocialMediaHandler(dependencies:MediaDependencies) {
    if(!viewer)return respond({error:'Sign in required'},401);
    const body=await request.json();
    let approved:ApprovedPhoto|null=null;
-   if(typeof body.challenge==='string'&&viewer.challenge)approved=await viewer.challenge(body.challenge);
+   if(typeof body.report==='string'&&viewer.report)approved=await viewer.report(body.report);
+   else if(typeof body.challenge==='string'&&viewer.challenge)approved=await viewer.challenge(body.challenge);
    else if(typeof body.activity==='string'&&typeof body.author==='string'&&viewer.profile)approved=await viewer.profile(body.activity,body.author);
    else if(typeof body.context==='string'&&typeof body.photo==='string')approved=await viewer.photo(body.context,body.photo,body.thumb===true);
    else return respond({error:'Photo unavailable'},400);
