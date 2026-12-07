@@ -1,5 +1,11 @@
 # Virtual distance
 
+## Current user-facing name: MoveMiles
+
+The existing calculation is now presented as **MoveMiles** (one **MoveMile**). One MoveMile represents one virtual international mile: `1.609344` canonical virtual kilometres. The calculation, equipment resolution and existing Challenge contribution records remain in virtual kilometres and are unchanged. Only MoveMiles displays convert to the branded unit; geographic route progress remains km or mi according to the user's preference.
+
+Challenges are collective only. Migration `20261207010000_movemiles_collective_challenges.sql` removes the old personal-target mode and its `community_challenges.scope` column after checking that no personal-target rows exist. It also adds the `move_miles` Direction metric for `activity_type='any'`, stores targets as canonical virtual kilometres, and reuses the established journey calculator (including its daily participation allowance). It does not recalculate or reset collective Challenge history.
+
 Virtual distance is a new collective Community challenge measure. Existing challenges retain their recorded-distance/count/duration/date measures. Every Community member participates automatically, as requested; the opt-in statements remaining in the source handover do not apply. Only eligible activities currently shared with that Community count. This does not automatically share private activities.
 
 ## Calculation and units

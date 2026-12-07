@@ -17,12 +17,12 @@ do $$begin
  assert (select category is null and electric_assist is null from equipment where id='a5300000-0000-4000-8000-000000000001'),'no category inferred from names';
 end $$;
 update equipment set category='bike',electric_assist='electric' where id='a5300000-0000-4000-8000-000000000001';
-insert into community_challenges(id,community_id,creator_id,title,metric,target,scope,starts_on,ends_on,time_zone,journey_policy_version)
+insert into community_challenges(id,community_id,creator_id,title,metric,target,starts_on,ends_on,time_zone,journey_policy_version)
  values('a5400000-0000-4000-8000-000000000001','a5100000-0000-4000-8000-000000000001','a5000000-0000-4000-8000-000000000001',
- 'All movement','virtual_distance',100,'collective','2020-01-01','2020-02-01','Europe/Brussels','journey-distance-v1');
-insert into community_challenges(id,community_id,creator_id,title,metric,target,scope,starts_on,ends_on,time_zone,journey_policy_version,activity_scope,types)
+ 'All movement','virtual_distance',100,'2020-01-01','2020-02-01','Europe/Brussels','journey-distance-v1');
+insert into community_challenges(id,community_id,creator_id,title,metric,target,starts_on,ends_on,time_zone,journey_policy_version,activity_scope,types)
  values('a5400000-0000-4000-8000-000000000002','a5100000-0000-4000-8000-000000000001','a5000000-0000-4000-8000-000000000001',
- 'Runs only','virtual_distance',100,'collective','2020-01-01',null,'Europe/Brussels','journey-distance-v1','selected','{run}');
+ 'Runs only','virtual_distance',100,'2020-01-01',null,'Europe/Brussels','journey-distance-v1','selected','{run}');
 insert into activities(id,user_id,type,date,started_at,duration_min,distance_km,effort) values
  ('a5500000-0000-4000-8000-000000000001','a5000000-0000-4000-8000-000000000001','run','2020-10-24','2020-10-24T10:00Z',60,30,3),
  ('a5500000-0000-4000-8000-000000000002','a5000000-0000-4000-8000-000000000001','ride','2020-10-24','2020-10-24T11:00Z',null,22,null),
@@ -160,7 +160,7 @@ end $$;
 set local role authenticated;
 set local request.jwt.claim.sub='a5000000-0000-4000-8000-000000000001';
 do $$declare result jsonb;draft_id uuid;args jsonb;before_count integer;begin
- args:=jsonb_build_object('title','Draft journey fixture','metric','virtual_distance','target','20','scope','collective',
+ args:=jsonb_build_object('title','Draft journey fixture','metric','virtual_distance','target','20',
   'activity_scope','all','types','[]'::jsonb,'starts_on','2020-01-01','ends_on',null,'time_zone','Europe/Brussels','status','draft');
  result:=social_challenges('a5100000-0000-4000-8000-000000000001','create',args);
  select (value->>'id')::uuid into draft_id from jsonb_array_elements(result) where value->>'title'='Draft journey fixture';
@@ -220,7 +220,7 @@ set local request.jwt.claim.sub='a5000000-0000-4000-8000-000000000001';
 do $$declare result jsonb;cid uuid;metric text;before_total numeric;begin
  foreach metric in array array['distance','duration','count','days'] loop
   result:=social_challenges('a5100000-0000-4000-8000-000000000001','create',jsonb_build_object(
-   'title','Close fixture '||metric,'metric',metric,'target',100,'scope','collective','activity_scope','all','types','[]'::jsonb,
+   'title','Close fixture '||metric,'metric',metric,'target',100,'activity_scope','all','types','[]'::jsonb,
    'starts_on','2020-01-01','ends_on',(current_date-1)::text,'time_zone','Europe/Brussels'));
   select (value->>'id')::uuid into cid from jsonb_array_elements(result) where value->>'title'='Close fixture '||metric;
   before_total:=(social_challenge_values(cid)->>'total')::numeric;

@@ -1,5 +1,12 @@
--- Additional lifecycle, media, pagination and rollback checks; fictional data only.
+-- Additional lifecycle, media and pagination checks; fictional data only.
 begin;
+do $$ begin
+ assert not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname=any(array['get_circle_feed','share_activity_with_connections',
+   'refresh_shared_activity','unshare_activity','has_circle_new_reactions','hide_circle_feed_item',
+   'mark_circle_feed_item_seen','mark_circle_feed_visited','remove_circle_activity_reaction',
+   'upsert_circle_activity_reaction','has_circle_access','can_access_circle_share'])),'legacy Circle feed RPCs are removed';
+end $$;
 with fixture_users as (insert into auth.users(id,email) values
  ('a1000000-0000-4000-8000-000000000001','social-owner@example.test'),
  ('b1000000-0000-4000-8000-000000000001','social-viewer@example.test'),
@@ -79,17 +86,18 @@ do $$ begin
  assert jsonb_array_length(social_feed(null,null,'a2000000-0000-4000-8000-000000000001')->0->'contexts')=1,'leaving removes Community shares but retains Circle';
 end $$;
 reset role;
--- Rollback must retain exclusions, not resurrect the new Circle context.
-update social_config set enabled=false;
+-- Removing every audience uses the current V2 sharing API. Legacy feed rollback
+-- procedures are retired and must not be needed to revoke shared access.
 set local role authenticated;
 set local request.jwt.claim.sub='a1000000-0000-4000-8000-000000000001';
-select unshare_activity('a2000000-0000-4000-8000-000000000001',auth.uid());
+do $$ begin
+ perform social_activity('a2000000-0000-4000-8000-000000000001','{"private":true}');
+end $$;
 reset role;
-update social_config set enabled=true;
 set local role authenticated;
 set local request.jwt.claim.sub='b1000000-0000-4000-8000-000000000001';
 do $$ begin
- assert social_feed(null,null,'a2000000-0000-4000-8000-000000000001')='[]','rollback unshare remains revoked on re-enable';
+ assert social_feed(null,null,'a2000000-0000-4000-8000-000000000001')='[]','removing all V2 audiences revokes shared access';
  perform social_community('delete',current_setting('life.community')::uuid);
 end $$;
 reset role;

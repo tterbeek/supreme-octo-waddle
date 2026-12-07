@@ -3,6 +3,8 @@ import type { Goal } from "../types";
 import { computeGoalProgress } from "../lib/goalEngine";
 import { useUnitSystem } from "../contexts/UnitContext";
 import { formatDistance, formatDurationMinutes } from "../lib/units";
+import { formatMoveMilesEquivalent } from "../lib/virtualDistance";
+import MoveMilesIcon from "./MoveMilesIcon";
 import { getPacingMessage } from "../lib/pacingMessages";
 
 type ActivityForProgress = {
@@ -45,7 +47,7 @@ export default function GoalProgressCard({
     Number(goal.progress_ratio ?? goal.progressRatio ?? 0) || 0;
 
   // Legacy fallback: compute from activities if not provided
-  if (progressRaw === 0 && Array.isArray(activities) && goal) {
+  if (progressRaw === 0 && goal.metric !== "move_miles" && Array.isArray(activities) && goal) {
     try {
       const res = computeGoalProgress(goal as Goal, activities as any);
       progressRaw = Number(res.currentValue) || 0;
@@ -93,14 +95,18 @@ export default function GoalProgressCard({
       : "activity";
 
   const formattedTarget =
-    metric === "distance"
+    metric === "move_miles"
+      ? formatMoveMilesEquivalent(target, unitSystem)
+      : metric === "distance"
       ? formatDistance(target, unitSystem)
       : metric === "duration"
       ? formatDurationMinutes(target)
       : `${target} ${pluralize(activityLabel, target)}`;
 
   const formattedProgress =
-    metric === "distance"
+    metric === "move_miles"
+      ? formatMoveMilesEquivalent(progress, unitSystem)
+      : metric === "distance"
       ? formatDistance(progress, unitSystem)
       : metric === "duration"
       ? formatDurationMinutes(progress)
@@ -160,6 +166,7 @@ export default function GoalProgressCard({
         </div>
       </div>
 
+      {metric === "move_miles" && <div className="flex items-center gap-1 text-xs font-medium text-movenotes-primary"><MoveMilesIcon size={14}/>MoveMiles</div>}
       <div className="text-sm">{targetLine}</div>
       <div className="text-sm font-medium mt-1">{progressLine}</div>
 

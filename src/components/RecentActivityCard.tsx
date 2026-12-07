@@ -3,7 +3,6 @@ import ActivityPhotoPreview from './ActivityPhotoPreview';
 import ActivityRouteMap from './ActivityRouteMap';
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Zap } from "lucide-react";
-import { SOCIAL_V2_ENABLED } from '../config/social';
 import ActivitySharingSheet from './social/ActivitySharingSheet';
 import {
   IconChevronRight,
@@ -26,6 +25,8 @@ import { needsImportedEnrichment } from "../lib/importedActivity";
 import ActivitySourceMark from "./ActivitySourceMark";
 import DialogSheet from "./DialogSheet";
 import DeleteActivityDialog from "./DeleteActivityDialog";
+import MoveMilesIcon from "./MoveMilesIcon";
+import { formatMoveMilesCount } from "../lib/virtualDistance";
 
 type RecentActivityCardProps = {
   imageLoading?: "lazy" | "eager";
@@ -57,10 +58,6 @@ type RecentActivityCardProps = {
   showQuickEffortPrompt?: boolean;
   quickFeelingSaving?: boolean;
   quickEffortSaving?: boolean;
-  onShareWithCircle?: (activity: any) => void;
-  canShareWithCircle?: boolean;
-  sharedWithCircle?: boolean;
-  sharingWithCircle?: boolean;
   disableSwipe?: boolean;
 };
 
@@ -92,10 +89,6 @@ function ReadyActivityCard({
   showQuickEffortPrompt = false,
   quickFeelingSaving = false,
   quickEffortSaving = false,
-  onShareWithCircle,
-  canShareWithCircle = false,
-  sharedWithCircle = false,
-  sharingWithCircle = false,
   disableSwipe = false,
   imageLoading = "lazy",
 }: RecentActivityCardProps) {
@@ -156,7 +149,6 @@ function ReadyActivityCard({
     showFeeling &&
     !showQuickEffortPrompt &&
     !showQuickFeelingPrompt;
-  const showShareWithCircle = canShareWithCircle && Boolean(onShareWithCircle);
 
   const renderFeelingIcon = (
     feeling: FeelingDuring | FeelingAfter | null,
@@ -229,12 +221,9 @@ function ReadyActivityCard({
         {actionDialog && <div onClick={event => event.stopPropagation()} data-swipe-ignore="true">
           {actionDialog === "delete" && <DeleteActivityDialog activityId={activity.id} onClose={() => setActionDialog(null)} onDeleted={() => onDeleted?.()} />}
           {actionDialog === "audiences" && <ActivitySharingSheet activityId={activity.id} onClose={()=>setActionDialog(null)}/>}
-          {actionDialog === "share" && <DialogSheet title="Share activity" presentation="dialog" onClose={() => setActionDialog(null)} busy={sharingWithCircle}>
+          {actionDialog === "share" && <DialogSheet title="Share activity" presentation="dialog" onClose={() => setActionDialog(null)}>
             <div className="space-y-3">
-              {SOCIAL_V2_ENABLED ? <button type="button" className="w-full rounded-xl border border-warm-300 p-4 text-left" onClick={()=>setActionDialog('audiences')}>Choose Circle / Communities</button> : <><button type="button" disabled={!showShareWithCircle || sharingWithCircle || sharedWithCircle} className="w-full rounded-xl border border-warm-300 p-4 text-left disabled:opacity-50" onClick={() => { setActionDialog(null); onShareWithCircle?.(activity); }}>
-                {sharedWithCircle ? "Already shared with Circle" : "Share with Circle"}
-              </button>
-              {!showShareWithCircle && <p className="text-sm text-gray-500">Circle sharing disabled. You don’t have any Circle connections.</p>}</>}
+              <button type="button" className="w-full rounded-xl border border-warm-300 p-4 text-left" onClick={()=>setActionDialog('audiences')}>Choose Circle / Communities</button>
               <button type="button" className="w-full rounded-xl border border-warm-300 p-4 text-left" onClick={() => { setActionDialog(null); onShareImage?.(activity); }}>Share other<span className="block text-sm text-gray-500 mt-1">Create an image to save or share with other apps.</span></button>
               <p className="text-sm text-gray-500">Personal notes stay private.</p>
             </div>
@@ -256,14 +245,9 @@ function ReadyActivityCard({
           </div>
         )}
 
-        {metricParts.length > 0 && (
+        {(metricParts.length > 0 || (activity.move_miles != null && Number(activity.move_miles) > 0)) && (
           <div className="text-sm md:text-base text-gray-700 flex items-center justify-center gap-2 mb-1 flex-wrap">
-            {metricParts.map((part, index) => (
-              <span key={`${part}-${index}`} className="inline-flex items-center gap-2">
-                {index > 0 && <span className="text-gray-400">·</span>}
-                <span>{part}</span>
-              </span>
-            ))}
+            {[...metricParts.map((part) => <span key={part}>{part}</span>), activity.move_miles != null && Number(activity.move_miles) > 0 && <span key="move-miles" className="inline-flex items-center gap-1" aria-label={`MoveMiles ${formatMoveMilesCount(activity.move_miles, unitSystem)}`}><MoveMilesIcon size={15}/>{formatMoveMilesCount(activity.move_miles, unitSystem)}</span>].filter(Boolean).map((part,index)=><span key={index} className="inline-flex items-center gap-2">{index>0&&<span className="text-gray-400">·</span>}{part}</span>)}
           </div>
         )}
 

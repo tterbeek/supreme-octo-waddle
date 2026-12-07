@@ -82,7 +82,7 @@ native `<form>` elements. Shared field-only wrappers are listed with their owner
 | Profile name / avatar | `ProfileSettingsPage` | `/settings/profile`; page Back guards unsaved friendly name; avatar upload remains immediately saved and is keyboard-operable; profile errors stay visible |
 | Circle invite creation/sharing | Same page | Share invite; instant operation with OS share/copy fallback, no artificial unsaved draft |
 | Circle invitation acceptance | `CircleInvitePage` | `/circle/invite/:token`; remains an actual page, not a faux backdrop dialog; title/Back in all status states; Accept footer; completion navigation allowed after success |
-| Circle connections / reactions | `ManageCirclePage`, `CircleFeedCard` | Existing connection and inline reaction actions remain instant-save; reaction disclosure has Close/Escape; no draft discard prompt |
+| Circle connections / conversations | `ManageCirclePage`, `SocialActivityCard` | Current connection and activity-wide conversation actions remain instant-save; no draft discard prompt |
 | Settings units / account deletion request | `SettingsPage` | `/settings`; page Back; units short instant-save sheet with visible failure; deletion-request dialog still only opens an email, never deletes an account |
 | Integrations | `ConnectionsPage`, `PolarCallbackPage`, `StravaCallbackPage` | `/settings/connections`, both callbacks; page titles/Back, existing connect/sync/disconnect and OAuth checks unchanged; Strava remains paused |
 | Calendar day selector | `CalendarPage` | Calendar day tap; shared read-only Day entries sheet; edit/log/note use the same forms above; removed inner list scrolling |

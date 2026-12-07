@@ -25,14 +25,12 @@ import PostLogNoteFlow from "../components/PostLogNoteFlow";
 import { usePostLogNoteFlow } from "../hooks/usePostLogNoteFlow";
 import { STRAVA_SYNC_COMPLETED_EVENT } from "../services/strava.service";
 import { POLAR_SYNC_COMPLETED_EVENT, syncPolarIfStale } from "../services/polar.service";
-import { useCircleActivitySharing } from "../hooks/useCircleActivitySharing";
 import {
   ACTIVITY_LOCATION_UPDATED_EVENT,
   attachLocationTagsToActivities,
   type ActivityLocationTag,
   type ActivityLocationUpdatedDetail,
 } from "../services/activityLocation.service";
-import { useCircleAccessState } from "../hooks/useCircleAccessState";
 import { useMemoryReader } from '../hooks/useMemoryReader';
 import { dayRange } from '../lib/memories';
 import { fetchCalendarActivities } from '../services/activities.service';
@@ -181,7 +179,6 @@ export default function CalendarPage() {
   } = useHomeModals();
   const [importedActivity, setImportedActivity] = useState<ImportedActivity | null>(null);
   const noteFlow = usePostLogNoteFlow();
-  const { circleEnabled, hasAcceptedCircleConnections } = useCircleAccessState(userId);
 
   const todayKey = formatDateKey(new Date());
   const todayMonthIndex = toMonthIndex(new Date());
@@ -436,25 +433,6 @@ export default function CalendarPage() {
       ),
     [sortedSelectedEntries]
   );
-
-  const selectedActivityIds = useMemo(
-    () => selectedDayActivities.map((item) => String(item.id)),
-    [selectedDayActivities]
-  );
-
-  const {
-    handleShareWithCircle,
-    sharedWithCircleByActivity,
-    sharingActivityId,
-    shareActivityToCircle,
-    unshareActivityFromCircle,
-  } =
-    useCircleActivitySharing({
-      userId,
-      circleEnabled,
-      activityIds: selectedActivityIds,
-      onToast: setToastMessage,
-    });
 
   const openQuickLog = () => {
     setQuickLogDate(selectedDate ?? todayKey);
@@ -905,10 +883,6 @@ export default function CalendarPage() {
                       openMemory(activity.id, { ...dayRange(selectedDate!), ids: selectedDayActivities.map(item=>item.id) });
                     }}
                     onAddReflection={(activity) => setReflectionActivity(activity)}
-                    canShareWithCircle={circleEnabled}
-                    onShareWithCircle={handleShareWithCircle}
-                    sharedWithCircle={Boolean(sharedWithCircleByActivity[entry.id])}
-                    sharingWithCircle={sharingActivityId === entry.id}
                     disableSwipe={gallery.open}
                   />
                 );
@@ -1053,13 +1027,6 @@ export default function CalendarPage() {
       <PostLogNoteFlow
         flow={noteFlow}
         onRefreshAfterNote={() => void refreshLoadedCalendarData()}
-        canPromptCircleShare={hasAcceptedCircleConnections}
-        onShareWithCircle={(activityId) =>
-          shareActivityToCircle(activityId, { silent: true })
-        }
-        onUndoShareWithCircle={(activityId) =>
-          unshareActivityFromCircle(activityId, { silent: true })
-        }
       />
     </div>
   );

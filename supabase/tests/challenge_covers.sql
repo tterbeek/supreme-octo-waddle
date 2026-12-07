@@ -16,7 +16,7 @@ set local request.jwt.claim.sub='a7000000-0000-4000-8000-000000000001';
 do $$ declare c uuid;rows jsonb;begin
  c:=(social_community('create',null,'{"name":"Challenge cover group"}')->>'id')::uuid;
  perform set_config('cover.community',c::text,true);perform set_config('cover.token',social_invite('rotate',c)->>'token',true);
- rows:=social_challenges(c,'create',jsonb_build_object('title','A shared adventure','metric','distance','target',10,'scope','collective','types',jsonb_build_array('run','walk'),
+ rows:=social_challenges(c,'create',jsonb_build_object('title','A shared adventure','metric','distance','target',10,'types',jsonb_build_array('run','walk'),
   'starts_on',current_date,'ends_on',current_date+10,'time_zone','UTC','cover_path','a7000000-0000-4000-8000-000000000001/challenge-cover-first.jpg'));
  perform set_config('cover.challenge',rows->0->>'id',true);
  assert (rows->0->>'has_cover')::boolean,'cover can be attached during challenge creation';

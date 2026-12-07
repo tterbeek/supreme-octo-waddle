@@ -8,6 +8,8 @@ import { Target, CalendarDays, Ruler, Hash } from "lucide-react";
 import { ACTIVITY_TYPES, supportsActivityField } from "../config/activityTypes";
 import { useUnitSystem } from "../contexts/UnitContext";
 import { kmToMiles, milesToKm } from "../lib/units";
+import { moveMilesToVirtualKm, virtualKmToMoveMiles } from "../lib/virtualDistance";
+import MoveMilesIcon from "./MoveMilesIcon";
 
 interface EditGoalModalProps {
   goal: Goal;
@@ -35,7 +37,9 @@ export default function EditGoalModal({
   const { unitSystem } = useUnitSystem();
 
   const targetDisplay =
-    metric === "distance"
+    metric === "move_miles"
+      ? target ? String(Math.round((unitSystem === "imperial" ? virtualKmToMoveMiles(Number(target)) : Number(target)) * 10) / 10) : ""
+      : metric === "distance"
       ? target
         ? String(
             Math.round(
@@ -48,7 +52,7 @@ export default function EditGoalModal({
       : target;
 
   const handleTargetChange = (value: string) => {
-    if (metric !== "distance") {
+    if (metric !== "distance" && metric !== "move_miles") {
       setTarget(value);
       return;
     }
@@ -61,7 +65,9 @@ export default function EditGoalModal({
       setTarget("");
       return;
     }
-    const kmValue = unitSystem === "imperial" ? milesToKm(numeric) : numeric;
+    const kmValue = metric === "move_miles"
+      ? (unitSystem === "imperial" ? moveMilesToVirtualKm(numeric) : numeric)
+      : (unitSystem === "imperial" ? milesToKm(numeric) : numeric);
     setTarget(String(kmValue));
   };
 
@@ -123,12 +129,12 @@ export default function EditGoalModal({
 
   {/* Metric (distance / count / duration) */}
   <div className="flex items-center gap-2">
-    {metric === "distance" && <Ruler className="w-5 h-5" />}
+    {(metric === "distance" || metric === "move_miles") && <Ruler className="w-5 h-5" />}
     {metric === "count" && <Hash className="w-5 h-5" />}
     {metric === "duration" && <Target className="w-5 h-5" />}
 
     <span className="font-medium">
-      Metric: {metric}
+      Metric: {metric === "move_miles" ? <span className="inline-flex items-center gap-1"><MoveMilesIcon size={15}/>MoveMiles</span> : metric}
     </span>
   </div>
 </div>
@@ -140,7 +146,7 @@ export default function EditGoalModal({
         {(() => {
           let metricsForType: Array<Goal["metric"] | "duration"> = [];
           if (safeActivityType === "any") {
-            metricsForType = ["count"];
+            metricsForType = ["count", "move_miles"];
           } else {
             if (supportsActivityField(safeActivityType, "distance_km")) {
               metricsForType.push("distance");
@@ -163,6 +169,7 @@ export default function EditGoalModal({
               }`}
             >
               {m === "distance" && "Distance"}
+              {m === "move_miles" && <span className="inline-flex items-center gap-1"><MoveMilesIcon size={15}/>MoveMiles</span>}
               {m === "duration" && "Duration"}
               {m === "count" && "Count"}
             </button>
@@ -172,7 +179,7 @@ export default function EditGoalModal({
 
       <label className="text-sm text-gray-600">
         Target{" "}
-        {metric === "distance"
+        {metric === "distance" || metric === "move_miles"
           ? `(${unitSystem === "imperial" ? "mi" : "km"})`
           : metric === "duration"
           ? "(min)"
@@ -182,9 +189,10 @@ export default function EditGoalModal({
         aria-label="Target"
         type="number"
         className="w-full border rounded p-2 mb-3"
-        value={metric === "distance" ? targetDisplay : target}
+        value={metric === "distance" || metric === "move_miles" ? targetDisplay : target}
         onChange={(e) => handleTargetChange(e.target.value)}
       />
+      {metric === "move_miles" && <p className="flex items-center gap-1 text-xs text-movenotes-muted -mt-2 mb-3"><MoveMilesIcon size={14}/>MoveMiles combine all activity types using the existing conversion rules. One MoveMile equals one virtual mile. Targets and progress use your preferred distance units and describe virtual progress, not physical distance.</p>}
 
       <label className="text-sm text-gray-600">Name</label>
       <input

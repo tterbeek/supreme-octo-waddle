@@ -1,11 +1,11 @@
 # Curated map challenges
 
-The second handover is implemented as an optional map route on an existing collective Virtual distance challenge. The current implementation of Virtual distance and equipment tags takes precedence over both handovers. This feature does not change the calculation, bike discount, effort treatment, participation allowance or equipment UI. Community membership remains automatic; sharing still requires the existing sharing rules. Existing multiple-challenge support and Close/archive behavior are retained.
+The curated map route is an optional destination on a collective MoveMiles Challenge. MoveMiles is the user-facing name for the existing virtual-distance calculation; the calculation, bike discount, effort treatment, participation allowance and equipment behavior remain unchanged. Route distance and progress continue to display in the user's preferred geographic unit. Community membership remains automatic; sharing still follows the existing rules. Existing multiple-Challenge support and Close/archive behavior are retained.
 
 ## Try it locally
 
 1. Open Circle & Communities and select a Community you manage.
-2. Choose Create challenge, then Virtual distance as its Measure.
+2. Choose Create challenge, then MoveMiles as its Measure.
 3. Choose a map route, preview the destinations and select Use this route.
 4. Choose the start date, optional target date and eligible activity types. The route supplies the fixed target. Save a draft or start the challenge.
 5. Open Challenge details for the map, shared position, next destination, waypoint stories and your private contribution explanations.

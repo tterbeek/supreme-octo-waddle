@@ -1,6 +1,4 @@
 import { supabase } from "../supabaseClient";
-import { getCurrentUser } from "./auth.service";
-import { refreshSharedActivity } from "./circle.service";
 
 export type ActivityLocationTag = {
   activity_id: string;
@@ -129,17 +127,28 @@ export async function resolveActivityLocationTag(activityId: string) {
   }
 
   const locationTag = normalizeLocationTag(data?.tag) ?? null;
-  const user = await getCurrentUser();
-  if (user) {
-    try {
-      await refreshSharedActivity(activityId, user.id);
-    } catch (refreshErr: any) {
-      console.warn(
-        "[ActivityLocation] Could not refresh shared Circle activity:",
-        refreshErr?.message || refreshErr
-      );
-    }
-  }
   emitLocationUpdate({ activityId, locationTag });
   return { locationTag, error: null };
+}
+
+export async function resolveActivityPhotoLocations(activityId: string) {
+  try {
+    const { data, error } = await supabase.functions.invoke("resolve-activity-location", {
+      body: { activityId, includePhotoLocations: true },
+    });
+
+    if (error || !Array.isArray(data?.photoLocations)) {
+      return { locations: {} as Record<string, string>, error: error ?? null };
+    }
+
+    const locations: Record<string, string> = {};
+    for (const item of data.photoLocations) {
+      if (typeof item?.photoId === "string" && typeof item?.value === "string" && item.value.trim()) {
+        locations[item.photoId] = item.value.trim();
+      }
+    }
+    return { locations, error: null };
+  } catch (error) {
+    return { locations: {} as Record<string, string>, error };
+  }
 }

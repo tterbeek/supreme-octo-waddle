@@ -35,8 +35,8 @@ try:
       insert into communities(id,owner_id,name) values('{community}','{owner}','Concurrent fixture');
       insert into community_members(community_id,user_id,role,status,joined_at) values('{community}','{owner}','owner','active','2019-01-01T00:00Z');
       insert into social_audiences(id,kind,community_id) values('{audience}','community','{community}');
-      insert into community_challenges(id,community_id,creator_id,title,metric,target,scope,starts_on,time_zone,journey_policy_version)
-       values('{challenge}','{community}','{owner}','Concurrency','virtual_distance',10,'collective','2020-01-01','Europe/Brussels','journey-distance-v1');
+      insert into community_challenges(id,community_id,creator_id,title,metric,target,starts_on,time_zone,journey_policy_version)
+       values('{challenge}','{community}','{owner}','Concurrency','virtual_distance',10,'2020-01-01','Europe/Brussels','journey-distance-v1');
       commit;""")
     def insert(index):
         sql(f"""begin;

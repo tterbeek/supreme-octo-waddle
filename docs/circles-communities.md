@@ -230,8 +230,8 @@ In local Studio SQL Editor, enable this environment's server switch:
 update public.social_config set enabled=true where singleton;
 ```
 
-Add `VITE_SOCIAL_V2_ENABLED=true` to `.env.development.local` and restart Vite.
-Keep all existing local Supabase URL/key values. Existing local activities are not
+Restart Vite after pulling the current frontend. Keep all existing local Supabase
+URL/key values. Existing local activities are not
 reset or auto-published. Use at least two fictional local accounts for permission
 checks and QR joining.
 
@@ -247,9 +247,8 @@ checks and QR joining.
 4. Deploy `npx supabase functions deploy social-media --project-ref YOUR_PROJECT_REF --use-api`.
    The config disables gateway JWT verification because the handler explicitly
    validates with `auth.getUser()`; do not remove that validation.
-5. Set `VITE_SOCIAL_V2_ENABLED=true` in the intended frontend environment and
-   publish it; enable `social_config` in that same database at cutover. During
-   rollout, old clients receive a refresh message rather than creating copies.
+5. Publish the frontend; enable `social_config` in that same database at cutover.
+   During rollout, old clients receive a refresh message rather than creating copies.
    Verify preserved IDs/counts, no initial contexts and Manual defaults.
 6. Smoke-test two real consenting accounts: explicit share, safe note/photo,
    QR join, overlap, one shared thread through each route, revoke, delete/undo and challenge correction.
@@ -375,8 +374,7 @@ is needed.
   photo records. Activity owners and Community admins retain their existing
   controls for their thread or Community placement, respectively.
 - Ship together: apply `20261205010000_social_safety.sql`, deploy the
-  `social-media` Edge Function, and build the frontend and the Play bundle with
-  `VITE_SOCIAL_V2_ENABLED=true`. The updated report and unblock controls are in
+  `social-media` Edge Function, and build the frontend and the Play bundle. The updated report and unblock controls are in
   the Circle & Communities interface. A Play tester can exercise these features
   using two ordinary accounts with shared sample content. Keep site moderation
   access on the owner account.

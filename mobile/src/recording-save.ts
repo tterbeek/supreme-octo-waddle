@@ -10,6 +10,7 @@ export type RecordingDraft = {
   duration: number;
   startedAt: number;
   route: string | null;
+  title: string;
 };
 
 export const RecordingDraftContext = createContext<RecordingDraft | null>(null);

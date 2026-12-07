@@ -1,18 +1,19 @@
 import { supabase } from '../supabaseClient';
 import { SOCIAL_UPDATED_EVENT, SOCIAL_TERMS_REQUIRED_EVENT } from '../config/social';
 import { socialMediaUrl } from '../lib/socialMedia';
+import { attachMoveMiles } from './moveMiles.service';
 import type { Json,Database } from '../database.types';
 
 export type SocialAudience = { id:string;kind:'circle'|'community';name:string;community_id:string|null;role:'owner'|'admin'|'member'|null;mode:'manual'|'all'|'types';types:string[];description:string|null };
 export type SocialHome = {enabled:boolean;circle?:string;audiences:SocialAudience[]};
 export type SocialContext = {id:string;audience:string;kind:'circle'|'community';community:string|null;name:string};
-export type SocialActivity = {has_map?:boolean;id:string;date:string;shared_at:string;author_id:string;author:string;title:string|null;type:string;distance_km:number|null;duration_min:number|null;public_note:string|null;photos:Array<{id:string;order:number}>;contexts:SocialContext[];comment_count?:number;reaction_counts?:Array<{reaction:string;count:number}>};
+export type SocialActivity = {has_map?:boolean;id:string;date:string;shared_at:string;author_id:string;author:string;title:string|null;type:string;distance_km:number|null;duration_min:number|null;move_miles?:number|null;public_note:string|null;photos:Array<{id:string;order:number}>;contexts:SocialContext[];comment_count?:number;reaction_counts?:Array<{reaction:string;count:number}>};
 export type SocialSettings = {private:boolean;moderated?:boolean;public_note:string|null;legacy_photo:boolean;has_legacy_photo:boolean;photos:Array<{id:string;shared:boolean;thumb:string;moderated?:boolean}>;audiences:Array<{id:string;name:string;shared:boolean}>};
 export type SocialComment = {id:string;author_id:string;author:string;body:string;created_at:string;can_delete:boolean;has_avatar?:boolean};
 export type Conversation = {can_moderate:boolean;comments:SocialComment[];reactions:Array<{reaction:string;count:number}>;my_reaction:string|null;blocked?:boolean;reports?:Array<{id:string;reason:string;comment_id:string|null}>;has_more?:boolean;before?:{created_at:string;id:string}|null;comment_count?:number};
 export type Community = {id:string;name:string;description:string;owner_id:string;members:Array<{id:string;name:string;role:'owner'|'admin'|'member'}>};
 export type ChallengeRoute={slug:string;version:number;geometryVersion:string;title:string;targetKm:string};
-export type Challenge = {route?:ChallengeRoute;id:string;title:string;metric:'distance'|'duration'|'count'|'days'|'virtual_distance';target:number|string;scope:'collective'|'personal';types:string[];starts_on:string;ends_on:string|null;time_zone:string;total:number|string;mine:number|string;participating:boolean;state:'upcoming'|'active'|'completed'|'cancelled'|'draft'|'closed';activity_scope?:'all'|'selected';policy_version?:string;contributors_count?:number;destination_reached?:boolean;closed_at?:string|null;has_cover?:boolean;cover_updated_at?:string|null};
+export type Challenge = {route?:ChallengeRoute;id:string;title:string;metric:'distance'|'duration'|'count'|'days'|'virtual_distance';target:number|string;types:string[];starts_on:string;ends_on:string|null;time_zone:string;total:number|string;mine:number|string;participating:boolean;state:'upcoming'|'active'|'completed'|'cancelled'|'draft'|'closed';activity_scope?:'all'|'selected';policy_version?:string;contributors_count?:number;destination_reached?:boolean;closed_at?:string|null;has_cover?:boolean;cover_updated_at?:string|null};
 
 type SocialFunction = 'social_home'|'social_set_rule'|'social_activity'|'social_community'|'social_invite'|'social_feed'|'social_discussion'|'social_challenges'|'social_own_comments'|'social_delete_own_comment'|'social_remove_community_activity'|'social_map_consent'|'social_journey_details'|'social_journey_catalog'|'social_journey_route'|'social_terms'|'social_blocked_accounts'|'social_unblock'|'social_safety_action'|'admin_social_reports'|'admin_social_resolve';
 async function call<T>(name:SocialFunction,args:Record<string,Json|undefined>={},mutates=false):Promise<T> {
@@ -29,7 +30,7 @@ export const socialRule=(audience:string,mode:string,types:string[])=>call<void>
 export const socialSettings=(id:string,change?:Json)=>call<SocialSettings>('social_activity',{p_activity:id,...(change?{p_change:change}:{})},!!change);
 export const socialCommunity=(action:string,id?:string,data:Json={})=>call<Community&{ok?:boolean}>('social_community',{p_action:action,p_id:id,p_data:data},action!=='get');
 export const socialInvite=(action:string,community?:string,token?:string)=>call<{status?:string;name?:string;description?:string;token?:string;id?:string;expires_at?:string}>('social_invite',{p_action:action,p_community:community,p_token:token},action!=='preview'&&action!=='get');
-export const socialFeed=(audience?:string,before?:SocialActivity,activity?:string)=>call<SocialActivity[]>('social_feed',{p_audience:audience,p_activity:activity,...(before?{p_before:{date:before.date,shared_at:before.shared_at,id:before.id}}:{})});
+export const socialFeed=async(audience?:string,before?:SocialActivity,activity?:string)=>attachMoveMiles(await call<SocialActivity[]>('social_feed',{p_audience:audience,p_activity:activity,...(before?{p_before:{date:before.date,shared_at:before.shared_at,id:before.id}}:{})}));
 export const socialConversation=(activity:string,action='read',data:Json={})=>call<Conversation>('social_discussion',{p_activity:activity,p_action:action,p_data:data},action!=='read');
 export async function socialHistory(activity:string,pages=1) {
  let value=await socialConversation(activity);

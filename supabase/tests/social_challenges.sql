@@ -12,8 +12,15 @@ do $$ declare c uuid;token text;begin
  c:=(social_community('create',null,'{"name":"Optional movement"}')->>'id')::uuid;
  perform set_config('test.challenge_community',c::text,true);
  token:=social_invite('rotate',c)->>'token';perform set_config('test.challenge_token',token,true);
- perform social_challenges(c,'create',jsonb_build_object('title','Together','metric','distance','target',100,'scope','collective','types',jsonb_build_array('run'),
+ perform social_challenges(c,'create',jsonb_build_object('title','Together','metric','distance','target',100,'types',jsonb_build_array('run'),
   'starts_on',current_date-1,'ends_on',current_date+3,'time_zone','UTC'));
+ begin
+  perform social_challenges(c,'create',jsonb_build_object('title','Old personal challenge','metric','distance','target',10,'scope','personal',
+   'types',jsonb_build_array('run'),'starts_on',current_date,'ends_on',current_date+1,'time_zone','UTC'));
+  raise exception 'Legacy client created a personal-target Challenge';
+ exception when raise_exception then if sqlerrm='Legacy client created a personal-target Challenge' then raise;end if;end;
+ assert not exists(select 1 from information_schema.columns where table_schema='public' and table_name='community_challenges' and column_name='scope'),
+  'Challenge schema has no personal/collective mode field';
  perform set_config('test.challenge_id',social_challenges(c)->0->>'id',true);
 end $$;
 set local request.jwt.claim.sub='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb';
@@ -94,8 +101,8 @@ end $$;
 reset role;
 insert into community_members(community_id,user_id,role,status) values(current_setting('test.challenge_community')::uuid,'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb','member','active')
  on conflict(community_id,user_id) do update set status='active';
-insert into community_challenges(id,community_id,creator_id,title,metric,target,types,starts_on,ends_on,time_zone,scope) values
- ('33333333-3333-4333-8333-333333333333',current_setting('test.challenge_community')::uuid,'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa','Past active dates','days',2,'{}','2026-01-01','2026-01-02','Europe/Brussels','collective');
+insert into community_challenges(id,community_id,creator_id,title,metric,target,types,starts_on,ends_on,time_zone) values
+ ('33333333-3333-4333-8333-333333333333',current_setting('test.challenge_community')::uuid,'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa','Past active dates','days',2,'{}','2026-01-01','2026-01-02','Europe/Brussels');
 set local role authenticated;
 set local request.jwt.claim.sub='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb';
 insert into activities(id,user_id,type,date,started_at,source) values

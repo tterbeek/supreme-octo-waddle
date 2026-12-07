@@ -103,6 +103,7 @@ import { IconNotebook, IconPlus, IconPlayerRecord, IconArrowLeft, IconChevronRig
   }
   if (file === "src/hooks/useQuickLogForm.tsx") {
     replace("  const [presets,", "  const recordingDraft = useRecordingDraft();\n  const [presets,");
+    replace('const [title, setTitle] = useState(existingActivity?.title ?? "")', 'const [title, setTitle] = useState(recordingDraft?.title ?? existingActivity?.title ?? "")');
     replace("existingActivity?.distance_km ?? null", "recordingDraft?.distance ?? existingActivity?.distance_km ?? null");
     replace('useState(existingActivity?.duration_min != null', 'useState(recordingDraft ? String(recordingDraft.duration) : existingActivity?.duration_min != null');
     for (const [field, property] of [["Distance", "distance_km"], ["Duration", "duration_min"]]) {

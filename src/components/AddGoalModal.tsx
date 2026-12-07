@@ -11,6 +11,8 @@ import {
 } from "../config/activityTypes";
 import { useUnitSystem } from "../contexts/UnitContext";
 import { kmToMiles, milesToKm } from "../lib/units";
+import { moveMilesToVirtualKm, virtualKmToMoveMiles } from "../lib/virtualDistance";
+import MoveMilesIcon from "./MoveMilesIcon";
 import {
   getCachedUserActivityTypes,
   normalizeUserActivityTypes,
@@ -48,17 +50,20 @@ export default function AddGoalModal({ onClose, onAdded, onDuplicate, existingGo
   );
   const { unitSystem } = useUnitSystem();
   const [hasUserPickedType, setHasUserPickedType] = useState(false);
+  const [needsMetricReplacement, setNeedsMetricReplacement] = useState(false);
 
   const autoName = () => {
-    const typeLabel = ACTIVITY_TYPES[activityType]?.label || "Activity";
     const per = period === "week" ? "Weekly" : period === "month" ? "Monthly" : "Yearly";
-    const what =
-      metric === "distance" ? "Distance" : metric === "duration" ? "Duration" : "Count";
+    if (metric === "move_miles") return `${per} MoveMiles`;
+    const typeLabel = ACTIVITY_TYPES[activityType]?.label || "Activity";
+    const what = metric === "distance" ? "Distance" : metric === "duration" ? "Duration" : "Count";
     return `${per} ${typeLabel} ${what}`;
   };
 
   const targetDisplay =
-    metric === "distance"
+    metric === "move_miles"
+      ? target ? String(Math.round((unitSystem === "imperial" ? virtualKmToMoveMiles(Number(target)) : Number(target)) * 10) / 10) : ""
+      : metric === "distance"
       ? target
         ? String(
             Math.round(
@@ -71,7 +76,7 @@ export default function AddGoalModal({ onClose, onAdded, onDuplicate, existingGo
       : target;
 
   const handleTargetChange = (value: string) => {
-    if (metric !== "distance") {
+    if (metric !== "distance" && metric !== "move_miles") {
       setTarget(value);
       return;
     }
@@ -84,12 +89,14 @@ export default function AddGoalModal({ onClose, onAdded, onDuplicate, existingGo
       setTarget("");
       return;
     }
-    const kmValue = unitSystem === "imperial" ? milesToKm(numeric) : numeric;
+    const kmValue = metric === "move_miles"
+      ? (unitSystem === "imperial" ? moveMilesToVirtualKm(numeric) : numeric)
+      : (unitSystem === "imperial" ? milesToKm(numeric) : numeric);
     setTarget(String(kmValue));
   };
 
   const getMetricsForType = (typeId: string) => {
-    if (typeId === "any") return ["count"] as Array<Goal["metric"]>;
+    if (typeId === "any") return ["count", "move_miles"] as Array<Goal["metric"]>;
     const metrics: Array<Goal["metric"] | "duration"> = [];
     if (supportsActivityField(typeId, "distance_km")) metrics.push("distance");
     if (supportsActivityField(typeId, "duration_min")) {
@@ -155,7 +162,7 @@ export default function AddGoalModal({ onClose, onAdded, onDuplicate, existingGo
     setActivityType(preferred.id);
     setInitialActivityType(preferred.id);
     const metricsForNewType = getMetricsForType(preferred.id);
-    if (!metricsForNewType.includes(metric)) {
+    if (!metricsForNewType.includes(metric) && metric !== "move_miles") {
       setMetric(metricsForNewType[0]);
     }
   }, [orderedActivityTypes, hasUserPickedType, activityType, metric]);
@@ -216,8 +223,13 @@ const save = async () => {
                 setHasUserPickedType(true);
                 setActivityType(t.id);
                 const metricsForNewType = getMetricsForType(t.id);
-                if (!metricsForNewType.includes(metric)) {
+                if (metric === "move_miles" && t.id !== "any") {
+                  setNeedsMetricReplacement(true);
+                } else if (t.id === "any") {
+                  setNeedsMetricReplacement(false);
+                } else if (!metricsForNewType.includes(metric)) {
                   setMetric(metricsForNewType[0]);
+                  setNeedsMetricReplacement(false);
                 }
               }}
               className={`flex flex-col items-center p-2 rounded-xl border ${
@@ -240,12 +252,13 @@ const save = async () => {
             <button
               key={m}
               type="button"
-              onClick={() => setMetric(m)}
+              onClick={() => { setMetric(m); setNeedsMetricReplacement(false); }}
               className={`px-3 py-2 rounded-md border ${
                 metric === m ? "bg-amber-200 border-amber-400" : "bg-white border-gray-300"
               }`}
             >
               {m === "distance" && "Distance"}
+              {m === "move_miles" && <span className="inline-flex items-center gap-1"><MoveMilesIcon size={15}/>MoveMiles</span>}
               {m === "duration" && "Duration"}
               {m === "count" && "Count"}
             </button>
@@ -266,7 +279,7 @@ const save = async () => {
 
       <label className="text-sm text-gray-600">
         Target{" "}
-        {metric === "distance"
+        {metric === "distance" || metric === "move_miles"
           ? `(${unitSystem === "imperial" ? "mi" : "km"})`
           : metric === "duration"
           ? "(min)"
@@ -275,10 +288,12 @@ const save = async () => {
       <input
         aria-label="Target"
         className="w-full border rounded p-2 mb-3"
-        value={metric === "distance" ? targetDisplay : target}
+        value={metric === "distance" || metric === "move_miles" ? targetDisplay : target}
         onChange={(e) => handleTargetChange(e.target.value)}
         type="number"
       />
+      {metric === "move_miles" && <p className="flex items-center gap-1 text-xs text-movenotes-muted -mt-2 mb-3"><MoveMilesIcon size={14}/>MoveMiles combine all activity types using the existing conversion rules. One MoveMile equals one virtual mile. Targets and progress use your preferred distance units and describe virtual progress, not physical distance.</p>}
+      {needsMetricReplacement && <p role="alert" className="text-sm text-movenotes-muted">MoveMiles is available only for All activities. Choose a replacement metric before saving this Direction.</p>}
 
       <label className="text-sm text-gray-600">
         Name (optional)
@@ -295,7 +310,7 @@ const save = async () => {
       {error && <p role="alert" className="mn-error">{error}</p>}
       <FormActions><button
         onClick={save}
-        disabled={saving}
+        disabled={saving || needsMetricReplacement}
         className="w-full py-3 rounded-full bg-amber-300 border border-amber-400 text-primary-text font-medium"
       >
         {saving ? "Saving…" : "Set direction"}

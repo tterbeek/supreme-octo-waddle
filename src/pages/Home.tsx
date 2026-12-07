@@ -32,10 +32,8 @@ import { useHomeModals } from "../hooks/useHomeModals";
 import { refreshJournalWithImports } from "../services/journalRefresh.service";
 import { STRAVA_SYNC_COMPLETED_EVENT } from "../services/strava.service";
 import { POLAR_SYNC_COMPLETED_EVENT, syncPolarIfStale } from "../services/polar.service";
-import { useCircleActivitySharing } from "../hooks/useCircleActivitySharing";
 import { NOTE_STORAGE_BUCKET } from "../services/storage.service";
 import { useCircleAccessState } from "../hooks/useCircleAccessState";
-import { useCircleSharePromptSequence } from "../hooks/useCircleSharePromptSequence";
 import { needsImportedEnrichment, type ImportedActivity } from "../lib/importedActivity";
 
 const ActivityImageSheet = lazy(() => import("../components/ActivityImageSheet"));
@@ -137,39 +135,7 @@ export default function Home() {
         .map((item) => String(item.id)),
     [activities]
   );
-  const { circleEnabled, hasAcceptedCircleConnections } = useCircleAccessState(userId);
-
-  const {
-    handleShareWithCircle,
-    sharedWithCircleByActivity,
-    sharingActivityId,
-    shareActivityToCircle,
-    unshareActivityFromCircle,
-  } =
-    useCircleActivitySharing({
-      userId,
-      circleEnabled,
-      activityIds: shareableActivityIds,
-      onToast: setToastMessage,
-    });
-  const {
-    statusToast: noteOnlyStatusToast,
-    sharePromptActivityId: noteOnlySharePromptActivityId,
-    sharedToastActivityId: noteOnlySharedToastActivityId,
-    showSavedStatus: showNoteOnlySavedStatus,
-    showSkippedStatus: showNoteOnlySkippedStatus,
-    closeStatusToast: closeNoteOnlyStatusToast,
-    handleSharePrompt: handleNoteOnlySharePrompt,
-    handleUndoShare: handleUndoNoteOnlyShare,
-    dismissSharePrompt: dismissNoteOnlySharePrompt,
-    dismissSharedToast: dismissNoteOnlySharedToast,
-  } = useCircleSharePromptSequence({
-    canPromptCircleShare: hasAcceptedCircleConnections,
-    onShareWithCircle: (activityId) =>
-      shareActivityToCircle(activityId, { silent: true }),
-    onUndoShareWithCircle: (activityId) =>
-      unshareActivityFromCircle(activityId, { silent: true }),
-  });
+  const { hasAcceptedCircleConnections } = useCircleAccessState(userId);
 
 
   // --------------------------------------------------
@@ -528,10 +494,6 @@ export default function Home() {
                               }}
                               onAddReflection={(activity) => setReflectionActivity(activity)}
                               onAddNoteOnly={handleQuickAddNote}
-                              canShareWithCircle={circleEnabled}
-                              onShareWithCircle={handleShareWithCircle}
-                              sharedWithCircle={Boolean(sharedWithCircleByActivity[a.id])}
-                              sharingWithCircle={sharingActivityId === a.id}
                               disableSwipe={gallery.open}
                               imageLoading={
                                 currentActivityIndex < 4 ? "eager" : "lazy"
@@ -667,20 +629,14 @@ export default function Home() {
           <AddNoteModal
             activityId={noteOnlyActivityId}
             onSave={() => {
-              const activityId = noteOnlyActivityId;
               setNoteOnlyActivityId(null);
               playWritingSound();
               refreshActivities();
-              if (activityId) {
-                showNoteOnlySavedStatus(activityId);
-              }
+              setToastMessage("Notes saved to journal");
             }}
             onSkip={() => {
-              const activityId = noteOnlyActivityId;
               setNoteOnlyActivityId(null);
-              if (activityId) {
-                showNoteOnlySkippedStatus(activityId);
-              }
+              setToastMessage("Notes skipped");
             }}
           />
         )}
@@ -692,64 +648,7 @@ export default function Home() {
         <PostLogNoteFlow
           flow={noteFlow}
           onRefreshAfterNote={refreshActivities}
-          canPromptCircleShare={hasAcceptedCircleConnections}
-          onShareWithCircle={(activityId) =>
-            shareActivityToCircle(activityId, { silent: true })
-          }
-          onUndoShareWithCircle={(activityId) =>
-            unshareActivityFromCircle(activityId, { silent: true })
-          }
         />
-
-        {noteOnlyStatusToast && (
-          <Toast
-            icon={null}
-            durationMs={1500}
-            message={
-              noteOnlyStatusToast.type === "saved"
-                ? "Notes saved to journal"
-                : "Notes skipped"
-            }
-            onClose={closeNoteOnlyStatusToast}
-          />
-        )}
-
-        {noteOnlySharePromptActivityId && (
-          <Toast
-            icon={null}
-            durationMs={8000}
-            message={
-              <button
-                type="button"
-                className="underline"
-                onClick={() => void handleNoteOnlySharePrompt(noteOnlySharePromptActivityId)}
-              >
-                Share with circle
-              </button>
-            }
-            onClose={dismissNoteOnlySharePrompt}
-          />
-        )}
-
-        {noteOnlySharedToastActivityId && (
-          <Toast
-            icon={null}
-            durationMs={4000}
-            message={
-              <>
-                Shared with your circle ·{" "}
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={() => void handleUndoNoteOnlyShare(noteOnlySharedToastActivityId)}
-                >
-                  Undo
-                </button>
-              </>
-            }
-            onClose={dismissNoteOnlySharedToast}
-          />
-        )}
 
         {showUndoToast && (
           <Toast

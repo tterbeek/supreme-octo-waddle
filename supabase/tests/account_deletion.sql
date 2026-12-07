@@ -25,9 +25,9 @@ insert into social_contexts(activity_id,audience_id) values
 insert into social_activity_comments(activity_id,author_id,body) values
  ('d6120500-0000-4000-8000-000000000022','d6120500-0000-4000-8000-000000000001','Delete my comment'),
  ('d6120500-0000-4000-8000-000000000022','d6120500-0000-4000-8000-000000000003','Keep my comment');
-insert into community_challenges(id,community_id,creator_id,title,metric,target,scope,starts_on,ends_on,time_zone)
+insert into community_challenges(id,community_id,creator_id,title,metric,target,starts_on,ends_on,time_zone)
 values('d6120500-0000-4000-8000-000000000031','d6120500-0000-4000-8000-000000000010',
- 'd6120500-0000-4000-8000-000000000001','Personal title','count',5,'collective',current_date,current_date+7,'UTC');
+ 'd6120500-0000-4000-8000-000000000001','Personal title','count',5,current_date,current_date+7,'UTC');
 insert into equipment(id,user_id,name) values
  ('d6120500-0000-4000-8000-000000000041','d6120500-0000-4000-8000-000000000001','Shoes');
 insert into presets(id,user_id,name,type) values

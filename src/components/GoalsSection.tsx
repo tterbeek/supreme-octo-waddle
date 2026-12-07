@@ -6,7 +6,7 @@ type GoalStat = {
   goal_id: string;
   name: string | null;
   activity_type: Goal["activity_type"] | "any";
-  metric: "distance" | "duration" | "count";
+  metric: "distance" | "duration" | "count" | "move_miles";
   period: "week" | "month" | "year";
   target: number;
   current_value: number;

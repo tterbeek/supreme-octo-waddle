@@ -1,5 +1,10 @@
 # Circles and Communities: investigation before implementation
 
+> Historical investigation note. The frontend rollout flag and legacy Circle
+> activity feed have since been removed; Social V2 is now the only feed
+> implementation. Old tables and RPCs remain in migration history but are not
+> called by the current app.
+
 **26 October addendum investigation:** The initial thread model was dev-only.
 Local counts were two audience-restricted comments and one reaction. The user
 authorized a simple retirement, without migrating this history. New activity-keyed
@@ -72,8 +77,9 @@ copies must never be promoted or have expiry extended.
 1. Add typed audience, membership, consent/state, context/conversation and challenge
    relations, plus `activities.public_note` and explicit photo opt-in. No backfill,
    no copied canonical fields, no deletion of legacy social or connection records.
-2. Put the new UI behind `VITE_SOCIAL_V2_ENABLED` and the automatic engine behind a
-   server kill switch initially off. Preserve Manual until a preference is saved.
+2. The Social V2 UI is now the sole frontend implementation. Keep the automatic
+   engine behind a server kill switch initially off. Preserve Manual until a
+   preference is saved.
 3. Authorize summaries/conversations against **current** connections/memberships
    and blocks. Expose explicit summary RPCs; keep private activity RLS unchanged.
    Issue shared media only through a JWT-authorized Edge Function, for 60 seconds.

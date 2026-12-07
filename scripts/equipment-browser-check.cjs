@@ -1,4 +1,4 @@
-// Fictional fixtures only; VITE_SOCIAL_V2_ENABLED=true Vite on port 5182.
+// Fictional fixtures only; Vite on port 5182.
 const {spawn}=require('node:child_process');
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const WebSocket=require('ws');
 const out='/tmp/movenotes-equipment-previews';fs.mkdirSync(out,{recursive:true});

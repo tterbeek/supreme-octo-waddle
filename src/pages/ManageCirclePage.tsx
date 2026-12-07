@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconShare } from "@tabler/icons-react";
 import { Link, useLocation } from 'react-router-dom';
-import { SOCIAL_V2_ENABLED,CIRCLE_FILTER } from '../config/social';
+import { CIRCLE_FILTER } from '../config/social';
 import Toast from "../components/Toast";
 import FormPage from "../components/forms/FormPage";
 import { NOTE_STORAGE_BUCKET, signStorageValues } from "../services/storage.service";
@@ -217,11 +217,11 @@ export default function ManageCirclePage() {
 
   return (
     <FormPage title="Manage social circle" backTo={backTo} ready={!loading} busy={creatingInviteLink || Boolean(mutatingId)}>
-      {SOCIAL_V2_ENABLED&&<section className="rounded-xl border p-4 space-y-2 text-sm">
+      <section className="rounded-xl border p-4 space-y-2 text-sm">
         <p>Circle is your accepted personal connections. New connections can see
           still-shared history. Connecting does not publish private activities.</p>
         <Link className="inline-block min-h-11 py-3 underline" to={`/circle?audience=${CIRCLE_FILTER}`}>View Circle and choose your sharing mode</Link>
-      </section>}
+      </section>
 
       {error && (
         <div role="alert" className="mn-error">

@@ -17,6 +17,8 @@ import FormTextarea from '../forms/FormTextarea';
 import { DiscardPrompt } from '../forms/FormLayout';
 import AppreciationButton from './AppreciationButton';
 import ActivitySharingSheet from './ActivitySharingSheet';
+import MoveMilesIcon from '../MoveMilesIcon';
+import { formatMoveMilesCount } from '../../lib/virtualDistance';
 
 function ProfileImage({ name, url, onError }: { name: string; url?: string; onError: () => void }) {
   return url ? <img src={url} alt={`${name}'s profile picture`} className="h-10 w-10 shrink-0 rounded-full border border-warm-300/60 object-cover" onError={onError} />
@@ -188,7 +190,7 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
     </header>
     <div className="space-y-4 py-6 text-center sm:py-7">
       <h2 className="flex items-start justify-center gap-3 text-lg font-semibold sm:text-xl"><span className="mt-0.5 shrink-0"><config.Icon size={26} /></span><span className="min-w-0 [overflow-wrap:anywhere]">{activity.title || config.label}</span></h2>
-      <p className="text-sm text-gray-500">{[activity.distance_km != null ? formatDistance(activity.distance_km, unitSystem) : null, activity.duration_min != null ? formatDurationMinutes(activity.duration_min) : null].filter(Boolean).join(' · ')}</p>
+      {(activity.distance_km != null || activity.duration_min != null || (activity.move_miles != null && Number(activity.move_miles)>0))&&<p className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-gray-500">{[activity.distance_km != null ? formatDistance(activity.distance_km, unitSystem) : null,activity.duration_min != null ? formatDurationMinutes(activity.duration_min) : null,activity.move_miles != null && Number(activity.move_miles)>0 ? <span className="inline-flex items-center gap-1" aria-label={`MoveMiles ${formatMoveMilesCount(activity.move_miles, unitSystem)}`}><MoveMilesIcon size={14}/>{formatMoveMilesCount(activity.move_miles, unitSystem)}</span>:null].filter(Boolean).map((part,index)=><span key={index} className="inline-flex items-center gap-2">{index>0&&<span>·</span>}{part}</span>)}</p>}
       {activity.public_note && <p className="whitespace-pre-wrap break-words font-playfair text-[15px] md:text-[17px] italic leading-relaxed text-gray-600">{activity.public_note}</p>}
       {!!activity.photos.length && <div className="mx-auto max-w-lg pt-2">
         {urls[activity.photos[0].id] ? <ActivityPhotoPreview src={urls[activity.photos[0].id]} count={activity.photos.length}

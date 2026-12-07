@@ -1193,10 +1193,6 @@ export type Database = {
           week: string
         }[]
       }
-      can_access_circle_share: {
-        Args: { p_activity_share_id: string; p_user_id: string }
-        Returns: boolean
-      }
       cleanup_circle_invite_links: {
         Args: { p_expired_retention?: string; p_used_retention?: string }
         Returns: number
@@ -1213,37 +1209,6 @@ export type Database = {
           label: string
           profile_image_path: string
           profile_thumb_path: string
-        }[]
-      }
-      get_circle_feed: {
-        Args: {
-          p_before_occurred_on?: string
-          p_before_recipient_id?: string
-          p_before_shared_at?: string
-          p_limit?: number
-          p_user_id: string
-        }
-        Returns: {
-          activity_share_id: string
-          activity_type: string
-          author_display_name: string
-          author_profile_image_path: string
-          author_profile_thumb_path: string
-          author_user_id: string
-          current_user_reaction: string
-          distance_km: number
-          duration_min: number
-          has_new_reactions: boolean
-          occurred_on: string
-          photos: Json
-          reaction_groups: Json
-          recipient_id: string
-          seen_at: string
-          shared_at: string
-          shared_photo_url: string
-          shared_thumb_photo_url: string
-          tags: Json
-          title: string
         }[]
       }
       get_circle_invite_preview: {
@@ -1344,7 +1309,6 @@ export type Database = {
           text: string
         }[]
       }
-      has_circle_access: { Args: { p_user_id: string }; Returns: boolean }
       has_companion_access: { Args: Record<string, never>; Returns: boolean }
       delete_companion_post: { Args: { p_post_id: string; p_generated_at: string | null }; Returns: undefined }
       save_companion_feedback: {
@@ -1355,30 +1319,6 @@ export type Database = {
         Args: { p_content_type?: string }
         Returns: { comment: string }[]
       }
-      has_circle_new_reactions: {
-        Args: { p_user_id: string }
-        Returns: boolean
-      }
-      hide_circle_feed_item: {
-        Args: { p_recipient_id: string; p_user_id: string }
-        Returns: boolean
-      }
-      mark_circle_feed_item_seen: {
-        Args: { p_recipient_id: string; p_user_id: string }
-        Returns: boolean
-      }
-      mark_circle_feed_visited: {
-        Args: { p_user_id: string }
-        Returns: boolean
-      }
-      refresh_shared_activity: {
-        Args: { p_activity_id: string; p_user_id: string }
-        Returns: boolean
-      }
-      remove_circle_activity_reaction: {
-        Args: { p_activity_share_id: string; p_user_id: string }
-        Returns: boolean
-      }
       reorder_user_activity_types: {
         Args: { new_order: string[] }
         Returns: undefined
@@ -1386,10 +1326,6 @@ export type Database = {
       set_user_activity_type_enabled: {
         Args: { p_activity_type: string; p_is_enabled: boolean }
         Returns: undefined
-      }
-      share_activity_with_connections: {
-        Args: { p_activity_id: string; p_user_id: string }
-        Returns: string
       }
       stats_activity_trend_meta: {
         Args: { target_user: string; weeks_back?: number }
@@ -1440,18 +1376,6 @@ export type Database = {
           trend_pct: number
           weekly_avg_distance: number
         }[]
-      }
-      unshare_activity: {
-        Args: { p_activity_id: string; p_user_id: string }
-        Returns: boolean
-      }
-      upsert_circle_activity_reaction: {
-        Args: {
-          p_activity_share_id: string
-          p_reaction_type: string
-          p_user_id: string
-        }
-        Returns: string
       }
     }
     Enums: {

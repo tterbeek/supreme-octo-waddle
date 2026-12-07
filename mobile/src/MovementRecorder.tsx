@@ -9,6 +9,7 @@ import AddActivityForm from "../../src/features/activities/AddActivityForm";
 import { ACTIVITY_TYPES } from "../../src/config/activityTypes";
 import { canRecord, defaultRecordingGps, elapsedRecordingTime, makeGpx, previewRoute, recording, routeSegments, type Recording, type Sample } from "./recording-service";
 import { RecordingDraftContext, type RecordingDraft } from "./recording-save";
+import { generateRecordingTitle } from "./recording-title";
 
 const LiveRecordingMap = lazy(() => import("./LiveRecordingMap"));
 
@@ -240,11 +241,13 @@ export default function MovementRecorder({ owner, initialType, onClose, onLogged
     const save = () => void run(async () => {
       const saved = await recording.snapshot({ owner, all: true });
       if (saved.session?.id !== session.id || saved.session.status !== "finished") throw Error("Recording is unavailable.");
+      const title = await generateRecordingTitle(session.type, session.startedAt, saved.points ?? []);
       setDraft({
         owner, id: session.id, startedAt: session.startedAt,
         distance: useGps ? Math.round(session.meters / 10) / 100 : null,
         duration: session.durationMs > 0 ? Math.max(1, Math.round(session.durationMs / 60000)) : 0,
         route: previewRoute(saved.points ?? []),
+        title,
       });
     });
     const exportGpx = () => void run(async () => {

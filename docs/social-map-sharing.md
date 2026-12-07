@@ -62,7 +62,7 @@ The focused browser check is:
 node scripts/social-map-browser-check.cjs
 ~~~
 It uses the existing form QA fixture server on port 5182 with
-VITE_SOCIAL_V2_ENABLED=true and VITE_MAPBOX_ACCESS_TOKEN=pk.fixture.
+VITE_MAPBOX_ACCESS_TOKEN=pk.fixture.
 It mocks Supabase and Mapbox; no production data or paid map requests are used.
 Sixteen assertions cover remembered decisions, changing consent and mobile/desktop
 map display. Screenshots are written to /tmp/movenotes-social-map-previews.

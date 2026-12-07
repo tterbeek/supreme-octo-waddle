@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import { attachLocationTagsToActivities } from "./activityLocation.service";
+import { attachMoveMiles } from "./moveMiles.service";
 import type { FeelingAfter, FeelingDuring } from "../lib/feelings";
 
 /** Calendar months must not stop at PostgREST's default row limit. */
@@ -69,7 +70,15 @@ export async function fetchFeedPage(
     }));
   }
   const taggedRows = await attachLocationTagsToActivities(enrichedRows);
-  return { data: taggedRows, error };
+  const activityRows = taggedRows.filter((row) => row.entry_kind === "activity");
+  const withMoveMiles = await attachMoveMiles(activityRows);
+  const moveMiles = new Map(withMoveMiles.map((row) => [row.id, row.move_miles ?? null]));
+  return {
+    data: taggedRows.map((row) => row.entry_kind === "activity"
+      ? { ...row, move_miles: moveMiles.get(row.id) ?? null }
+      : row),
+    error,
+  };
 }
 
 export async function restoreActivity(activity: any) {

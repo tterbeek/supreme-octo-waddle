@@ -17,9 +17,7 @@ import { LayoutChromeContext } from "../contexts/LayoutChromeContext";
 import { getCurrentUser } from "../services/auth.service";
 import {
   CIRCLE_ACCESS_UPDATED_EVENT,
-  CIRCLE_REACTIONS_UPDATED_EVENT,
   hasCircleAccess,
-  hasCircleNewReactions,
 } from "../services/circle.service";
 
 const JOURNAL_STORAGE_KEY = "movenotes_last_journal_tab";
@@ -65,7 +63,6 @@ export default function Layout({
   const [chromeHidden, setChromeHidden] = useState(false);
   const [journalTarget, setJournalTarget] = useState(getStoredJournalTab);
   const [showCircleTab, setShowCircleTab] = useState(false);
-  const [showCircleDot, setShowCircleDot] = useState(false);
   const initNavigationRef = useRef(false);
 
   const topNavItems = [
@@ -132,22 +129,14 @@ export default function Layout({
       const user = await getCurrentUser();
       if (!user) {
         setShowCircleTab(false);
-        setShowCircleDot(false);
         return;
       }
       const canAccess = await hasCircleAccess(user.id);
       setShowCircleTab(canAccess);
-      if (!canAccess || isCircleRoute) {
-        setShowCircleDot(false);
-        return;
-      }
-      const hasNewReactions = await hasCircleNewReactions(user.id);
-      setShowCircleDot(hasNewReactions);
     } catch {
       setShowCircleTab(false);
-      setShowCircleDot(false);
     }
-  }, [isCircleRoute]);
+  }, []);
 
   useEffect(() => {
     void refreshCircleState();
@@ -163,19 +152,11 @@ export default function Layout({
     };
 
     window.addEventListener(CIRCLE_ACCESS_UPDATED_EVENT, handleCircleAccessUpdate);
-    window.addEventListener(
-      CIRCLE_REACTIONS_UPDATED_EVENT,
-      handleCircleAccessUpdate
-    );
 
     return () => {
       cancelled = true;
       window.removeEventListener(
         CIRCLE_ACCESS_UPDATED_EVENT,
-        handleCircleAccessUpdate
-      );
-      window.removeEventListener(
-        CIRCLE_REACTIONS_UPDATED_EVENT,
         handleCircleAccessUpdate
       );
     };
@@ -305,14 +286,7 @@ export default function Layout({
                   >
                     <span className="inline-flex max-w-full flex-col items-center justify-center gap-0.5">
                       {item.to === "/memories" ? <MemoriesAlbumIcon /> : <Icon size={24} strokeWidth={1.7} aria-hidden="true" />}
-                      <span className="relative max-w-full [overflow-wrap:anywhere]">{item.label}
-                      {item.to === "/circle" && showCircleDot && !isCircleRoute && (
-                        <span
-                          className="absolute -right-2 top-0 h-2 w-2 rounded-full bg-movenotes-primary"
-                          aria-hidden="true"
-                        />
-                      )}
-                      </span>
+                      <span className="relative max-w-full [overflow-wrap:anywhere]">{item.label}</span>
                     </span>
                   </button>
                 );

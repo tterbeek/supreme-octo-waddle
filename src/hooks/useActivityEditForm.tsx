@@ -32,7 +32,6 @@ import {
 } from "../services/activityPhotos.service";
 import { resolveActivityLocationTag } from "../services/activityLocation.service";
 import { updateActivity, deleteActivity } from "../services/activity.service";
-import { refreshSharedActivity } from "../services/circle.service";
 import {
   createEquipment,
   fetchActiveEquipment,
@@ -286,6 +285,9 @@ export function useActivityEditForm({
         if (activity.note_thumb_image_url) deletePaths.push(activity.note_thumb_image_url);
       }
 
+      const currentUserId = selectedFiles.length > 0 || (saveAsPreset && presetName.trim())
+        ? await ensureUserId()
+        : null;
       if (selectedFiles.length > 0) {
         setUploading(true);
         const totalSteps = selectedFiles.length * 3 + 1;
@@ -295,7 +297,6 @@ export function useActivityEditForm({
           setUploadProgress(Math.round((step / totalSteps) * 100));
         };
 
-        const currentUserId = await ensureUserId();
         if (!currentUserId) throw new Error("No user");
 
         const uploads: Array<{
@@ -386,18 +387,6 @@ export function useActivityEditForm({
 
       if (equipmentError) {
         throw equipmentError;
-      }
-
-      const currentUserId = await ensureUserId();
-      if (currentUserId) {
-        try {
-          await refreshSharedActivity(activity.id, currentUserId);
-        } catch (refreshErr: any) {
-          console.warn(
-            "[EditActivity] Could not refresh shared Circle activity",
-            refreshErr?.message || refreshErr
-          );
-        }
       }
 
       if (removeExistingPhotos || selectedFiles.length > 0) {

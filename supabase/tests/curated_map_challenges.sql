@@ -17,7 +17,7 @@ set local role authenticated;
 set local request.jwt.claim.sub='b5000000-0000-4000-8000-000000000001';
 do $$declare result jsonb;cid uuid;detail jsonb;begin
  assert jsonb_array_length(social_journey_catalog())=10,'ten routes available';
- result:=social_challenges('b5100000-0000-4000-8000-000000000001','create','{"title":"Our Paris chapter","metric":"virtual_distance","scope":"collective","target":"1","activity_scope":"all","types":[],"starts_on":"2020-01-01","time_zone":"Europe/Brussels","journey_template_slug":"weekend-in-paris","journey_template_version":1}');
+ result:=social_challenges('b5100000-0000-4000-8000-000000000001','create','{"title":"Our Paris chapter","metric":"virtual_distance","target":"1","activity_scope":"all","types":[],"starts_on":"2020-01-01","time_zone":"Europe/Brussels","journey_template_slug":"weekend-in-paris","journey_template_version":1}');
  select (value->>'id')::uuid into cid from jsonb_array_elements(result) where value->>'title'='Our Paris chapter';
  insert into curated_id values(cid);
  detail:=social_journey_route(cid);

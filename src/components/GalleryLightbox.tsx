@@ -12,6 +12,7 @@ import { lockPageScroll, overlayStack } from "../lib/formLifecycle";
 import { createPortal } from "react-dom";
 import type { GalleryItem } from "../lib/photos";
 import { formatActivityMeta, getActivityNoteText } from "../lib/photos";
+import { resolveActivityPhotoLocations } from "../services/activityLocation.service";
 
 type GalleryLightboxProps = {
   open: boolean;
@@ -40,10 +41,13 @@ export default function GalleryLightbox({
   const [chromeVisible, setChromeVisible] = useState(false);
   const [noteExpanded, setNoteExpanded] = useState(false);
   const [fullReady, setFullReady] = useState<Record<string, boolean>>({});
+  const [photoLocations, setPhotoLocations] = useState<Record<string, Record<string, string>>>({});
   const [isClosing, setIsClosing] = useState(false);
   const ignoreClickRef = useRef(false);
   const preloadedRef = useRef<Set<string>>(new Set());
   const closeTimeoutRef = useRef<number | null>(null);
+  const requestedPhotoLocationsRef = useRef<Set<string>>(new Set());
+  const photoLocationGenerationRef = useRef(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const imageStageRef = useRef<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -82,8 +86,11 @@ export default function GalleryLightbox({
 
   const activeNoteText = activeItem ? getActivityNoteText(activeItem.activity) : "";
   const activeMeta = activeItem ? formatActivityMeta(activeItem.activity) : "";
-  const activeLocation = typeof activeItem?.activity?.locationTag?.value === "string"
-    ? activeItem.activity.locationTag.value.trim() : "";
+  const activeActivityId = typeof activeItem?.activity?.id === "string" ? activeItem.activity.id : "";
+  const activePhotoId = typeof activeItem?.photoId === "string" ? activeItem.photoId : "";
+  const activeLocation = activeActivityId && activePhotoId
+    ? photoLocations[activeActivityId]?.[activePhotoId] || ""
+    : "";
   const dotsVisible = showDots && items.length > 1;
 
   useEffect(() => {
@@ -109,6 +116,9 @@ export default function GalleryLightbox({
       setChromeVisible(false);
       setNoteExpanded(false);
       setFullReady({});
+      setPhotoLocations({});
+      photoLocationGenerationRef.current += 1;
+      requestedPhotoLocationsRef.current.clear();
       preloadedRef.current.clear();
       setIsClosing(false);
       resetZoom();
@@ -122,6 +132,20 @@ export default function GalleryLightbox({
     setNoteExpanded(false);
     resetZoom();
   }, [open, resetZoom]);
+
+  useEffect(() => {
+    const ownerId = activeItem?.activity?.user_id;
+    if (!open || !activeActivityId || !activePhotoId || typeof ownerId !== "string") return;
+    if (photoLocations[activeActivityId] || requestedPhotoLocationsRef.current.has(activeActivityId)) return;
+
+    requestedPhotoLocationsRef.current.add(activeActivityId);
+    const generation = photoLocationGenerationRef.current;
+    void resolveActivityPhotoLocations(activeActivityId).then(({ locations }) => {
+      if (generation === photoLocationGenerationRef.current) {
+        setPhotoLocations((previous) => ({ ...previous, [activeActivityId]: locations }));
+      }
+    });
+  }, [activeActivityId, activeItem?.activity?.user_id, activePhotoId, open, photoLocations]);
 
   useEffect(() => {
     if (!open) return;

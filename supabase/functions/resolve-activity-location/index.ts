@@ -59,6 +59,7 @@ const TEXT_SEARCH_ALLOWED_TYPES = new Set([
 type PriorityType = (typeof PRIORITY_TYPES)[number];
 
 type ActivityPhotoRow = {
+  id?: string | null;
   lat?: number | string | null;
   lng?: number | string | null;
 };
@@ -504,6 +505,54 @@ const upsertLocationTag = async (
   return data;
 };
 
+const resolvePhotoLocation = async (
+  userId: string,
+  photo: ActivityPhotoRow,
+  client: SupabaseClient,
+  apiKey: string | undefined,
+) => {
+  const photoId = normalizeName(photo.id);
+  const lat = toFiniteNumber(photo.lat);
+  const lng = toFiniteNumber(photo.lng);
+  if (!photoId || lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+
+  const key = `${userId}:${normalizeKey(lat, lng)}`;
+  const { data: cached, error: cacheError } = await client
+    .from("location_cache")
+    .select("name, type")
+    .eq("key", key)
+    .maybeSingle<CachedLocationRow>();
+  if (cacheError) throw cacheError;
+
+  if (cached?.type === NEGATIVE_CACHE_TYPE) return null;
+  if (cached?.name && cached?.type && isUsablePlaceName(cached.name)) {
+    return { photoId, value: cached.name };
+  }
+  if (!apiKey) return null;
+
+  const pointLat = normalizeCoord(lat);
+  const pointLng = normalizeCoord(lng);
+  let resolved: ResolvedLocation | null = null;
+  try {
+    resolved = await resolveLocationFromGoogle(apiKey, pointLat, pointLng);
+  } catch (error) {
+    console.warn("[resolve-activity-location] Photo location lookup failed.", error);
+    return null;
+  }
+
+  const usable = resolved && isUsablePlaceName(resolved.name) ? resolved : null;
+  const { error: writeError } = await client.from("location_cache").upsert({
+    key,
+    user_id: userId,
+    lat: pointLat,
+    lng: pointLng,
+    name: usable?.name ?? null,
+    type: usable?.type ?? NEGATIVE_CACHE_TYPE,
+  });
+  if (writeError) throw writeError;
+  return usable ? { photoId, value: usable.name } : null;
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -546,9 +595,9 @@ Deno.serve(async (req) => {
     return jsonResponse(401, { error: "Not authenticated." });
   }
 
-  let body: { activityId?: string } = {};
+  let body: { activityId?: string; includePhotoLocations?: boolean } = {};
   try {
-    body = (await req.json()) as { activityId?: string };
+    body = (await req.json()) as { activityId?: string; includePhotoLocations?: boolean };
   } catch {
     body = {};
   }
@@ -560,7 +609,7 @@ Deno.serve(async (req) => {
 
   const { data: activity, error: activityError } = await authedClient
     .from("activities")
-    .select("id, photos:activity_photos(lat, lng)")
+    .select("id, photos:activity_photos(id, lat, lng)")
     .eq("id", activityId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -571,6 +620,19 @@ Deno.serve(async (req) => {
 
   if (!activity) {
     return jsonResponse(404, { error: "Activity not found." });
+  }
+
+  if (body.includePhotoLocations === true) {
+    const photos = (Array.isArray(activity.photos) ? activity.photos : []) as ActivityPhotoRow[];
+    try {
+      const photoLocations = (await Promise.all(
+        photos.slice(0, 5).map((photo) => resolvePhotoLocation(user.id, photo, serviceClient, googleMapsApiKey)),
+      )).filter((value): value is { photoId: string; value: string } => value !== null);
+      return jsonResponse(200, { ok: true, photoLocations });
+    } catch (error) {
+      console.error("[resolve-activity-location] Could not load photo locations.", error);
+      return jsonResponse(500, { error: "Photo locations could not be loaded." });
+    }
   }
 
   const coords = (Array.isArray(activity.photos) ? activity.photos : [])

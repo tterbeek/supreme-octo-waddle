@@ -1,6 +1,5 @@
 import HeaderLogo from "../components/HeaderLogo";
 import PublicTopNav from "../components/PublicTopNav";
-import { SOCIAL_V2_ENABLED } from '../config/social';
 import { IconRun, IconCamera, IconChartBar, IconBrandAndroid, IconBrandApple } from "@tabler/icons-react";
 
 
@@ -129,7 +128,7 @@ export default function AboutPage() {
             from a ride, a simple &quot;this felt good today&quot;. It's designed
             for connection without pressure, a quieter way of being social.
           </p>
-          {SOCIAL_V2_ENABLED&&<p className="leading-relaxed mt-4">
+          <p className="leading-relaxed mt-4">
             Your Circle consists of your accepted personal connections. Closed
             Communities are separate groups joined by a QR invitation. Choose
             Manual, all new activities, or selected types for each audience.
@@ -139,7 +138,7 @@ export default function AboutPage() {
             ends. New eligible members can see still-shared history. Community
             challenges include all members, with no rankings; membership never publishes
             a private activity.
-          </p>}
+          </p>
         </section>
 
  {/* Features */}

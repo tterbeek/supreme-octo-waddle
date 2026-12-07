@@ -1,5 +1,5 @@
 // Fictional Mapbox routes only. Run Vite on 5182 with VITE_MAPBOX_ACCESS_TOKEN=pk.fixture.
-// Fictional fixtures only; VITE_SOCIAL_V2_ENABLED=true Vite on port 5182.
+// Fictional fixtures only; Vite on port 5182.
 const {spawn}=require('node:child_process');
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const WebSocket=require('ws');const sharp=require('sharp');
 const out='/tmp/movenotes-map-previews';fs.mkdirSync(out,{recursive:true});

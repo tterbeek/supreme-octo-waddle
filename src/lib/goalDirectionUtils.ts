@@ -2,6 +2,7 @@ import { ACTIVITY_TYPES } from "../config/activityTypes";
 import type { GoalStat } from "../hooks/useGoalTrackingStats";
 import type { UnitSystem } from "./units";
 import { formatDistance, formatDurationMinutes } from "./units";
+import { formatMoveMilesEquivalent } from "./virtualDistance";
 
 export type GoalDirectionGroup = {
   activity_type: GoalStat["activity_type"];
@@ -11,6 +12,7 @@ export type GoalDirectionGroup = {
 };
 
 const METRIC_ORDER: Record<GoalStat["metric"], number> = {
+  move_miles: 0,
   distance: 1,
   duration: 2,
   count: 3,
@@ -53,6 +55,8 @@ export const pickPreferredMetricGoal = (group: GoalDirectionGroup) => {
   const ordered = sortGoalsForGroup(group.goals);
   const distance = ordered.find((g) => g.metric === "distance");
   if (distance) return distance;
+  const moveMiles = ordered.find((g) => g.metric === "move_miles");
+  if (moveMiles) return moveMiles;
   const duration = ordered.find((g) => g.metric === "duration");
   if (duration) return duration;
   const count = ordered.find((g) => g.metric === "count");
@@ -61,6 +65,7 @@ export const pickPreferredMetricGoal = (group: GoalDirectionGroup) => {
 };
 
 export const getActivityLabel = (activityType: string) => {
+  if (activityType === "any") return "All activities";
   const cfg = ACTIVITY_TYPES[activityType] ?? ACTIVITY_TYPES["any"];
   return cfg?.label || "Activity";
 };
@@ -79,6 +84,7 @@ export const formatTargetValue = (
   activityNoun?: string
 ) => {
   const { target } = normalizeGoalValues(goal);
+  if (goal.metric === "move_miles") return formatMoveMilesEquivalent(target, unitSystem);
   if (goal.metric === "distance") return formatDistance(target, unitSystem);
   if (goal.metric === "duration") return formatDurationMinutes(target);
   const noun = getCountNoun(goal.activity_type, activityNoun);
@@ -91,6 +97,7 @@ export const formatProgressValue = (
   activityNoun?: string
 ) => {
   const { progress } = normalizeGoalValues(goal);
+  if (goal.metric === "move_miles") return formatMoveMilesEquivalent(progress, unitSystem);
   if (goal.metric === "distance") return formatDistance(progress, unitSystem);
   if (goal.metric === "duration") return formatDurationMinutes(progress);
   const noun = getCountNoun(goal.activity_type, activityNoun);
@@ -104,6 +111,7 @@ export const formatDirectionSentence = (
   const ordered = sortGoalsForGroup(group.goals);
   const activityNoun = getActivityNoun(group.activity_type);
   const distanceGoal = ordered.find((g) => g.metric === "distance");
+  const moveMilesGoal = ordered.find((g) => g.metric === "move_miles");
   const durationGoal = ordered.find((g) => g.metric === "duration");
   const countGoal = ordered.find((g) => g.metric === "count");
 
@@ -132,6 +140,10 @@ export const formatDirectionSentence = (
       : `Around ${countText}`;
   }
 
+  if (moveMilesGoal) {
+    base = `MoveMiles · Around ${formatTargetValue(moveMilesGoal, unitSystem, activityNoun)}` + (countText ? ` · ${countText}` : "");
+  }
+
   return base || "Around this goal";
 };
 
@@ -142,7 +154,9 @@ export const formatSoFarSummary = (
   const ordered = sortGoalsForGroup(group.goals);
   const activityNoun = getActivityNoun(group.activity_type);
   const pieces = ordered.map((goal) =>
-    formatProgressValue(goal, unitSystem, activityNoun)
+    goal.metric === "move_miles"
+      ? `MoveMiles · ${formatProgressValue(goal, unitSystem, activityNoun)}`
+      : formatProgressValue(goal, unitSystem, activityNoun)
   );
 
   const prefix = "So far:";

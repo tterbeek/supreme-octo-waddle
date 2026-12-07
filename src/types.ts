@@ -41,7 +41,7 @@ export type Goal = {
     | "restore"
     | "other"
     | "any";
-  metric: "distance" | "duration" | "count";
+  metric: "distance" | "duration" | "count" | "move_miles";
   period: "week" | "month" | "year";
   target: number;
   name: string | null;
