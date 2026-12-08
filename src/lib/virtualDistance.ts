@@ -8,10 +8,21 @@ export function formatMoveMilesEquivalent(value:number|string,units:UnitSystem){
  const amount=units==='imperial'?virtualKmToMoveMiles(canonical):canonical;
  return `${amount.toLocaleString(undefined,{maximumFractionDigits:1})} ${units==='imperial'?'mi':'km'}`;
 }
-/** Activity-card RPC values are MoveMiles; convert that branded count into the viewer's preferred distance unit. */
-export function formatMoveMilesCount(value:number|string,units:UnitSystem){
- return formatMoveMilesEquivalent(moveMilesToVirtualKm(value),units);
+function formatWholeDistance(amount: number, units: UnitSystem) {
+ return `${amount.toFixed(0)} ${units === 'imperial' ? 'mi' : 'km'}`;
 }
+
+export function formatWholeMoveMilesEquivalent(virtualKm: number | string, units: UnitSystem) {
+ const amount = units === 'imperial' ? virtualKmToMoveMiles(virtualKm) : Number(virtualKm);
+ return formatWholeDistance(amount, units);
+}
+
+/** Activity-card RPC values are already expressed in MoveMiles. */
+export function formatMoveMilesCount(value: number | string, units: UnitSystem) {
+ const amount = units === 'imperial' ? Number(value) : moveMilesToVirtualKm(value);
+ return formatWholeDistance(amount, units);
+}
+
 export function challengeDistance(value:number|string,units:UnitSystem){
  return Number(value)/(units==='imperial'?1.609344:1);
 }

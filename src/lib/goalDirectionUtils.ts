@@ -2,7 +2,7 @@ import { ACTIVITY_TYPES } from "../config/activityTypes";
 import type { GoalStat } from "../hooks/useGoalTrackingStats";
 import type { UnitSystem } from "./units";
 import { formatDistance, formatDurationMinutes } from "./units";
-import { formatMoveMilesEquivalent } from "./virtualDistance";
+import { formatWholeMoveMilesEquivalent } from "./virtualDistance";
 
 export type GoalDirectionGroup = {
   activity_type: GoalStat["activity_type"];
@@ -84,7 +84,7 @@ export const formatTargetValue = (
   activityNoun?: string
 ) => {
   const { target } = normalizeGoalValues(goal);
-  if (goal.metric === "move_miles") return formatMoveMilesEquivalent(target, unitSystem);
+  if (goal.metric === "move_miles") return formatWholeMoveMilesEquivalent(target, unitSystem);
   if (goal.metric === "distance") return formatDistance(target, unitSystem);
   if (goal.metric === "duration") return formatDurationMinutes(target);
   const noun = getCountNoun(goal.activity_type, activityNoun);
@@ -97,7 +97,7 @@ export const formatProgressValue = (
   activityNoun?: string
 ) => {
   const { progress } = normalizeGoalValues(goal);
-  if (goal.metric === "move_miles") return formatMoveMilesEquivalent(progress, unitSystem);
+  if (goal.metric === "move_miles") return formatWholeMoveMilesEquivalent(progress, unitSystem);
   if (goal.metric === "distance") return formatDistance(progress, unitSystem);
   if (goal.metric === "duration") return formatDurationMinutes(progress);
   const noun = getCountNoun(goal.activity_type, activityNoun);

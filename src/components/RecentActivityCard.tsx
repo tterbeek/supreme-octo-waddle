@@ -19,14 +19,13 @@ import SwipeActions from "./SwipeActions";
 import TooltipBubble from "./TooltipBubble";
 import { ACTIVITY_TYPES } from "../config/activityTypes";
 import { resolveFeelingState, type FeelingAfter, type FeelingDuring } from "../lib/feelings";
-import { formatDistance, formatDurationMinutes, type UnitSystem } from "../lib/units";
+import { type UnitSystem } from "../lib/units";
 import { getActivityPhotos, notePreviewKey } from "../lib/photos";
 import { needsImportedEnrichment } from "../lib/importedActivity";
 import ActivitySourceMark from "./ActivitySourceMark";
 import DialogSheet from "./DialogSheet";
 import DeleteActivityDialog from "./DeleteActivityDialog";
-import MoveMilesIcon from "./MoveMilesIcon";
-import { formatMoveMilesCount } from "../lib/virtualDistance";
+import ActivityMeasurements from "./ActivityMeasurements";
 
 type RecentActivityCardProps = {
   imageLoading?: "lazy" | "eager";
@@ -100,10 +99,6 @@ function ReadyActivityCard({
   }, [actionsOpen]);
   const typeConfig = ACTIVITY_TYPES[activity.type] ?? ACTIVITY_TYPES["other"];
   const TypeIcon = typeConfig.Icon;
-  const formattedDistance =
-    activity.distance_km != null
-      ? formatDistance(Number(activity.distance_km), unitSystem)
-      : null;
   const equipmentItems: Array<{ id: string; name: string }> =
     activity.equipment ||
     activity.activity_equipment?.map((item: any) => item?.equipment).filter(Boolean) ||
@@ -113,13 +108,6 @@ function ReadyActivityCard({
     const first = equipmentItems[0];
     return typeof first?.name === "string" ? first.name.trim() : "";
   })();
-  const durationLabel =
-    activity.duration_min != null
-      ? formatDurationMinutes(Number(activity.duration_min))
-      : null;
-  const metricParts = [formattedDistance, durationLabel].filter(
-    (value): value is string => Boolean(value)
-  );
   const photos = getActivityPhotos(activity);
   const photoCount = photos.length;
   const firstPhoto = photos[0];
@@ -242,11 +230,9 @@ function ReadyActivityCard({
           </div>
         )}
 
-        {(metricParts.length > 0 || (activity.move_miles != null && Number(activity.move_miles) > 0)) && (
-          <div className="text-sm md:text-base text-gray-700 flex items-center justify-center gap-2 mb-1 flex-wrap">
-            {[...metricParts.map((part) => <span key={part}>{part}</span>), activity.move_miles != null && Number(activity.move_miles) > 0 && <span key="move-miles" className="inline-flex items-center gap-1" aria-label={`MoveMiles ${formatMoveMilesCount(activity.move_miles, unitSystem)}`}><MoveMilesIcon size={15}/>{formatMoveMilesCount(activity.move_miles, unitSystem)}</span>].filter(Boolean).map((part,index)=><span key={index} className="inline-flex items-center gap-2">{index>0&&<span className="text-gray-400">·</span>}{part}</span>)}
-          </div>
-        )}
+        <ActivityMeasurements distanceKm={activity.distance_km} durationMin={activity.duration_min}
+          moveMiles={activity.move_miles} unitSystem={unitSystem}
+          className="mb-1 flex flex-wrap items-center justify-center gap-2 text-sm text-gray-700 md:text-base" />
 
         {equipmentName && (
           <div className="mb-1 text-center text-sm text-gray-600 truncate">

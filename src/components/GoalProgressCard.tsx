@@ -3,7 +3,7 @@ import type { Goal } from "../types";
 import { computeGoalProgress } from "../lib/goalEngine";
 import { useUnitSystem } from "../contexts/UnitContext";
 import { formatDistance, formatDurationMinutes } from "../lib/units";
-import { formatMoveMilesEquivalent } from "../lib/virtualDistance";
+import { formatWholeMoveMilesEquivalent } from "../lib/virtualDistance";
 import MoveMilesIcon from "./MoveMilesIcon";
 import { getPacingMessage } from "../lib/pacingMessages";
 
@@ -96,7 +96,7 @@ export default function GoalProgressCard({
 
   const formattedTarget =
     metric === "move_miles"
-      ? formatMoveMilesEquivalent(target, unitSystem)
+      ? formatWholeMoveMilesEquivalent(target, unitSystem)
       : metric === "distance"
       ? formatDistance(target, unitSystem)
       : metric === "duration"
@@ -105,7 +105,7 @@ export default function GoalProgressCard({
 
   const formattedProgress =
     metric === "move_miles"
-      ? formatMoveMilesEquivalent(progress, unitSystem)
+      ? formatWholeMoveMilesEquivalent(progress, unitSystem)
       : metric === "distance"
       ? formatDistance(progress, unitSystem)
       : metric === "duration"

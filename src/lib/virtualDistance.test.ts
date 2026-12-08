@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatMoveMilesEquivalent,
   formatMoveMilesCount,
+  formatWholeMoveMilesEquivalent,
   moveMilesToVirtualKm,
   virtualKmToMoveMiles,
 } from "./virtualDistance";
@@ -18,7 +19,14 @@ describe("MoveMiles conversion and display", () => {
   });
 
   it("formats activity-card MoveMiles in the viewer's preferred distance unit", () => {
-    expect(formatMoveMilesCount(10, "metric")).toBe("16.1 km");
-    expect(formatMoveMilesCount(10, "imperial")).toBe("10 mi");
+    expect(formatMoveMilesCount(10, "metric")).toBe("16 km");
+    expect(formatMoveMilesCount(10.49, "imperial")).toBe("10 mi");
+    expect(formatMoveMilesCount(10.5, "imperial")).toBe("11 mi");
+  });
+
+  it("rounds the displayed Direction total after converting to preferred units", () => {
+    const total = 16.8;
+    expect(formatWholeMoveMilesEquivalent(total, "metric")).toBe("17 km");
+    expect(formatWholeMoveMilesEquivalent(total, "imperial")).toBe("10 mi");
   });
 });
