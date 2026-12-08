@@ -92,6 +92,7 @@ function Journal({ userId }: { userId: string | null }) {
     activities,
     filteredActivities,
     refresh: refreshFeed,
+    loadMore,
     phase,
     error: feedError,
     removeRow,
@@ -443,7 +444,7 @@ function Journal({ userId }: { userId: string | null }) {
         </div>}
         {feedError && <div className="fixed inset-x-4 bottom-24 z-20 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border bg-movenotes-surface p-3 text-sm shadow" role="status">
           <span>{feedError === "initial" ? "Could not load the Journal." : feedError === "append" ? "Could not load older entries." : "Could not refresh the Journal."}</span>
-          <button type="button" className="min-h-11 underline" onClick={() => void refreshFeed("rebuild")}>Retry Journal</button>
+          <button type="button" className="min-h-11 underline" onClick={() => void (feedError === "append" ? loadMore() : refreshFeed("rebuild"))}>Retry Journal</button>
         </div>}
         {phase === "appending" && <span role="status" className="sr-only">Loading older entries…</span>}
         <div className="flex flex-col gap-8">

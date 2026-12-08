@@ -45,6 +45,27 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;let checks=0;
  await wait("document.body.innerText.includes('Strava')");const before=mapRequests.length;await action('no-gps');
  await wait("document.body.innerText.includes('Morning run Brussels')&&!document.body.innerText.includes('New activity being imported')");
  if(mapRequests.length!==before)throw Error('No-GPS import requested a map');
+ // A hidden session misses realtime, then recovers a known import older than the rolling window.
+ await action('discover');
+ await wait("document.body.innerText.includes('New activity being imported')");
+ await evaluate(`(()=>{
+   const q=window.formQA;
+   const now=Date.now();
+   q.importRecovery={reads:q.importReads.length,completions:q.importCompletions,now};
+   Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+   document.dispatchEvent(new Event('visibilitychange'));
+   Date.now=()=>now+3600000;
+   Object.assign(q.importRows[0],{import_status:'ready',title:'Recovered Strava movement',import_updated_at:new Date(now-60000).toISOString()});
+ })()`);
+ await delay(1200);
+ await wait('window.formQA.importReads.length===window.formQA.importRecovery.reads');
+ await evaluate("delete document.visibilityState;document.dispatchEvent(new Event('visibilitychange'))");
+ await wait("document.body.innerText.includes('Recovered Strava movement')&&!document.body.innerText.includes('New activity being imported')");
+ await wait("window.formQA.importReads.at(-1).ids?.length===1");
+ await evaluate("window.dispatchEvent(new Event('online'))");
+ await wait("Date.parse(window.formQA.importReads.at(-1).cutoff)===window.formQA.importRecovery.now+3300000");
+ await wait("window.formQA.importCompletions===window.formQA.importRecovery.completions+1");
+ await evaluate("Date.now=()=>new Date().getTime()");
  // Interrupted preparation, request failure, retry on the same activity ID.
  await action('discover');await action('failed');await wait("document.body.innerText.includes('Import waiting to finish')");await locked();
  await evaluate('window.formQA.fail=true');await click('Retry import');await wait("document.body.innerText.includes('Could not retry')");

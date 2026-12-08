@@ -42,7 +42,8 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;
  const start = (order,scenario='feed-journal',fail=false) => evaluate(`(()=>{
    const qa=window.formQA;
    qa.setupFeed(${JSON.stringify(order)});
-   qa.feedError=${fail};
+   qa.feedError=${fail === true};
+   qa.feedStatusError=${fail === "status"};
    qa.anchor=(title)=>[...document.querySelectorAll('h2,h3,p,span')].find(e=>e.textContent===title);
    window.scrollTo(0,0);
    qa.samples=[];
@@ -152,6 +153,29 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;
    console.log(JSON.stringify({composition},null,2));
    return;
  }
+ if(process.env.FEED_SOCIAL_OPENING==='1'){
+   const results=[];
+   for(const endpoint of ['social_challenges','profile','social_map_consent']){
+     await start('base-first','feed-social');
+     await evaluate(`window.formQA.feedDelays[${JSON.stringify(endpoint)}]=5000`);
+     await wait("!!window.formQA.anchor('Fixture shared movement 0')");
+     await delay(5200);
+     const result=await evaluate(`(()=>{
+       const samples=window.formQA.samples;
+       return {firstCardMs:Math.round(samples[0].ms),shift:Math.max(...samples.map(s=>Math.abs(s.top-samples[0].top)))};
+     })()`);
+     if(result.shift>2 || (process.env.FEED_SOCIAL_BASELINE!=='1' && result.firstCardMs>1500))throw Error(JSON.stringify({endpoint,...result}));
+     if(process.env.FEED_SOCIAL_BASELINE!=='1' && endpoint==='social_challenges'){
+       await wait("!![...document.querySelectorAll('button')].find(b=>b.textContent==='Show Circle updates')");
+       if(await evaluate("document.body.innerText.includes('Around the world together')"))throw Error('Late challenge appeared before reveal');
+       await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Show Circle updates').click()");
+       await wait("document.body.innerText.includes('Around the world together')");
+     }
+     results.push({endpoint,...result});
+   }
+   console.log(JSON.stringify(results));
+   return;
+ }
  if(process.env.FEED_SOCIAL==='1'){
    await start('base-first','feed-social');
    await evaluate(`(()=>{
@@ -244,9 +268,9 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;
  await start('base-first');
  await wait("!!window.formQA.anchor('Fixture movement 0')");
  if(process.env.FEED_REGRESSION==='1'){
-   await start('base-first','feed-journal',true);
+   await start('base-first','feed-journal','status');
    await wait("document.body.innerText.includes('Could not load the Journal')");
-   await evaluate("window.formQA.feedError=false;[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry Journal').click()");
+   await evaluate("window.formQA.feedStatusError=false;[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry Journal').click()");
    await wait("!!window.formQA.anchor('Fixture movement 0')");
    await evaluate("window.scrollTo(0,document.body.scrollHeight);window.dispatchEvent(new Event('scroll'))");
    await wait("!!window.formQA.anchor('Fixture movement 23')");
@@ -262,10 +286,18 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;
    await wait("Math.abs(window.formQA.beforeRefresh-window.formQA.anchor('Fixture movement 23').getBoundingClientRect().top)<=2");
    await evaluate(`(()=>{
      const q=window.formQA;
-     q.feedError=true;
+     q.feedStatusError=true;
      document.querySelector('[aria-label="Refresh Journal"]').click();
    })()`);
    await wait("document.body.innerText.includes('Could not refresh the Journal')&&!!window.formQA.anchor('Fixture movement 23')");
+   await evaluate("window.formQA.feedStatusError=false;[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry Journal').click()");
+   await wait("!!window.formQA.anchor('Fixture movement 23')&&!document.body.innerText.includes('Could not refresh the Journal')");
+   await start('base-first');
+   await wait("!!window.formQA.anchor('Fixture movement 0')");
+   await evaluate("window.formQA.feedAppendError=true;window.scrollTo(0,document.body.scrollHeight);window.dispatchEvent(new Event('scroll'))");
+   await wait("document.body.innerText.includes('Could not load older entries')");
+   await evaluate("window.formQA.feedAppendError=false;[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry Journal').click()");
+   await wait("!!window.formQA.anchor('Fixture movement 23')");
    await start('base-first');
    await wait("!!window.formQA.anchor('Fixture movement 0')");
    await evaluate(`(()=>{

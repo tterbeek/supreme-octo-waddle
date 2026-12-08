@@ -92,7 +92,7 @@ export function useSocialFeed(audience: string | undefined, publishHome: (home: 
       state.rows = rows.map(row => ({ ...row, move_miles: oldMetrics.get(row.id) }));
       const more = allowed && page.more;
       const authorizedRows = state.rows;
-      setSnapshot(previous => previous && { rows: authorizedRows, more });
+      setSnapshot({ rows: authorizedRows, more });
       setRevision(value => value + 1);
       const [enhanced, challenges] = await Promise.all([enrich(rows), challengeRequest]);
       if (!current()) return;

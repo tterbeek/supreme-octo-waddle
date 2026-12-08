@@ -38,7 +38,7 @@ it('loads complete Calendar months beyond the default limit with stable ownershi
 });
 
 it("starts MoveMiles while import status is pending and counts locked rows in the page", async () => {
-  let finishStatus!: (result: { data: []; error: { message: string } }) => void;
+  let finishStatus!: (result: { data: []; error: null }) => void;
   const status = new Promise(resolve => { finishStatus = resolve; });
   rpc.mockImplementation(async (name: string) => name === "get_journal_feed_page_v2" ? {
     data: [
@@ -50,7 +50,7 @@ it("starts MoveMiles while import status is pending and counts locked rows in th
   from.mockReturnValue({ select: () => ({ in: () => status }) });
   const result = fetchFeedPage(2);
   await vi.waitFor(() => expect(rpc).toHaveBeenCalledWith("activity_move_miles_cards", { p_activity_ids: ["import", "manual"] }));
-  finishStatus({ data: [], error: { message: "Status unavailable" } });
+  finishStatus({ data: [], error: null });
   expect(await result).toMatchObject({
     data: [{ id: "manual", move_miles: 2 }],
     error: null,
@@ -63,4 +63,14 @@ it("distinguishes a failed core read from an empty page", async () => {
   expect(await fetchFeedPage(20)).toMatchObject({ data: [], error: { message: "Offline" }, pageKeys: [] });
   rpc.mockResolvedValueOnce({ data: [], error: null });
   expect(await fetchFeedPage(20)).toMatchObject({ data: [], error: null, pageKeys: [] });
+});
+
+it("fails the whole page when import status could not be read", async () => {
+  rpc.mockResolvedValueOnce({
+    data: [{ id: "import", entry_kind: "activity", source: "strava" }],
+    error: null,
+  });
+  const failure = { message: "Status unavailable" };
+  from.mockReturnValue({ select: () => ({ in: async () => ({ data: null, error: failure }) }) });
+  expect(await fetchFeedPage(20)).toMatchObject({ data: [], error: failure });
 });

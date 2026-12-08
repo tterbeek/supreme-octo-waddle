@@ -1,9 +1,6 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useHomeFeed } from "../hooks/useHomeFeed";
-import { useLayoutChrome } from "../contexts/LayoutChromeContext";
 import { useFeedUserId } from "../hooks/useFeedUserId";
-import GalleryLightbox from "../components/GalleryLightbox";
-import { useGalleryLightbox } from "../hooks/useGalleryLightbox";
 import { NOTE_STORAGE_BUCKET, signStorageValues } from "../services/storage.service";
 import { useMemoryReader } from '../hooks/useMemoryReader';
 import { distinctMemoryIds } from '../lib/memories';
@@ -21,35 +18,13 @@ export default function PhotosPage() {
 
 function Photos({ userId }: { userId: string | null }) {
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
-  const suppressGridTapUntilRef = useRef(0);
-  const { setChromeHidden } = useLayoutChrome();
+  const gridRef = useRef<HTMLDivElement | null>(null);
   const [photoThumbs, setPhotoThumbs] = useState<Record<string, string>>({});
-  const signedPathsRef = useRef<Set<string>>(new Set());
+  const signedThumbsRef = useRef<Record<string, string>>({});
 
   const { activities, setActivities, initialFeedLoaded, loadMore, hasMoreFeed, isLoading, error, refresh } =
     useHomeFeed(userId);
   const {openMemory,reader}=useMemoryReader(id=>{void loadMemory(id).then(value=>setActivities(prev=>value?prev.map(a=>a.id===id?value:a):prev.filter(a=>a.id!==id))).catch(()=>{});});
-  const {
-    open: galleryOpen,
-    items: galleryOpenItems,
-    activeIndex: galleryActiveIndex,
-    signedImages,
-    signedThumbs,
-    replaceItems,
-    closeGallery,
-    setActiveIndex,
-  } = useGalleryLightbox(NOTE_STORAGE_BUCKET);
-
-  useEffect(() => {
-    setChromeHidden(galleryOpen);
-    return () => setChromeHidden(false);
-  }, [galleryOpen, setChromeHidden]);
-
-  const handleCloseGallery = useCallback(() => {
-    closeGallery();
-    suppressGridTapUntilRef.current = Date.now() + 400;
-  }, [closeGallery]);
-
   const photoActivities = useMemo(
     () => activities.filter((activity) => getActivityPhotos(activity).length > 0),
     [activities]
@@ -65,18 +40,6 @@ function Photos({ userId }: { userId: string | null }) {
     () => buildGalleryItemsForActivities(orderedPhotos),
     [orderedPhotos]
   );
-
-  useEffect(() => {
-    if (!galleryOpen) return;
-    const activeKey = galleryOpenItems[galleryActiveIndex]?.key ?? null;
-    replaceItems(galleryItems, activeKey);
-  }, [
-    galleryActiveIndex,
-    galleryOpen,
-    galleryOpenItems,
-    galleryItems,
-    replaceItems,
-  ]);
 
   useEffect(() => {
     if (!initialFeedLoaded) return;
@@ -104,55 +67,40 @@ function Photos({ userId }: { userId: string | null }) {
   }, [error, hasMoreFeed, isLoading, loadMore]);
 
   useEffect(() => {
-    if (!galleryOpen) return;
-    if (!hasMoreFeed || isLoading || error) return;
-    if (galleryActiveIndex < galleryOpenItems.length - 3) return;
-    loadMore();
-  }, [
-    error,
-    galleryActiveIndex,
-    galleryOpen,
-    galleryOpenItems.length,
-    hasMoreFeed,
-    isLoading,
-    loadMore,
-  ]);
-
-  useEffect(() => {
     let cancelled = false;
-    const signThumbs = async () => {
-      const paths = Array.from(
-        new Set(
-          galleryItems
-            .map((item) => item.thumbPath || item.imagePath)
-            .filter((path): path is string => Boolean(path))
-        )
-      );
-      const unsigned = paths.filter((path) => !signedPathsRef.current.has(path));
-      if (unsigned.length === 0) return;
-
-      const urlMap = await signStorageValues(unsigned, {
-        primaryBucket: NOTE_STORAGE_BUCKET,
-        expiresIn: 86400,
-      });
-      if (cancelled) return;
-
-      unsigned.forEach((path) => signedPathsRef.current.add(path));
-      setPhotoThumbs((prev) => {
-        const next = { ...prev };
-        galleryItems.forEach((item) => {
-          const path = item.thumbPath || item.imagePath;
-          if (!path) return;
-          const url = urlMap[path];
-          if (url) next[item.key] = url;
+    const inFlight = new Set<string>();
+    const signThumbs = async (paths: Iterable<string>) => {
+      const missing = [...new Set(paths)].filter(path => !signedThumbsRef.current[path] && !inFlight.has(path));
+      if (!missing.length) return;
+      missing.forEach(path => inFlight.add(path));
+      try {
+        const urls = await signStorageValues(missing, { primaryBucket: NOTE_STORAGE_BUCKET });
+        if (cancelled || !Object.keys(urls).length) return;
+        signedThumbsRef.current = { ...signedThumbsRef.current, ...urls };
+        setPhotoThumbs(signedThumbsRef.current);
+      } catch {
+        // Missing thumbnails can be retried on reconnect.
+      } finally {
+        missing.forEach(path => inFlight.delete(path));
+      }
+    };
+    const retryVisible = () => {
+      const visiblePaths = Array.from(gridRef.current?.querySelectorAll<HTMLElement>("[data-photo-path]") ?? [])
+        .flatMap(tile => {
+          const { top, bottom } = tile.getBoundingClientRect();
+          return bottom > 0 && top < window.innerHeight && tile.dataset.photoPath ? [tile.dataset.photoPath] : [];
         });
-        return next;
-      });
+      void signThumbs(visiblePaths);
     };
 
-    signThumbs();
+    void signThumbs(galleryItems.flatMap(item => {
+      const path = item.thumbPath || item.imagePath;
+      return path ? [path] : [];
+    }));
+    window.addEventListener("online", retryVisible);
     return () => {
       cancelled = true;
+      window.removeEventListener("online", retryVisible);
     };
   }, [galleryItems]);
 
@@ -170,17 +118,16 @@ function Photos({ userId }: { userId: string | null }) {
         {error && <p role="status" className="p-3 text-sm">Could not load photos. <button className="underline" onClick={() => void (error === "append" ? loadMore() : refresh("rebuild"))}>Retry</button></p>}
         {hasPhotos ? (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div ref={gridRef} className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {galleryItems.map((item, index) => {
-                const thumbUrl = photoThumbs[item.key];
+                const path = item.thumbPath || item.imagePath;
+                const thumbUrl = path ? photoThumbs[path] : undefined;
                 return (
                   <button
                     key={item.key}
                     type="button"
-                    onClick={() => {
-                      if (Date.now() < suppressGridTapUntilRef.current) return;
-                      openViewer(index);
-                    }}
+                    onClick={() => openViewer(index)}
+                    data-photo-path={path ?? undefined}
                     className="relative aspect-square overflow-hidden rounded-xl border border-movenotes-border bg-movenotes-surface shadow-sm"
                     aria-label="Open activity photo"
                   >
@@ -210,16 +157,6 @@ function Photos({ userId }: { userId: string | null }) {
       </div>
 
       {reader}
-      <GalleryLightbox
-        open={galleryOpen}
-        items={galleryOpenItems}
-        activeIndex={galleryActiveIndex}
-        onActiveIndexChange={setActiveIndex}
-        onClose={handleCloseGallery}
-        signedImages={signedImages}
-        signedThumbs={signedThumbs}
-        showDots={false}
-      />
     </div>
   );
 }

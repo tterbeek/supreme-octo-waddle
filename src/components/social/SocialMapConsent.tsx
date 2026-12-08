@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { socialMapConsent, type SocialMapConsent as Consent } from '../../services/social.service';
 import { SOCIAL_UPDATED_EVENT } from '../../config/social';
 
-export default function SocialMapConsent({ editable = false, onReady }: { editable?: boolean; onReady?: (ready: boolean) => void }) {
+export default function SocialMapConsent({ editable = false, onReady, onPrompt }: { editable?: boolean; onReady?: (ready: boolean) => void; onPrompt?: (visible: boolean) => void }) {
  const [value,setValue]=useState<Consent|null>(null);
  const [editing,setEditing]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -24,6 +24,7 @@ export default function SocialMapConsent({ editable = false, onReady }: { editab
   catch{setError('Could not save map sharing. Please try again.');}
   finally{setBusy(false);}
  };
+ useEffect(()=>{onPrompt?.(!!value && value.has_route && !value.decided);},[onPrompt,value]);
  if(!value||(!value.has_route&&!value.decided)||(!editable&&value.decided))return null;
  const choosing=!value.decided||editing;
  return <section aria-label="Map sharing" className="rounded-xl border border-warm-200 bg-warm-100 p-4 space-y-3">

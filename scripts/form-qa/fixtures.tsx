@@ -106,6 +106,14 @@ const memoryRows=Array.from({length:45},(_,i)=>({...activity,id:`memory-${i}`,cr
  source:i===1?'polar':'manual',photos:i===0||i===3?[1,2].map(n=>({id:`photo-${n}`,image_path:`fictional-owner/memory-${n}.svg`,thumb_path:`fictional-owner/memory-thumb-${n}.svg`,sort_order:n,created_at:'2024-10-24'})):[]}));
 let memoryHidden=false;
 const olderMemory={...activity,id:'memory-older',date:'2023-06-10',created_at:'2023-06-10T12:00:00',notes:null,photos:[],feeling_during:null,feeling_after:null};
+qa.setupPhotoRecovery = () => {
+  const photos = memoryRows[0].photos;
+  photos[0].thumb_path = 'fictional-owner/memory-grid-first.svg';
+  photos[1].thumb_path = 'fictional-owner/memory-grid-second.svg';
+  memoryRows[30].photos = [{...photos[0],thumb_path:'fictional-owner/memory-grid-older.svg'}];
+  qa.missingPhotoThumb = 'fictional-owner/memory-grid-second.svg';
+  qa.gridSigning = [];
+};
 function fixtureSelected(rows: typeof memoryRows) {
   const personal=rows.filter(r=>r.notes?.trim()||r.photos?.length);
   const details=rows.filter(r=>!personal.includes(r)&&(r.feeling_during||r.feeling_after));
@@ -153,7 +161,7 @@ qa.setupFeed = (order: string) => {
     const kind = i > 0 && i % 7 === 0 ? 'journal_entry' : 'activity';
     return {...activity, id:'feed-'+i, day, date:day, within_day_ts:day+'T12:00:'+String(59-i).padStart(2,'0')+'Z',
       entry_kind:kind, entry_type:kind==='journal_entry'?'journal_note':null, entry_text:'Fixture journal note',
-      title:'Fixture movement '+i, notes:null, import_status:'ready', external_source:i===3?'strava':null,
+      title:'Fixture movement '+i, notes:null, import_status:'ready', external_source:i===3?'strava':i===4?'polar':null,
       imported_at:i===3?new Date().toISOString():null, route_polyline:i===3?encodeRoute([[50,4],[50.01,4.01]]):null,
       note_image_url:i===1?'memory-portrait.svg':null, note_thumb_image_url:i===1?'memory-portrait.svg':null };
   });
@@ -194,14 +202,18 @@ auth.signOut = async () => { qa.signedOut = true; return { error: null }; };
 auth.verifyOtp = async () => { await wait(); return { data: { session: { user }, user }, error: qa.fail ? { message: "Simulated auth error" } : null }; };
 (supabase as any).from = (table: string) => {
   let op = "read"; let payload: any; let filters: any[] = []; const ranges: Array<[string,string,unknown]> = []; let selection = "";
+  let importCutoff: string | undefined;
+  let importIds: string[] | undefined;
   const result = async (single = false) => {
     if (op !== "read") { qa.writes.push({ table, op, payload, filters }); await wait(); }
     if (op !== "read" && qa.fail) return { data: null, error: { message: "Simulated save error" }, count: 0 };
     let data = rows[table] || [];
     if(feedFixture() && op==='read'){
+      if(table==='user_preferences' && selection.includes('social_display_name')) await feedWait('profile');
       if(table==='activities') {
         const statusRead=selection.includes('user_enrichment_status');
         await feedWait(statusRead?'status':selection==='id'?'tweak-count':'imports');
+        if(statusRead && qa.feedStatusError) return {data:null,error:{message:'Fixture import status failed'},count:0};
         data=qa.secondFeedUser?[]:qa.feedRows.filter((row:any)=>row.entry_kind==='activity'&&(statusRead||row.external_source));
       }
       if(table==='activity_tags'){await feedWait('tags');data=[];}
@@ -217,7 +229,14 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
         data = qa.companionFixtureEnabled ? saved.filter(row => filters.every(([key,value]) => key !== 'week_start' || row.week_start === value)) : [];
       }
     }
-    if (qa.case.startsWith('import-') && table === 'activities') data = qa.importRows ?? [];
+    if (qa.case.startsWith('import-') && table === 'activities') {
+      data = (qa.importRows ?? []).map((row:any) => ({...row}));
+      if (importCutoff || importIds) {
+        (qa.importReads ??= []).push({cutoff:importCutoff,ids:importIds});
+        if (importCutoff) data = data.filter(row => row.import_status !== 'ready' || row.import_updated_at >= importCutoff!);
+        if (importIds) data = data.filter(row => importIds!.includes(row.id));
+      }
+    }
     if(qa.case.startsWith('share-map') && table==='activities') data=[{...activity,source:qa.case==='share-map-none'?'manual':'polar',
       route_polyline:['share-map-none','share-map-legacy'].includes(qa.case)?null:encodeRoute(qa.case==='share-map-short'?[[50.83,4.43],[50.831,4.43]]:[[50.83,4.43],[50.85,4.43],[50.85,4.46],[50.87,4.46]]),
       route_checked_at:qa.case==='share-map-legacy'?null:new Date().toISOString()}];
@@ -247,6 +266,10 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
   q.eq = (key: string, value: unknown) => { filters.push([key, value]); return q; };
   for (const method of ["insert", "update", "upsert", "delete"]) q[method] = (value: unknown) => { op = method; payload = value; return q; };
   for (const method of ["order", "limit", "gte", "lte", "gt", "lt", "in", "is", "not", "or", "range", "neq"]) q[method] = () => q;
+  if (qa.case.startsWith('import-') && table === 'activities') {
+    q.or = (value:string) => { importCutoff = value.split('import_updated_at.gte.')[1]; return q; };
+    q.in = (key:string, values:string[]) => { if (key === 'id') importIds = values; return q; };
+  }
   if(qa.case.startsWith('memories'))for(const op of ['gte','lt'])q[op]=(key:string,value:unknown)=>{ranges.push([op,key,value]);return q;};
   q.single = q.maybeSingle = () => result(true);
   q.then = (resolve: any, reject: any) => result().then(resolve, reject);
@@ -258,7 +281,7 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
       const second=qa.secondFeedUser;
       const snapshot=qa.feedRows.slice(args.p_offset,args.p_offset+args.p_limit);
       await feedWait('page');
-      return qa.feedError?{data:null,error:{message:'Fixture page failed'}}:{data:second?[]:snapshot,error:null};
+      return (qa.feedError || (qa.feedAppendError && args.p_offset > 0))?{data:null,error:{message:'Fixture page failed'}}:{data:second?[]:snapshot,error:null};
     }
     if(name==='activity_move_miles_cards'){await feedWait('miles');return {data:[],error:null};}
     if(name==='has_companion_access')return {data:!qa.secondFeedUser,error:null};
@@ -432,7 +455,8 @@ Object.defineProperty(supabase, "functions", { value: { invoke: async (name: str
     qa.signedFeedPaths.push(...paths);
     return {data:paths.filter(path=>!path.includes('media-fallback-thumbnail')).map(path=>({path,signedUrl:location.origin+'/fixture-feed-media/'+path})),error:null};
   }
-  return { data: paths.filter(p=>p.includes('memory-')||p.includes('circle-profile')).map(path=>({path,signedUrl:'data:image/svg+xml,'+encodeURIComponent(`<svg data-fixture-path="${path}" xmlns="http://www.w3.org/2000/svg" width="${path.includes('1')?600:450}" height="${path.includes('1')?450:600}" viewBox="0 0 600 450"><rect width="600" height="450" fill="${path.includes('1')?'#b4c9b8':'#e4c9ad'}"/><circle cx="300" cy="210" r="110" fill="#f3ede4"/><text x="300" y="380" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374d44">Fictional activity photo ${path.includes('1')?'1':'2'}</text></svg>`)})), error: null };
+  qa.gridSigning?.push(...paths.filter(p=>p.includes('memory-grid-')));
+  return { data: paths.filter(p=>p!==qa.missingPhotoThumb&&(p.includes('memory-')||p.includes('circle-profile'))).map(path=>({path,signedUrl:'data:image/svg+xml,'+encodeURIComponent(`<svg data-fixture-path="${path}" xmlns="http://www.w3.org/2000/svg" width="${path.includes('1')?600:450}" height="${path.includes('1')?450:600}" viewBox="0 0 600 450"><rect width="600" height="450" fill="${path.includes('1')?'#b4c9b8':'#e4c9ad'}"/><circle cx="300" cy="210" r="110" fill="#f3ede4"/><text x="300" y="380" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374d44">Fictional activity photo ${path.includes('1')?'1':'2'}</text></svg>`)})), error: null };
 }, download: async () => qa.case.startsWith('share-map') ? ({data:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#b7c9ac"/><text x="25" y="300">Fictional portrait photo</text></svg>'],{type:'image/svg+xml'}),error:null}) : ({ data: null, error: { message: "Fictional missing photo" } }), upload: async () => ({ data: {}, error: null }), remove: async () => ({ error: null }) });
 HTMLMediaElement.prototype.play = async () => {};
 
@@ -465,7 +489,7 @@ function PullRefreshScenario() {
 // A connected fictional import journey using the production hook and cards.
 function ImportScenario({ name }: { name: string }) {
   const [feed, setFeed] = useState<any[]>([]);
-  const imports = useActivityImports(user.id, () => setFeed([...(qa.importRows ?? [])]));
+  const imports = useActivityImports(user.id, () => { qa.importCompletions = (qa.importCompletions ?? 0) + 1; setFeed([...(qa.importRows ?? [])]); });
   const source = name === 'import-strava' ? 'strava' : 'polar';
   qa.importAction = (action:string) => {
     if (action === 'discover') qa.importRows = [{ ...activity, id:'fa000000-0000-4000-8000-000000000010',

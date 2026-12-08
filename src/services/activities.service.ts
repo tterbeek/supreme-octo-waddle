@@ -57,10 +57,10 @@ export async function fetchFeedPage(
     attachLocationTagsToActivities(rows),
     attachMoveMiles(activityRows),
   ]);
-  const statusById = new Map(
-    (statuses.status === "fulfilled" && !statuses.value.error ? statuses.value.data : [])
-      .map(row => [row.id, row]),
-  );
+  if (statuses.status === "rejected") throw statuses.reason;
+  if (statuses.value.error) return { data: [], error: statuses.value.error, pageKeys };
+
+  const statusById = new Map(statuses.value.data.map(row => [row.id, row]));
   const tagById = new Map(
     (tags.status === "fulfilled" ? tags.value : []).map(row => [row.id, row.locationTag]),
   );

@@ -54,10 +54,24 @@ insert into activities(id,user_id,type,date,started_at,distance_km,effort) value
 insert into social_contexts(activity_id,audience_id) values
  ('b5500000-0000-4000-8000-000000000001','b5200000-0000-4000-8000-000000000001'),
  ('b5500000-0000-4000-8000-000000000002','b5200000-0000-4000-8000-000000000001');
+select journey_reconcile_pending();
+create function pg_temp.reject_progress_write() returns trigger language plpgsql as $$
+begin
+ if current_setting('test.reading_progress',true)='yes' then raise exception 'Challenge read wrote progress'; end if;
+ return null;
+end $$;
+create trigger fixture_progress_write after insert or update or delete on journey_contributions
+ for each row execute function pg_temp.reject_progress_write();
+create trigger fixture_progress_write after insert or update or delete on journey_participation_days
+ for each row execute function pg_temp.reject_progress_write();
 set local role authenticated;
 set local request.jwt.claim.sub='b5000000-0000-4000-8000-000000000002';
 do $$declare detail jsonb;begin
+ perform set_config('test.reading_progress','yes',true);
+ assert social_challenges('b5100000-0000-4000-8000-000000000001')=
+        social_challenges('b5100000-0000-4000-8000-000000000001'),'repeated reads return the same totals';
  detail:=social_journey_route((select id from curated_id));
+ perform set_config('test.reading_progress','no',true);
  assert (detail->'summary'->>'total')::numeric=525,'server contribution total drives map';
  assert (detail->'summary'->>'contributors_count')::int=2,'unique contributors';
  assert jsonb_array_length(detail->'reached')=3 and detail->'next'='null'::jsonb,'destination reached with overshoot retained';
@@ -74,6 +88,15 @@ do $$begin
  exception when raise_exception then if sqlerrm='Outsider read route' then raise;end if;end;
 end $$;
 reset role;
+update activities set distance_km=200 where id='b5500000-0000-4000-8000-000000000002';
+select journey_reconcile_pending();
+select journey_reconcile_pending();
+do $$begin
+ assert (select sum(journey_km) from journey_contributions where challenge_id=(select id from curated_id) and active)=425,
+  'worker applies edits and retries preserve the total';
+end $$;
+update activities set distance_km=300 where id='b5500000-0000-4000-8000-000000000002';
+select journey_reconcile_pending();
 update social_contexts set revoked_at=now() where activity_id='b5500000-0000-4000-8000-000000000001';
 set local role authenticated;
 set local request.jwt.claim.sub='b5000000-0000-4000-8000-000000000001';
@@ -85,6 +108,16 @@ do $$declare detail jsonb;begin
  detail:=social_journey_route((select id from curated_id));
  assert detail->'summary'->>'state'='closed' and detail->'summary'->>'closed_at' is not null,'closed route remains available for archive';
  assert detail->'next'->>'name'='Paris','closed-before-destination is not completed';
+end $$;
+reset role;
+update community_members set status='removed'
+ where community_id='b5100000-0000-4000-8000-000000000001'
+   and user_id='b5000000-0000-4000-8000-000000000002';
+set local role authenticated;
+do $$begin
+ perform set_config('test.reading_progress','yes',true);
+ assert (social_challenge_values((select id from curated_id))->>'total')::numeric=0,
+  'closed progress excludes removed members before reconciliation';
 end $$;
 reset role;
 rollback;

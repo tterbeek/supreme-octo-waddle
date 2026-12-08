@@ -3,7 +3,7 @@ import { buildCommunityFeed } from '../lib/communityFeed';
 import SocialMapConsent from '../components/social/SocialMapConsent';
 import FloatingAddButton from '../components/FloatingAddButton';
 import ModalSheet from '../components/ModalSheet';
-import { useEffect,useRef,useState } from 'react';
+import { useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { Link,useLocation,useNavigate,useSearchParams } from 'react-router-dom';
 import { IconDotsVertical,IconPlus,IconChevronRight,IconUserPlus,IconUsersGroup } from '@tabler/icons-react';
 import FormPage from '../components/forms/FormPage';
@@ -60,7 +60,22 @@ function ScopedSocialPage({audience, uid, home, setHome, settings, setSettings}:
  const [showAllChallenges,setShowAllChallenges]=useState(false);
  const [consentReady,setConsentReady]=useState(false);
  const [reminderReady,setReminderReady]=useState(false);
- const ready = !!snapshot && consentReady && reminderReady;
+ const [mapPrompt,setMapPrompt]=useState(false);
+ const [profilePrompt,setProfilePrompt]=useState(false);
+ const [opening, setOpening] = useState<'waiting' | 'staged' | 'revealed'>('waiting');
+ const extrasReady = consentReady && reminderReady && phase !== 'initial';
+ useLayoutEffect(() => {
+  if (!snapshot || opening !== 'waiting') return;
+  if (extrasReady) setOpening('revealed');
+ }, [snapshot, opening, extrasReady]);
+ const authorized = !!snapshot;
+ useEffect(() => {
+  if (!authorized || opening !== 'waiting') return;
+  const timer = window.setTimeout(() => setOpening(previous => previous === 'waiting' ? 'staged' : previous), 150);
+  return () => window.clearTimeout(timer);
+ }, [authorized, opening]);
+ const ready = authorized && opening !== 'waiting';
+ const showExtras = opening === 'revealed';
  const feed = snapshot?.rows ?? [];
  const more = snapshot?.more ?? false;
  const loadingMore = phase === 'appending';
@@ -71,6 +86,7 @@ function ScopedSocialPage({audience, uid, home, setHome, settings, setSettings}:
  const challengeIndicators = !audience ? (home?.audiences ?? []).flatMap(a =>
   (challengeSets[a.community_id ?? ''] ?? []).filter(ch=>ch.state==='active'||ch.state==='upcoming')
     .map(challenge=>({audience:a.id,communityName:a.name,challenge}))) : [];
+ const hasExtras = mapPrompt || profilePrompt || (phase !== 'initial' && (community || challengeError || challengeIndicators.length > 0));
  const openConversation=(activity:string)=>{const next=new URLSearchParams(params);next.set('activity',activity);next.delete('context');setParams(next,{state:{socialOpened:true}});};
  const closeConversation=()=>{const next=new URLSearchParams(params);next.delete('activity');next.delete('context');setParams(next,{replace:true});};
  const message = error || feedError;
@@ -104,21 +120,24 @@ function ScopedSocialPage({audience, uid, home, setHome, settings, setSettings}:
   {!home&&!feedError&&<SocialLoading/>}
   {home&&!home.enabled?<p>The new sharing experience is not enabled in this environment yet.</p>:home&&<>
    <nav aria-label="Social feed audience" className="flex flex-wrap items-center gap-2">{[{id:'',name:'All'},{id:CIRCLE_FILTER,name:'Circle'},...(home.audiences||[]).filter(a=>a.kind==='community')].map(a=><button type="button" key={a.id} aria-pressed={(audience||'')===a.id} className={`min-h-11 max-w-full rounded-full border px-4 text-sm [overflow-wrap:anywhere] ${(audience||'')===a.id?'bg-movenotes-primary/15':''}`} onClick={()=>{const next=new URLSearchParams();if(a.id)next.set('audience',a.id);setParams(next);}}>{a.name}</button>)}</nav>
-   <SocialMapConsent onReady={setConsentReady}/>
-   <SocialProfileReminder userId={uid} hasCommunity={home.audiences.some(a=>a.kind==='community')} onReady={setReminderReady}/>
+   <div className={showExtras ? 'contents' : 'hidden'}>
+    <SocialMapConsent onReady={setConsentReady} onPrompt={setMapPrompt}/>
+    <SocialProfileReminder userId={uid} hasCommunity={home.audiences.some(a=>a.kind==='community')} onReady={setReminderReady} onPrompt={setProfilePrompt}/>
+   </div>
    {!ready&&!feedError&&<SocialLoading/>}
    {ready&&<>
-   {challengeError&&<p role="status" className="text-sm text-movenotes-muted">Some challenges are unavailable. <button className="min-h-11 underline" onClick={()=>void refresh()}>Retry</button></p>}
-   {!audience&&challengeIndicators.length>0&&<section aria-label="Community challenges" className="space-y-3">
+   {!showExtras&&hasExtras&&<button type="button" className="fixed inset-x-4 bottom-36 z-20 mx-auto min-h-11 w-max max-w-full rounded-full border bg-movenotes-surface px-4 text-sm shadow" onClick={()=>{setOpening('revealed');window.scrollTo(0,0);}}>Show Circle updates</button>}
+   {showExtras&&challengeError&&<p role="status" className="text-sm text-movenotes-muted">Some challenges are unavailable. <button className="min-h-11 underline" onClick={()=>void refresh()}>Retry</button></p>}
+   {showExtras&&!audience&&challengeIndicators.length>0&&<section aria-label="Community challenges" className="space-y-3">
     <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Challenges</h2>{challengeIndicators.length>1&&<button type="button" aria-expanded={showAllChallenges} onClick={()=>setShowAllChallenges(value=>!value)} className="inline-flex min-h-11 items-center gap-1 text-sm text-movenotes-primary">{showAllChallenges?'Show less':'View all'}<IconChevronRight size={18} aria-hidden="true"/></button>}</div>
     {(showAllChallenges?challengeIndicators:challengeIndicators.slice(0,1)).map(({audience:target,communityName,challenge})=><ChallengePreview key={challenge.id} challenge={challenge} communityName={communityName} onOpen={()=>setParams({audience:target})}/>)}
    </section>}
-   {community&&<section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Our challenges</h2>{selectedAudience?.role!=='member'&&<button type="button" aria-label="Create challenge" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-movenotes-primary px-4 py-2 text-sm text-movenotes-primary" onClick={()=>setChallengeForm(true)}><IconPlus size={20}/><span className="sm:hidden">Create</span><span className="hidden sm:inline">Create challenge</span></button>}</div>
+   {showExtras&&phase!=='initial'&&community&&<section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Our challenges</h2>{selectedAudience?.role!=='member'&&<button type="button" aria-label="Create challenge" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-movenotes-primary px-4 py-2 text-sm text-movenotes-primary" onClick={()=>setChallengeForm(true)}><IconPlus size={20}/><span className="sm:hidden">Create</span><span className="hidden sm:inline">Create challenge</span></button>}</div>
     {!challengeError&&!challenges.some(ch=>ch.state!=='closed')&&<p className="text-sm text-movenotes-muted">{challenges.some(ch=>ch.state==='closed')?'No active challenges.':'No challenges yet.'}</p>}
     {challenges.filter(ch=>ch.state!=='closed').map(ch=><ChallengeCard key={ch.id} challenge={ch} community={community} canManage={selectedAudience?.role!=='member'} onUpdate={()=>setEditingChallenge(ch)} onChanged={refresh}/>)}
    </section>}
-   {!feed.length&&!challenges.some(ch=>ch.state==='closed')&&<p className="rounded-xl border p-5 text-sm">Nothing shared here yet. Your Journal stays private until you choose to share.</p>}
-   <div className="space-y-4">{buildCommunityFeed(feed,community?challenges:[],more).map(entry=>entry.kind==='activity'?<SocialActivityCard key={'activity-'+entry.activity.id} activity={entry.activity} viewerId={uid} onConversation={()=>openConversation(entry.activity.id)}/>:<div data-social-row={'challenge-'+entry.challenge.id} key={'challenge-'+entry.challenge.id}><ChallengeCard challenge={entry.challenge} community={community!} canManage={selectedAudience?.role!=='member'} onUpdate={()=>setEditingChallenge(entry.challenge)} onChanged={refresh}/></div>)}</div>
+   {!feed.length&&(!showExtras||!challenges.some(ch=>ch.state==='closed'))&&<p className="rounded-xl border p-5 text-sm">Nothing shared here yet. Your Journal stays private until you choose to share.</p>}
+   <div className="space-y-4">{buildCommunityFeed(feed,showExtras&&community?challenges:[],more).map(entry=>entry.kind==='activity'?<SocialActivityCard key={'activity-'+entry.activity.id} activity={entry.activity} viewerId={uid} onConversation={()=>openConversation(entry.activity.id)}/>:<div data-social-row={'challenge-'+entry.challenge.id} key={'challenge-'+entry.challenge.id}><ChallengeCard challenge={entry.challenge} community={community!} canManage={selectedAudience?.role!=='member'} onUpdate={()=>setEditingChallenge(entry.challenge)} onChanged={refresh}/></div>)}</div>
    {more&&<button className="min-h-11 w-full rounded-full border" disabled={loadingMore} onClick={()=>void loadMore()}>{loadingMore?'Loading…':'Older activities'}</button>}
    </>}
   </>}
