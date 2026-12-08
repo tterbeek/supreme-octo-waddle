@@ -50,9 +50,14 @@ export default function ActivityRouteMap({ activityId, source, polyline, checked
   const mapFrameClass = 'rounded-xl border border-movenotes-primary/15 bg-movenotes-map shadow-[0_1px_5px_rgba(28,30,33,0.065)]';
   const retryButton = <button type="button" className="min-h-11 underline text-sm" onClick={event => { event.stopPropagation(); setFailedPreview(''); setRetry(value => value + 1); }}>Retry map</button>;
   return <div ref={target} className="mt-3" data-swipe-ignore="true" onClick={event => event.stopPropagation()}>
-    {preview ? image && visible ? <div data-route-preview className={`relative w-full overflow-hidden ${mapFrameClass}`}>
-      {failedPreview !== image ? <img src={image} alt="Map of your activity route" draggable={false} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" className="aspect-video w-full object-contain" onError={() => setFailedPreview(image)} /> : <span className="block min-h-28 p-4 pr-16 text-sm text-movenotes-muted">Map preview unavailable. Use the maximize button to open the interactive map.</span>}
-      <button type="button" aria-label="Open fullscreen activity route map" title="Open fullscreen map" onClick={() => setOpen(true)} className="absolute bottom-6 right-2 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/85 text-movenotes-primary shadow-sm hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-movenotes-primary"><IconMaximize size={22} strokeWidth={1.6} aria-hidden="true" /></button>
+    {preview ? image ? <div data-route-preview className={`relative aspect-video w-full overflow-hidden ${mapFrameClass}`}>
+      {visible && failedPreview !== image && <img src={image} alt="Map of your activity route"
+        draggable={false} loading="lazy" decoding="async" referrerPolicy="strict-origin-when-cross-origin"
+        className="absolute inset-0 h-full w-full object-contain" onError={() => setFailedPreview(image)} />}
+      {failedPreview === image && <div className="absolute inset-0 overflow-auto p-3 pr-16 text-sm text-movenotes-muted">
+        <p>Map preview unavailable.</p>{retryButton}
+      </div>}
+      <button type="button" aria-label="Open fullscreen activity route map" title="Open fullscreen activity route map" onClick={() => setOpen(true)} className="absolute bottom-6 right-2 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/85 text-movenotes-primary shadow-sm hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-movenotes-primary"><IconMaximize size={22} strokeWidth={1.6} aria-hidden="true" /></button>
     </div> : busy ? <p role="status" className="text-xs text-movenotes-muted">Loading route…</p> : null
       : (!checked || !!route) && <button type="button" aria-label="Open fullscreen activity route map" className="inline-flex min-h-11 items-center gap-2 text-sm text-movenotes-primary" onClick={() => setOpen(true)}><IconMap2 size={18}/>View route</button>}
     {preview && error && <div role="alert" className="text-sm text-movenotes-muted">{error} {retryButton}</div>}

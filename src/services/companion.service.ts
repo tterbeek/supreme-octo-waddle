@@ -31,11 +31,23 @@ export async function saveCompanionPreferences(userId: string, preferences: Comp
   try { localStorage.setItem(COMPANION_PREFERENCES_CHANGED, String(Date.now())); } catch { /* Optional cross-tab notification. */ }
 }
 
-export async function fetchCompanionPosts(userId: string): Promise<CompanionPost[]> {
-  const { data, error } = await supabase.from("companion_posts").select(POST_FIELDS)
-    .eq("user_id", userId).in("status", ["ready", "redacted"]).order("created_at", { ascending: false }).limit(1000);
-  if (error) throw error;
-  return (data ?? []) as unknown as CompanionPost[];
+export async function fetchCompanionPosts(
+  userId: string,
+  scope: { since?: string; newest?: boolean; week?: string } = {},
+): Promise<CompanionPost[]> {
+  const size = scope.newest || scope.week ? 1 : 100;
+  const posts: CompanionPost[] = [];
+  for (let offset = 0; ; offset += size) {
+    let query = supabase.from("companion_posts").select(POST_FIELDS)
+      .eq("user_id", userId).in("status", ["ready", "redacted"])
+      .order("created_at", { ascending: false }).order("id", { ascending: false });
+    if (scope.since) query = query.gte("created_at", scope.since);
+    if (scope.week) query = query.eq("week_start", scope.week);
+    const { data, error } = await query.range(offset, offset + size - 1);
+    if (error) throw error;
+    posts.push(...(data ?? []) as unknown as CompanionPost[]);
+    if (scope.newest || scope.week || data.length < size) return posts;
+  }
 }
 
 export async function ensureWeeklyCompanion(options?: { manual: boolean; storeTestRequest?: boolean }): Promise<{ status: string; message?: string; diagnostics?: CompanionRunDiagnostics }> {

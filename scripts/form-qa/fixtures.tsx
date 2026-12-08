@@ -62,6 +62,8 @@ import { SelectActivityTypeModal } from "../../src/components/SelectActivityType
 import Sidebar from "../../src/components/Sidebar";
 import GalleryLightbox from "../../src/components/GalleryLightbox";
 import ActivityImageSheet from "../../src/components/ActivityImageSheet";
+import { previousCompletedWeek } from '../../supabase/functions/_shared/companion';
+import Home from '../../src/pages/Home';
 import SocialPage from '../../src/pages/SocialPage';
 import CommunityJoinPage from '../../src/pages/CommunityJoinPage';
 import ActivitySharingSheet from '../../src/components/social/ActivitySharingSheet';
@@ -125,6 +127,50 @@ const rows: Record<string, any[]> = {
   journal_entries: [], micro_adjustments: [], user_strava_connections: [], circle_connections: [],
   companion_feedback: [],
 };
+const feedFixture = () => qa.case.startsWith('feed-');
+const fixtureUser = () => qa.secondFeedUser ? { id: 'empty-owner', email: 'empty@example.invalid' } : user;
+const feedWait = async (endpoint: string) => {
+  const request = { endpoint, start: performance.now(), end: 0 };
+  qa.feedTrace.push(request);
+  await new Promise(resolve => setTimeout(resolve, qa.feedDelays[endpoint] ?? 0));
+  request.end = performance.now();
+  qa.sampleFeed?.();
+};
+qa.setupFeed = (order: string) => {
+  qa.secondFeedUser = false;
+  qa.feedError = false;
+  qa.companionFixtureEnabled = true;
+  qa.generatedThought = null;
+  qa.mediaMode = order.startsWith('media-') ? order : null;
+  qa.signedFeedPaths = [];
+  qa.feedTrace = [];
+  qa.feedDelays = { page: order==='companion-first'?260:40, status: 90, tags: 90, miles: 90, thought: order==='companion-first'?50:420, tweak: order==='companion-first'?340:20, media: 150 };
+  if(order==='extras-slow')Object.assign(qa.feedDelays,{thought:5200,tweak:5200});
+  if(order==='generation-slow')Object.assign(qa.feedDelays,{thought:10,tweak:10,generation:5200});
+  if(order==='tweak-first')Object.assign(qa.feedDelays,{thought:580,tweak:10});
+  qa.feedRows = Array.from({length:41}, (_,i) => {
+    const day = i < 22 ? '2026-10-25' : '2026-09-25';
+    const kind = i > 0 && i % 7 === 0 ? 'journal_entry' : 'activity';
+    return {...activity, id:'feed-'+i, day, date:day, within_day_ts:day+'T12:00:'+String(59-i).padStart(2,'0')+'Z',
+      entry_kind:kind, entry_type:kind==='journal_entry'?'journal_note':null, entry_text:'Fixture journal note',
+      title:'Fixture movement '+i, notes:null, import_status:'ready', external_source:i===3?'strava':null,
+      imported_at:i===3?new Date().toISOString():null, route_polyline:i===3?encodeRoute([[50,4],[50.01,4.01]]):null,
+      note_image_url:i===1?'memory-portrait.svg':null, note_thumb_image_url:i===1?'memory-portrait.svg':null };
+  });
+  if (qa.mediaMode) {
+    qa.feedDelays.media = 520;
+    qa.feedRows[0].route_polyline = encodeRoute([[50,4],[50.012,order==='media-failed'?4.015:4.012]]);
+    qa.feedRows[1].photos = [
+      {id:'fixture-portrait',image_path:order+'-original-portrait.svg',thumb_path:order+'-thumbnail-portrait.svg',sort_order:0},
+      {id:'fixture-landscape',image_path:order+'-original-landscape.svg',thumb_path:order+'-thumbnail-landscape.svg',sort_order:1},
+    ];
+  }
+  qa.setChallengeDemo();
+  qa.mapConsent=false;
+  qa.socialFeedRows = Array.from({length:35}, (_,i)=>({...socialRows[0], id:'fixture-share-'+i, title:'Fixture shared movement '+i,
+    contexts:i%2===0?socialRows[0].contexts:socialRows[0].contexts.slice(0,1)}));
+  socialComments['fixture-share-0']=socialComments['social-activity'];
+};
 const wait = () => new Promise(resolve => setTimeout(resolve, qa.delay));
 qa.setSocialProfile = (name:string,accepted:number,community=true,photo=false) => {
   rows.user_preferences[0].social_display_name=name;
@@ -137,9 +183,10 @@ const emailAuthListeners=new Set<(event:string,session:any)=>void>();
 qa.resetAccountEmail=()=>{qa.emailUser={...user,email:'original@example.invalid',new_email:''};qa.emailSignedOut=false;qa.emailFail=false;qa.emailRequests=[];qa.emailResends=[];};
 qa.finishAccountEmail=()=>{qa.emailUser={...qa.emailUser,email:qa.emailUser.new_email,new_email:''};emailAuthListeners.forEach(callback=>callback('USER_UPDATED',{user:qa.emailUser}));};
 
-auth.getUser = async () => ({ data: { user: ["owner-admin","owner-weekly"].includes(qa.case)?qa.ownerUser:["profile-email","email-change-callback"].includes(qa.case)?qa.emailSignedOut?null:qa.emailUser:(qa as any).signedOut?null:qa.case === "admin-weekly" ? { ...user, id: "7725b4a2-16df-47dd-bae0-c7695717a342", email: "renamed-owner@example.invalid" } : user }, error: null });
-auth.getSession = async () => ({ data: { session: qa.signedOut ? null : { user:qa.case==="profile-email"?qa.emailUser:user, access_token: "fictional-not-a-token" } }, error: null });
+auth.getUser = async () => feedFixture() ? (await feedWait('auth'), {data:{user:fixtureUser()},error:null}) : ({ data: { user: ["owner-admin","owner-weekly"].includes(qa.case)?qa.ownerUser:["profile-email","email-change-callback"].includes(qa.case)?qa.emailSignedOut?null:qa.emailUser:(qa as any).signedOut?null:qa.case === "admin-weekly" ? { ...user, id: "7725b4a2-16df-47dd-bae0-c7695717a342", email: "renamed-owner@example.invalid" } : user }, error: null });
+auth.getSession = async () => feedFixture() ? (await feedWait('auth'), {data:{session:{user:fixtureUser()}},error:null}) : ({ data: { session: qa.signedOut ? null : { user:qa.case==="profile-email"?qa.emailUser:user, access_token: "fictional-not-a-token" } }, error: null });
 auth.onAuthStateChange = (callback:(event:string,session:any)=>void) => {emailAuthListeners.add(callback);return {data:{subscription:{unsubscribe(){emailAuthListeners.delete(callback);}}}};};
+qa.switchFeedUser=()=>{qa.secondFeedUser=true;emailAuthListeners.forEach(fn=>fn("SIGNED_IN",{user:fixtureUser()}));};
 auth.updateUser=async(attributes:any,options:any)=>{qa.emailRequests.push({attributes,options});await wait();if(qa.emailFail)return {data:{user:null},error:{message:'Email change could not be requested'}};qa.emailUser={...qa.emailUser,new_email:attributes.email};emailAuthListeners.forEach(callback=>callback('USER_UPDATED',{user:qa.emailUser}));return {data:{user:qa.emailUser},error:null};};
 auth.resend=async(options:any)=>{qa.emailResends.push(options);await wait();return {error:qa.emailFail?{message:'Please wait before requesting another email'}:null};};
 auth.signInWithOtp = async (options:any) => { qa.authRequests=(qa.authRequests||[]).concat([options]);await wait(); return { error: qa.authError ? {message:qa.authError} : qa.fail ? { message: "Simulated auth error" } : null }; };
@@ -151,6 +198,25 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
     if (op !== "read") { qa.writes.push({ table, op, payload, filters }); await wait(); }
     if (op !== "read" && qa.fail) return { data: null, error: { message: "Simulated save error" }, count: 0 };
     let data = rows[table] || [];
+    if(feedFixture() && op==='read'){
+      if(table==='activities') {
+        const statusRead=selection.includes('user_enrichment_status');
+        await feedWait(statusRead?'status':selection==='id'?'tweak-count':'imports');
+        data=qa.secondFeedUser?[]:qa.feedRows.filter((row:any)=>row.entry_kind==='activity'&&(statusRead||row.external_source));
+      }
+      if(table==='activity_tags'){await feedWait('tags');data=[];}
+      if(table==='micro_adjustments'&&filters.some(([key,value])=>key==='status'&&value==='active')){
+        await feedWait('tweak');
+        return {data:qa.secondFeedUser?[]:[{...tweak,started_at:new Date().toISOString()}],error:null};
+      }
+      if(table==='companion_preferences')data=[{enabled:qa.companionFixtureEnabled,allow_activity_notes:false,time_zone:'UTC'}];
+      if (table==='companion_posts') {
+        await feedWait('thought');
+        const saved = [{...post,created_at:'2026-10-26T12:00:00Z'}];
+        if (qa.generatedThought) saved.unshift(qa.generatedThought);
+        data = qa.companionFixtureEnabled ? saved.filter(row => filters.every(([key,value]) => key !== 'week_start' || row.week_start === value)) : [];
+      }
+    }
     if (qa.case.startsWith('import-') && table === 'activities') data = qa.importRows ?? [];
     if(qa.case.startsWith('share-map') && table==='activities') data=[{...activity,source:qa.case==='share-map-none'?'manual':'polar',
       route_polyline:['share-map-none','share-map-legacy'].includes(qa.case)?null:encodeRoute(qa.case==='share-map-short'?[[50.83,4.43],[50.831,4.43]]:[[50.83,4.43],[50.85,4.43],[50.85,4.46],[50.87,4.46]]),
@@ -187,6 +253,22 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
   return q;
 };
 (supabase as any).rpc = async (name: string, args: any) => {
+  if(feedFixture()){
+    if(name==='get_journal_feed_page_v2'){
+      const second=qa.secondFeedUser;
+      const snapshot=qa.feedRows.slice(args.p_offset,args.p_offset+args.p_limit);
+      await feedWait('page');
+      return qa.feedError?{data:null,error:{message:'Fixture page failed'}}:{data:second?[]:snapshot,error:null};
+    }
+    if(name==='activity_move_miles_cards'){await feedWait('miles');return {data:[],error:null};}
+    if(name==='has_companion_access')return {data:!qa.secondFeedUser,error:null};
+    if(name.startsWith('social_'))await feedWait(name);
+    if(name==='social_feed'){
+      const eligible=qa.socialFeedRows.filter((a:any)=>!args.p_audience||a.contexts.some((c:any)=>args.p_audience==='00000000-0000-0000-0000-000000000001'?c.kind==='circle':c.audience===args.p_audience));
+      const start=args.p_before?eligible.findIndex((a:any)=>a.id===args.p_before.id)+1:0;
+      return {data:eligible.slice(start,start+30),error:null};
+    }
+  }
   if(name==='stats_activity_trends'){
     const period=args.p_period;qa.invocations.push({name,options:args});await wait();
     if(qa.fail)return {data:null,error:{message:'Simulated trends error'}};
@@ -323,13 +405,31 @@ Object.defineProperty(supabase, "functions", { value: { invoke: async (name: str
   if(name==='social-media'&&(options as any)?.body?.challenge)return {data:{url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="330"><rect width="900" height="330" fill="#bad3c4"/><circle cx="450" cy="165" r="135" fill="#5a7c6d"/><path d="M0 280 900 90" stroke="#f3dfae" stroke-width="15"/><text x="450" y="175" text-anchor="middle" font-family="sans-serif" font-size="36" fill="#fff">Fictional Community cover</text></svg>'),expires_in:60},error:null};
   if(name==='social-media'&&(options as any)?.body?.photo?.startsWith('qa-')){const portrait=(options as any).body.photo==='qa-portrait';return {data:{url:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${portrait?400:600}" height="${portrait?600:400}" viewBox="0 0 600 400"><rect width="600" height="400" fill="#b7c9ac"/><path d="M0 400 280 150 600 400" fill="#6e8b73"/><circle cx="460" cy="85" r="45" fill="#f3dfae"/><text x="300" y="365" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#fff">Fictional shared photo</text></svg>`),expires_in:60},error:null};}
   if(name==='social-media'&&((options as any)?.body?.photo==='profile'||(options as any)?.body?.author))return {data:{url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#5a7c6d"/><circle cx="16" cy="12" r="6" fill="#f3ede4"/></svg>'),expires_in:60},error:null};
+  if (name === "resolve-activity-location" && qa.mediaMode) return {data:{photoLocations:[
+    {photoId:'fixture-portrait',value:'Fictional Park'},{photoId:'fixture-landscape',value:'Fictional Coast'},
+  ]},error:null};
+  if (name === "weekly-companion" && feedFixture()) {
+    await feedWait("generation");
+    if (qa.feedDelays.generation) {
+      const week = previousCompletedWeek(new Date(), "UTC");
+      qa.generatedThought = {...post,id:'fixture-new-thought',week_start:week.start,week_end:week.end,
+        created_at:'2026-11-01T12:00:00Z',thought:'A newly generated fixture thought'};
+    }
+  }
   if (name === "weekly-companion") return { data: { status: "ready", ...((options as any)?.body?.store_test_request ? { diagnostics: {
     request_timestamp: "2026-10-20T12:00:00Z", endpoint: "https://api.openai.com/v1/responses", requested_model: "fixture-model", model: "fixture-model",
     response_id: "resp_fictional", request_id: "req_fictional", project_id: "proj_fictional", store_requested: true, store_returned: true, http_status: 200,
   } } : {}) }, error: qa.fail ? { message: "Simulated generation error" } : null };
   return { data: { connected: false, fetched: 0, inserted: 0, skipped: 0 }, error: null };
 } } });
-(supabase.storage as any).from = () => ({ createSignedUrls: async (paths:string[]) => ({ data: paths.filter(p=>p.includes('memory-')||p.includes('circle-profile')).map(path=>({path,signedUrl:'data:image/svg+xml,'+encodeURIComponent(`<svg data-fixture-path="${path}" xmlns="http://www.w3.org/2000/svg" width="${path.includes('1')?600:450}" height="${path.includes('1')?450:600}" viewBox="0 0 600 450"><rect width="600" height="450" fill="${path.includes('1')?'#b4c9b8':'#e4c9ad'}"/><circle cx="300" cy="210" r="110" fill="#f3ede4"/><text x="300" y="380" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374d44">Fictional activity photo ${path.includes('1')?'1':'2'}</text></svg>`)})), error: null }), download: async () => qa.case.startsWith('share-map') ? ({data:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#b7c9ac"/><text x="25" y="300">Fictional portrait photo</text></svg>'],{type:'image/svg+xml'}),error:null}) : ({ data: null, error: { message: "Fictional missing photo" } }), upload: async () => ({ data: {}, error: null }), remove: async () => ({ error: null }) });
+(supabase.storage as any).from = () => ({ createSignedUrls: async (paths:string[]) => {
+  if (feedFixture()) await feedWait("media");
+  if (qa.mediaMode && paths.some(path=>path.startsWith(qa.mediaMode))) {
+    qa.signedFeedPaths.push(...paths);
+    return {data:paths.filter(path=>!path.includes('media-fallback-thumbnail')).map(path=>({path,signedUrl:location.origin+'/fixture-feed-media/'+path})),error:null};
+  }
+  return { data: paths.filter(p=>p.includes('memory-')||p.includes('circle-profile')).map(path=>({path,signedUrl:'data:image/svg+xml,'+encodeURIComponent(`<svg data-fixture-path="${path}" xmlns="http://www.w3.org/2000/svg" width="${path.includes('1')?600:450}" height="${path.includes('1')?450:600}" viewBox="0 0 600 450"><rect width="600" height="450" fill="${path.includes('1')?'#b4c9b8':'#e4c9ad'}"/><circle cx="300" cy="210" r="110" fill="#f3ede4"/><text x="300" y="380" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374d44">Fictional activity photo ${path.includes('1')?'1':'2'}</text></svg>`)})), error: null };
+}, download: async () => qa.case.startsWith('share-map') ? ({data:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#b7c9ac"/><text x="25" y="300">Fictional portrait photo</text></svg>'],{type:'image/svg+xml'}),error:null}) : ({ data: null, error: { message: "Fictional missing photo" } }), upload: async () => ({ data: {}, error: null }), remove: async () => ({ error: null }) });
 HTMLMediaElement.prototype.play = async () => {};
 
 function TrendsScenario() {
@@ -380,8 +480,8 @@ function ImportScenario({ name }: { name: string }) {
     <section aria-label="Importing activities" className="space-y-3">{imports.pending.map(row=><ImportingActivityCard key={row.id} activity={row} onMapLoaded={imports.mapLoaded}/>)}</section>
     <h2>Previously logged activities</h2>
     {feed.filter(row=>!imports.blockedIds.has(row.id)&&row.import_status==='ready').map(row=><RecentActivityCard key={row.id}
-      activity={row} signedNoteImages={{}} signedNoteThumbs={{}} noteImageOrientation={{}}
-      onEdit={()=>{qa.edited=(qa.edited??0)+1;}} onDeleted={()=>{}} onNoteImageLoad={()=>{}} unitSystem="metric" tooltipVisible={false} onTooltipClose={()=>{}} onOpenGallery={()=>{}}/>)}
+      activity={row} signedNoteThumbs={{}}
+      onEdit={()=>{qa.edited=(qa.edited??0)+1;}} onDeleted={()=>{}} unitSystem="metric" tooltipVisible={false} onTooltipClose={()=>{}} onOpenGallery={()=>{}}/>)}
     <p>A previously logged manual activity</p>
   </div>;
 }
@@ -400,8 +500,8 @@ function MapScenario({ name }: { name: string }) {
   const route=source==='strava'?encodeRoute([[50.835,4.435],[50.837,name==='map-image-error'?4.439:4.438],[50.839,4.436],[50.838,4.431],[50.835,4.435]]):null;
   return <div className="mx-auto max-w-xl px-4" style={name==='map-offscreen'?{paddingTop:2000}:undefined}><RecentActivityCard
     activity={{...activity,id,title:'A fictional park loop',notes:'',source,external_source:source,user_enrichment_status:'completed',route_polyline:route,route_checked_at:route?new Date().toISOString():null,photos:photo?[{id:'one',image_path:'fake.jpg',thumb_path:'fake-thumb.jpg'}]:[]}}
-    signedNoteImages={photo?{[id]:image}:{}} signedNoteThumbs={photo?{[id]:image}:{}} noteImageOrientation={{}}
-    onEdit={()=>{qa.mapEdits=(qa.mapEdits??0)+1;}} onNoteImageLoad={()=>{}} unitSystem="metric" tooltipVisible={false} onTooltipClose={()=>{}} onOpenGallery={()=>{}}/>
+    signedNoteThumbs={photo?{[JSON.stringify(["fake-thumb.jpg","fake.jpg"])]:image}:{}}
+    onEdit={()=>{qa.mapEdits=(qa.mapEdits??0)+1;}} unitSystem="metric" tooltipVisible={false} onTooltipClose={()=>{}} onOpenGallery={()=>{}}/>
   </div>;
 }
 
@@ -421,6 +521,8 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     case "email-change-callback": return <EmailChangePage/>;
     case "trends": return <TrendsScenario/>;
     case 'social-admin-reports': return <AdminSocialReports/>;
+    case 'feed-journal': return <Home/>;
+    case 'feed-social': return <SocialPage/>;
     case 'social-page': return <SocialPage/>;
     case 'social-sharing': return <ActivitySharingSheet activityId="social-owned-activity" onClose={close} onSaved={saved}/>;
     case 'community-join': return <CommunityJoinPage/>;
@@ -486,6 +588,10 @@ function Harness() {
   const [unitSystem, setUnitSystem] = useState<"metric" | "imperial">("metric");
   const navigate = useNavigate(); const location = useLocation();
   qa.select = (value: string) => { allowFormNavigation(() => navigate(value === "circle-invite" ? "/circle/invite/fictional" : value==='community-join'?'/community/join/'+'a'.repeat(64):value==='memories-nav'?'/memories':value==='delete-account'?'/delete-account':"/forms", { replace: true })); qa.case = value; qa.fail = false; qa.delay = 0; setName(value); setKey(n => n + 1); setOpen(true); };
+  qa.changeCompanionPreference = () => {
+    qa.companionFixtureEnabled = false;
+    window.dispatchEvent(new Event("movenotes:companion-preferences-changed"));
+  };
   qa.setUnits = setUnitSystem;
   qa.checkpoint = () => allowFormNavigation(() => navigate("/forms?checkpoint=1"));
   qa.navigate = (to: string) => navigate(to);

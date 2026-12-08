@@ -30,14 +30,20 @@ export default function SocialRouteMap({activityId,preview=true}:{activityId:str
  },[activityId,configured,open,preview,visible,retry]);
  if(!configured)return null;
  const image=segments?sharedSegmentsMapUrl(segments):null;
- const map=<>{image?<img src={image} alt="Shared activity map with start and finish hidden" className="w-full rounded-xl" loading="lazy" onError={()=>setFailed(true)}/>:
-  !loaded?<p role="status" className="p-3 text-xs text-movenotes-muted">Loading protected map…</p>:null}
-  {failed&&<div className="text-sm text-movenotes-muted">Map unavailable. <button type="button" className="min-h-11 underline" onClick={()=>setRetry(n=>n+1)}>Retry</button></div>}</>;
+ const retryButton=<button type="button" className="min-h-11 underline" onClick={()=>setRetry(n=>n+1)}>Retry</button>;
+ const status=failed ? <>Map unavailable. {retryButton}</>
+  : !loaded ? <span role="status">Loading protected map…</span>
+  : !image ? "Map unavailable." : null;
+ const mapImage=image && !failed && <img src={image} alt="Shared activity map with start and finish hidden"
+  loading="lazy" decoding="async" className="w-full rounded-xl object-contain" onError={()=>setFailed(true)}/>;
  return <div ref={target} className="mx-auto w-full max-w-lg pt-2" onClick={event=>event.stopPropagation()}>
-  {preview?<div className="relative rounded-xl bg-movenotes-map shadow-sm">{map}{image&&<button type="button" aria-label="Open protected shared map" onClick={()=>setOpen(true)} className="absolute bottom-6 right-2 min-h-11 min-w-11 rounded-full bg-white/85 text-movenotes-primary"><IconMaximize className="mx-auto" size={22}/></button>}</div>
-   :<button type="button" onClick={()=>setOpen(true)} className="inline-flex min-h-11 items-center gap-2 text-sm text-movenotes-primary"><IconMap2 size={18}/>View route</button>}
+  {preview?<div data-route-preview className="relative aspect-[3/2] overflow-hidden rounded-xl bg-movenotes-map shadow-sm">
+   <div className="absolute inset-0 flex items-center justify-center [&>img]:h-full">{mapImage}</div>
+   {status&&<div className="absolute inset-0 overflow-auto p-3 text-sm text-movenotes-muted">{status}</div>}
+   {image&&!failed&&<button type="button" aria-label="Open protected shared map" onClick={()=>setOpen(true)} className="absolute bottom-6 right-2 min-h-11 min-w-11 rounded-full bg-white/85 text-movenotes-primary"><IconMaximize className="mx-auto" size={22}/></button>}
+  </div>:<button type="button" onClick={()=>setOpen(true)} className="inline-flex min-h-11 items-center gap-2 text-sm text-movenotes-primary"><IconMap2 size={18}/>View route</button>}
   {open&&<ModalSheet title="Shared activity map" onClose={()=>setOpen(false)} presentation="fullscreen">
-   {map}<p className="mt-2 text-xs text-movenotes-muted">Start and finish areas are hidden.</p>
+   {mapImage}{status&&<p className="p-3 text-sm text-movenotes-muted">{status}</p>}<p className="mt-2 text-xs text-movenotes-muted">Start and finish areas are hidden.</p>
   </ModalSheet>}
  </div>;
 }

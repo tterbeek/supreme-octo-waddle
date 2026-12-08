@@ -3,12 +3,7 @@ import type { UnitSystem } from "../lib/units";
 
 type RecentActivityListProps = {
   activities: any[];
-  signedNoteImages: Record<string, string>;
   signedNoteThumbs: Record<string, string>;
-  noteImageOrientation: Record<string, "portrait" | "landscape">;
-  setNoteImageOrientation: React.Dispatch<
-    React.SetStateAction<Record<string, "portrait" | "landscape">>
-  >;
   unitSystem: UnitSystem;
   lightboxOpen: boolean;
   tooltipVisibleIndex: number | null;
@@ -19,10 +14,7 @@ type RecentActivityListProps = {
 
 export default function RecentActivityList({
   activities,
-  signedNoteImages,
   signedNoteThumbs,
-  noteImageOrientation,
-  setNoteImageOrientation,
   unitSystem,
   lightboxOpen,
   tooltipVisibleIndex,
@@ -38,17 +30,8 @@ export default function RecentActivityList({
           <RecentActivityCard
             key={a.id}
             activity={a}
-            signedNoteImages={signedNoteImages}
             signedNoteThumbs={signedNoteThumbs}
-            noteImageOrientation={noteImageOrientation}
             onEdit={(activity) => onEdit(activity)}
-            onNoteImageLoad={(activityId, naturalWidth, naturalHeight) => {
-              setNoteImageOrientation((prev) => ({
-                ...prev,
-                [activityId]:
-                  naturalHeight > naturalWidth ? "portrait" : "landscape",
-              }));
-            }}
             unitSystem={unitSystem}
             tooltipVisible={showAfterLogTooltip}
             onTooltipClose={onTooltipClose}

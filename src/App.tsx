@@ -189,7 +189,7 @@ export default function App() {
                     path="/"
                     element={
                       <Layout menuOpen={menuOpen} setMenuOpen={setMenuOpen}>
-                        <Home />
+                        <Home userId={user.id} />
                       </Layout>
                     }
                   />
@@ -198,7 +198,7 @@ export default function App() {
                     path="/home-legacy"
                     element={
                       <Layout menuOpen={menuOpen} setMenuOpen={setMenuOpen}>
-                        <Home />
+                        <Home userId={user.id} />
                       </Layout>
                     }
                   />
@@ -207,7 +207,7 @@ export default function App() {
                     path="/home-rpc"
                     element={
                       <Layout menuOpen={menuOpen} setMenuOpen={setMenuOpen}>
-                        <Home />
+                        <Home userId={user.id} />
                       </Layout>
                     }
                   />

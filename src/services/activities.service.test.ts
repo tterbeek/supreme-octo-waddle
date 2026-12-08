@@ -36,3 +36,31 @@ it('loads complete Calendar months beyond the default limit with stable ownershi
   expect(result.data).toHaveLength(1001);expect(q.range.mock.calls).toEqual([[0,499],[500,999],[1000,1499]]);
   expect(q.eq).toHaveBeenCalledWith('user_id','owner');expect(q.order).toHaveBeenCalledWith('id',{ascending:true});
 });
+
+it("starts MoveMiles while import status is pending and counts locked rows in the page", async () => {
+  let finishStatus!: (result: { data: []; error: { message: string } }) => void;
+  const status = new Promise(resolve => { finishStatus = resolve; });
+  rpc.mockImplementation(async (name: string) => name === "get_journal_feed_page_v2" ? {
+    data: [
+      { id: "import", entry_kind: "activity", source: "polar" },
+      { id: "manual", entry_kind: "activity", source: "manual" },
+    ],
+    error: null,
+  } : { data: [{ activity_id: "manual", move_miles: 2 }], error: null });
+  from.mockReturnValue({ select: () => ({ in: () => status }) });
+  const result = fetchFeedPage(2);
+  await vi.waitFor(() => expect(rpc).toHaveBeenCalledWith("activity_move_miles_cards", { p_activity_ids: ["import", "manual"] }));
+  finishStatus({ data: [], error: { message: "Status unavailable" } });
+  expect(await result).toMatchObject({
+    data: [{ id: "manual", move_miles: 2 }],
+    error: null,
+    pageKeys: ["activity:import", "activity:manual"],
+  });
+});
+
+it("distinguishes a failed core read from an empty page", async () => {
+  rpc.mockResolvedValueOnce({ data: null, error: { message: "Offline" } });
+  expect(await fetchFeedPage(20)).toMatchObject({ data: [], error: { message: "Offline" }, pageKeys: [] });
+  rpc.mockResolvedValueOnce({ data: [], error: null });
+  expect(await fetchFeedPage(20)).toMatchObject({ data: [], error: null, pageKeys: [] });
+});

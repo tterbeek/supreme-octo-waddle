@@ -20,7 +20,7 @@ import TooltipBubble from "./TooltipBubble";
 import { ACTIVITY_TYPES } from "../config/activityTypes";
 import { resolveFeelingState, type FeelingAfter, type FeelingDuring } from "../lib/feelings";
 import { formatDistance, formatDurationMinutes, type UnitSystem } from "../lib/units";
-import { getActivityPhotos } from "../lib/photos";
+import { getActivityPhotos, notePreviewKey } from "../lib/photos";
 import { needsImportedEnrichment } from "../lib/importedActivity";
 import ActivitySourceMark from "./ActivitySourceMark";
 import DialogSheet from "./DialogSheet";
@@ -31,13 +31,10 @@ import { formatMoveMilesCount } from "../lib/virtualDistance";
 type RecentActivityCardProps = {
   imageLoading?: "lazy" | "eager";
   activity: any;
-  signedNoteImages: Record<string, string>;
   signedNoteThumbs: Record<string, string>;
-  noteImageOrientation: Record<string, "portrait" | "landscape">;
   onEdit: (activity: any) => void;
   onShareImage?: (activity: any) => void;
   onDeleted?: () => void;
-  onNoteImageLoad: (activityId: string, naturalWidth: number, naturalHeight: number) => void;
   unitSystem: UnitSystem;
   tooltipVisible: boolean;
   tooltipContent?: ReactNode;
@@ -70,12 +67,10 @@ export default function RecentActivityCard(props: RecentActivityCardProps) {
 
 function ReadyActivityCard({
   activity,
-  signedNoteImages,
   signedNoteThumbs,
   onEdit,
   onShareImage,
   onDeleted,
-  onNoteImageLoad,
   unitSystem,
   tooltipVisible,
   tooltipContent,
@@ -125,8 +120,10 @@ function ReadyActivityCard({
   const metricParts = [formattedDistance, durationLabel].filter(
     (value): value is string => Boolean(value)
   );
-  const thumbUrl = signedNoteThumbs[activity.id] || signedNoteImages[activity.id];
-  const photoCount = getActivityPhotos(activity).length;
+  const photos = getActivityPhotos(activity);
+  const photoCount = photos.length;
+  const firstPhoto = photos[0];
+  const thumbUrl = firstPhoto ? signedNoteThumbs[notePreviewKey(firstPhoto.thumb_path, firstPhoto.image_path)] : undefined;
   const isImportedActivity =
     (typeof activity.source === "string" && activity.source !== "manual") ||
     Boolean(activity.external_source);
@@ -375,7 +372,7 @@ function ReadyActivityCard({
           </div>
         )}
 
-        {(activity.notes?.trim() || thumbUrl) && (
+        {(activity.notes?.trim() || photoCount > 0) && (
           <div className="mt-3 space-y-2">
             {activity.notes?.trim() && (
               <p
@@ -389,8 +386,8 @@ function ReadyActivityCard({
               </p>
             )}
 
-            {thumbUrl && <ActivityPhotoPreview src={thumbUrl} count={photoCount} loading={imageLoading}
-              onOpen={() => onOpenGallery(activity)} onLoad={(width, height) => onNoteImageLoad(activity.id, width, height)}/>}
+            {photoCount > 0 && <ActivityPhotoPreview src={thumbUrl} count={photoCount} loading={imageLoading}
+              onOpen={() => onOpenGallery(activity)}/>}
 
           </div>
         )}

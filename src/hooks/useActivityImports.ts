@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { routeMapUrl } from '../lib/mapbox';
 import { IMPORT_SYNC_EVENT, importsAreSyncing, type ImportingActivity } from '../services/activityImport.service';
 
 /** Realtime gives immediate discovery; polling covers missed/disconnected events. */
-export function useActivityImports(userId: string | null, onCompleted: () => unknown, waitForMap = true) {
+export function useActivityImports(userId: string | null, onCompleted: () => unknown, waitForMap = true, notifyOnFirstSnapshot = true) {
   const [snapshot, setSnapshot] = useState<{ userId: string; rows: ImportingActivity[] } | null>(null);
   const [loadedMaps, setLoadedMaps] = useState<Set<string>>(new Set());
   const completed = useRef(onCompleted);
@@ -38,7 +38,7 @@ export function useActivityImports(userId: string | null, onCompleted: () => unk
         pending = all.some(row => row.import_status === 'processing');
         const nextSignature = JSON.stringify(all);
         if (signature !== nextSignature) {
-          const changed = all.some(row => row.import_status === 'ready' && previous.get(row.id) !== 'ready');
+          const changed = (notifyOnFirstSnapshot || !!signature) && all.some(row => row.import_status === 'ready' && previous.get(row.id) !== 'ready');
           previous = new Map(all.map(row => [row.id, row.import_status]));
           signature = nextSignature;
           setSnapshot({ userId, rows: all });
@@ -69,13 +69,16 @@ export function useActivityImports(userId: string | null, onCompleted: () => unk
       window.removeEventListener('focus', wake);
       document.removeEventListener('visibilitychange', wake);
     };
-  }, [userId]);
+  }, [notifyOnFirstSnapshot, userId]);
   const mapLoaded = useCallback((url: string) => {
     setLoadedMaps(previous => new Set(previous).add(url));
-    void completed.current();
   }, []);
-  const pending = (snapshot?.userId === userId ? snapshot.rows : []).filter(row => row.import_status !== 'ready' || (
-    waitForMap && routeMapUrl(row.route_polyline) && !loadedMaps.has(routeMapUrl(row.route_polyline)!)
-  ));
-  return { pending, blockedIds: new Set(pending.map(row => row.id)), mapLoaded };
+  return useMemo(() => {
+    const loaded = snapshot?.userId === userId;
+    const rows = loaded ? snapshot.rows : [];
+    const pending = rows.filter(row => row.import_status !== "ready" || (
+      waitForMap && routeMapUrl(row.route_polyline) && !loadedMaps.has(routeMapUrl(row.route_polyline)!)
+    ));
+    return { loaded, pending, readyRows: rows.filter(row => row.import_status === "ready"), blockedIds: new Set(pending.map(row => row.id)), mapLoaded };
+  }, [loadedMaps, mapLoaded, snapshot, userId, waitForMap]);
 }

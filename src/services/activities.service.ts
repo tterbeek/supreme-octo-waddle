@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import { attachLocationTagsToActivities } from "./activityLocation.service";
+import { journalRowKey } from "../lib/journalPagination";
 import { attachMoveMiles } from "./moveMiles.service";
 import type { FeelingAfter, FeelingDuring } from "../lib/feelings";
 
@@ -39,45 +40,54 @@ export async function fetchFeedPage(
   });
 
   const rows = data || [];
-  if (error) {
-    return { data: rows, error };
-  }
+  const pageKeys = rows.map(journalRowKey);
+  if (error) return { data: [], error, pageKeys };
 
-  const activityIds = rows
-    .filter((row) => row.entry_kind === "activity")
-    .map((row) => row.id);
-  let enrichedRows = rows;
-  if (activityIds.length > 0) {
-    const statusResult = await supabase
-      .from("activities")
+  const activityRows = rows.filter(row => row.entry_kind === "activity");
+  if (!activityRows.length) return {
+    data: rows.map(row => ({ ...row, locationTag: null, move_miles: null })),
+    error: null,
+    pageKeys,
+  };
+
+  const [statuses, tags, metrics] = await Promise.allSettled([
+    supabase.from("activities")
       .select("id, user_enrichment_status, route_polyline, route_checked_at, import_status, import_updated_at, imported_at, external_source")
-      .in("id", activityIds);
-    // Never expose an editable imported card when its completion state is unknown.
-    if (statusResult.error) return {
-      data: rows.filter(row => row.entry_kind !== 'activity' || row.source === 'manual'),
-      error: statusResult.error,
-    };
-    const statuses = new Map(statusResult.data.map((row) => [row.id, row]));
-    enrichedRows = rows.map((row) => ({
-      ...row,
-      import_status: statuses.get(row.id)?.import_status ?? 'ready',
-      import_updated_at: statuses.get(row.id)?.import_updated_at ?? null,
-      imported_at: statuses.get(row.id)?.imported_at ?? null,
-      external_source: statuses.get(row.id)?.external_source ?? row.external_source,
-      user_enrichment_status: statuses.get(row.id)?.user_enrichment_status ?? "completed",
-      route_polyline: statuses.get(row.id)?.route_polyline ?? null,
-      route_checked_at: statuses.get(row.id)?.route_checked_at ?? null,
-    }));
-  }
-  const taggedRows = await attachLocationTagsToActivities(enrichedRows);
-  const activityRows = taggedRows.filter((row) => row.entry_kind === "activity");
-  const withMoveMiles = await attachMoveMiles(activityRows);
-  const moveMiles = new Map(withMoveMiles.map((row) => [row.id, row.move_miles ?? null]));
+      .in("id", activityRows.map(row => row.id)),
+    attachLocationTagsToActivities(rows),
+    attachMoveMiles(activityRows),
+  ]);
+  const statusById = new Map(
+    (statuses.status === "fulfilled" && !statuses.value.error ? statuses.value.data : [])
+      .map(row => [row.id, row]),
+  );
+  const tagById = new Map(
+    (tags.status === "fulfilled" ? tags.value : []).map(row => [row.id, row.locationTag]),
+  );
+  const milesById = new Map(
+    (metrics.status === "fulfilled" ? metrics.value : []).map(row => [row.id, row.move_miles]),
+  );
   return {
-    data: taggedRows.map((row) => row.entry_kind === "activity"
-      ? { ...row, move_miles: moveMiles.get(row.id) ?? null }
-      : row),
-    error,
+    data: rows.flatMap(row => {
+      const status = row.entry_kind === "activity" ? statusById.get(row.id) : undefined;
+      // An imported row with an unknown status must never be editable.
+      if (row.entry_kind === "activity" &&
+          (row.source !== "manual" || row.external_source) && !status?.import_status) return [];
+      return [{
+        ...row,
+        import_status: status?.import_status ?? "ready",
+        import_updated_at: status?.import_updated_at ?? null,
+        imported_at: status?.imported_at ?? null,
+        external_source: status?.external_source ?? row.external_source,
+        user_enrichment_status: status?.user_enrichment_status ?? "completed",
+        route_polyline: status?.route_polyline ?? null,
+        route_checked_at: status?.route_checked_at ?? null,
+        locationTag: tagById.get(row.id) ?? null,
+        move_miles: row.entry_kind === "activity" ? milesById.get(row.id) ?? null : null,
+      }];
+    }),
+    error: null,
+    pageKeys,
   };
 }
 

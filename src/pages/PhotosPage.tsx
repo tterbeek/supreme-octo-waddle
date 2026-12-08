@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useHomeFeed } from "../hooks/useHomeFeed";
 import { useLayoutChrome } from "../contexts/LayoutChromeContext";
-import { getCurrentUser } from "../services/auth.service";
+import { useFeedUserId } from "../hooks/useFeedUserId";
 import GalleryLightbox from "../components/GalleryLightbox";
 import { useGalleryLightbox } from "../hooks/useGalleryLightbox";
 import { NOTE_STORAGE_BUCKET, signStorageValues } from "../services/storage.service";
@@ -15,14 +15,18 @@ import {
 } from "../lib/photos";
 
 export default function PhotosPage() {
-  const [userId, setUserId] = useState<string | null>(null);
+  const userId = useFeedUserId();
+  return <Photos key={userId} userId={userId} />;
+}
+
+function Photos({ userId }: { userId: string | null }) {
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const suppressGridTapUntilRef = useRef(0);
   const { setChromeHidden } = useLayoutChrome();
   const [photoThumbs, setPhotoThumbs] = useState<Record<string, string>>({});
   const signedPathsRef = useRef<Set<string>>(new Set());
 
-  const { activities, setActivities, initialFeedLoaded, loadMore, hasMoreFeed, isLoading } =
+  const { activities, setActivities, initialFeedLoaded, loadMore, hasMoreFeed, isLoading, error, refresh } =
     useHomeFeed(userId);
   const {openMemory,reader}=useMemoryReader(id=>{void loadMemory(id).then(value=>setActivities(prev=>value?prev.map(a=>a.id===id?value:a):prev.filter(a=>a.id!==id))).catch(()=>{});});
   const {
@@ -35,16 +39,6 @@ export default function PhotosPage() {
     closeGallery,
     setActiveIndex,
   } = useGalleryLightbox(NOTE_STORAGE_BUCKET);
-
-  useEffect(() => {
-    const load = async () => {
-      const user = await getCurrentUser();
-      if (!user) return;
-      setUserId(user.id);
-    };
-
-    load();
-  }, []);
 
   useEffect(() => {
     setChromeHidden(galleryOpen);
@@ -87,14 +81,14 @@ export default function PhotosPage() {
   useEffect(() => {
     if (!initialFeedLoaded) return;
     if (galleryItems.length >= 12) return;
-    if (!hasMoreFeed || isLoading) return;
+    if (!hasMoreFeed || isLoading || error) return;
     loadMore();
-  }, [galleryItems.length, hasMoreFeed, initialFeedLoaded, isLoading, loadMore]);
+  }, [error, galleryItems.length, hasMoreFeed, initialFeedLoaded, isLoading, loadMore]);
 
   useEffect(() => {
     const target = loadMoreRef.current;
     if (!target) return;
-    if (!hasMoreFeed) return;
+    if (!hasMoreFeed || error) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -107,14 +101,15 @@ export default function PhotosPage() {
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMoreFeed, isLoading, loadMore]);
+  }, [error, hasMoreFeed, isLoading, loadMore]);
 
   useEffect(() => {
     if (!galleryOpen) return;
-    if (!hasMoreFeed || isLoading) return;
+    if (!hasMoreFeed || isLoading || error) return;
     if (galleryActiveIndex < galleryOpenItems.length - 3) return;
     loadMore();
   }, [
+    error,
     galleryActiveIndex,
     galleryOpen,
     galleryOpenItems.length,
@@ -172,6 +167,7 @@ export default function PhotosPage() {
   return (
     <div className="min-h-screen bg-movenotes-bg p-2">
       <div className="mt-2">
+        {error && <p role="status" className="p-3 text-sm">Could not load photos. <button className="underline" onClick={() => void (error === "append" ? loadMore() : refresh("rebuild"))}>Retry</button></p>}
         {hasPhotos ? (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

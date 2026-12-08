@@ -3,7 +3,7 @@ import PullToRefresh from '../components/PullToRefresh';
 import { useActivityImports } from '../hooks/useActivityImports';
 import ImportingActivityCard from '../components/ImportingActivityCard';
 // src/pages/Home.tsx
-import { lazy, Suspense, useEffect, useMemo, useState, useRef } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import AddActivityModal from "../features/activities/AddActivityModal";
 import AddBottomSheet from "../components/AddBottomSheet";
 import Toast from "../components/Toast";
@@ -13,14 +13,16 @@ import RecentActivityCard from "../components/RecentActivityCard";
 import SearchBar from "../components/SearchBar";
 import LogCTA from "../components/LogCTA";
 import PostLogNoteFlow from "../components/PostLogNoteFlow";
-import TinyTweakStrip from "../components/TinyTweakStrip";
+import { TinyTweakView } from "../components/TinyTweakStrip";
 import WeeklyCompanionCard from "../components/WeeklyCompanionCard";
+import { useTinyTweak } from "../hooks/useTinyTweak";
 import { useWeeklyCompanion } from "../hooks/useWeeklyCompanion";
 import JournalEntryCard from "../components/JournalEntryCard";
 import JournalEntryModal from "../components/JournalEntryModal";
 import { useTooltipManager } from "../hooks/useTooltipManager";
 import { useUnitSystem } from "../contexts/UnitContext";
-import { getCurrentUser } from "../services/auth.service";
+import { useFeedUserId } from "../hooks/useFeedUserId";
+import { journalRowKey } from "../lib/journalPagination";
 import { restoreActivity } from "../services/activities.service";
 import { useHomeFeed } from "../hooks/useHomeFeed";
 import { useNoteImages } from "../hooks/useNoteImages";
@@ -38,22 +40,24 @@ import { needsImportedEnrichment, type ImportedActivity } from "../lib/importedA
 
 const ActivityImageSheet = lazy(() => import("../components/ActivityImageSheet"));
 
-export default function Home() {
+export default function Home({ userId }: { userId?: string } = {}) {
+  if (userId) return <Journal key={userId} userId={userId} />;
+  return <SessionJournal />;
+}
+
+function SessionJournal() {
+  const userId = useFeedUserId();
+  return <Journal key={userId} userId={userId} />;
+}
+
+function Journal({ userId }: { userId: string | null }) {
   const { unitSystem } = useUnitSystem();
 
   // --------------------------------------------------
   // STATE
   // --------------------------------------------------
-  const [userId, setUserId] = useState<string | null>(null);
   const [imageActivityId, setImageActivityId] = useState<string | null>(null);
 
-  const {
-    signedNoteImages,
-    signedNoteThumbs,
-    noteImageOrientation,
-    setNoteImageOrientation,
-    resolveFor: resolveNoteImages,
-  } = useNoteImages(NOTE_STORAGE_BUCKET);
   const { visible, hideTooltip, showTooltip, hasSeen } = useTooltipManager();
   const gallery = useGalleryLightbox(NOTE_STORAGE_BUCKET);
 
@@ -88,15 +92,99 @@ export default function Home() {
     activities,
     filteredActivities,
     refresh: refreshFeed,
+    phase,
+    error: feedError,
+    removeRow,
+    captureAnchor,
     initialFeedLoaded,
+    hasJournalRows,
     hasMoreFeed,
     searchOpen,
     setSearchOpen,
     searchTerm,
     setSearchTerm,
   } = useHomeFeed(userId);
-  const importing = useActivityImports(userId, refreshFeed);
-  const companion = useWeeklyCompanion(userId);
+  const backgroundTimer = useRef<number | undefined>(undefined);
+  const pulling = useRef(false);
+  const scheduleRefresh = useCallback(() => {
+    window.clearTimeout(backgroundTimer.current);
+    backgroundTimer.current = window.setTimeout(() => { void refreshFeed("changed"); }, 80);
+  }, [refreshFeed]);
+  useEffect(() => () => window.clearTimeout(backgroundTimer.current), []);
+
+  const importing = useActivityImports(userId, scheduleRefresh, true, false);
+  const knownReadyImports = useRef(new Set<string>());
+  useEffect(() => {
+    if (!initialFeedLoaded || !importing.readyRows.length) return;
+    const visibleIds = new Set(activities.filter(row => row.import_status === "ready").map(row => row.id));
+    const missing = importing.readyRows.some(row => !knownReadyImports.current.has(row.id) && !visibleIds.has(row.id));
+    importing.readyRows.forEach(row => knownReadyImports.current.add(row.id));
+    if (missing) scheduleRefresh();
+  }, [activities, initialFeedLoaded, importing.readyRows, scheduleRefresh]);
+  const oldestDay = useMemo(() => activities.reduce<string | undefined>((oldest, row) => {
+    const day = row.day ?? row.date;
+    return day && (!oldest || day < oldest) ? day : oldest;
+  }, undefined), [activities]);
+  const companion = useWeeklyCompanion(userId, !initialFeedLoaded ? undefined : hasMoreFeed ? oldestDay : null);
+  const tweak = useTinyTweak(userId);
+  const hasTweak = Boolean(tweak.activeTweak || tweak.endFlowTweak);
+  const [openingReady, setOpeningReady] = useState(false);
+  const [showTweak, setShowTweak] = useState(false);
+  const [shownThoughts, setShownThoughts] = useState<Set<string>>(new Set());
+  const [visibleImports, setVisibleImports] = useState(importing.pending);
+  const eligibleThoughts = useMemo(() => companion.posts.filter(post =>
+    !hasMoreFeed || (oldestDay ? post.created_at.slice(0, 10) >= oldestDay : post.id === companion.posts[0]?.id)
+  ), [companion.posts, hasMoreFeed, oldestDay]);
+
+  const revealExtras = useCallback(() => {
+    setShownThoughts(new Set(eligibleThoughts.map(post => post.id)));
+    setShowTweak(hasTweak);
+    setOpeningReady(true);
+  }, [eligibleThoughts, hasTweak]);
+
+  useLayoutEffect(() => {
+    if (openingReady || !initialFeedLoaded || !tweak.settled || !companion.settled) return;
+    revealExtras();
+  }, [companion.settled, initialFeedLoaded, openingReady, revealExtras, tweak.settled]);
+
+  const revealOnDeadline = useRef(revealExtras);
+  useLayoutEffect(() => { revealOnDeadline.current = revealExtras; }, [revealExtras]);
+  useEffect(() => {
+    if (openingReady || !initialFeedLoaded) return;
+    // Keep a single deadline even when optional reads finish at different times.
+    const timer = window.setTimeout(() => revealOnDeadline.current(), 150);
+    return () => window.clearTimeout(timer);
+  }, [initialFeedLoaded, openingReady]);
+
+  useLayoutEffect(() => {
+    if (!openingReady) return;
+    const visible = Array.from(document.querySelectorAll<HTMLElement>("[data-journal-day]"))
+      .filter(node => node.getBoundingClientRect().top < window.innerHeight);
+    const last = visible.at(-1)?.dataset;
+    const belowReader = eligibleThoughts.filter(post => !shownThoughts.has(post.id) && last &&
+      (post.created_at.slice(0, 10) < last.journalDay! ||
+        (post.created_at.slice(0, 10) === last.journalDay && post.created_at < last.journalTime!)));
+    if (belowReader.length || [...shownThoughts].some(id => !companion.posts.some(post => post.id === id))) {
+      setShownThoughts(previous => new Set([
+        ...[...previous].filter(id => companion.posts.some(post => post.id === id)),
+        ...belowReader.map(post => post.id),
+      ]));
+    }
+  }, [companion.posts, eligibleThoughts, openingReady, shownThoughts]);
+
+  useLayoutEffect(() => {
+    if (!hasTweak && showTweak) setShowTweak(false);
+  }, [hasTweak, showTweak]);
+  useLayoutEffect(() => {
+    if (visibleImports === importing.pending) return;
+    captureAnchor();
+    setVisibleImports(importing.pending);
+  }, [captureAnchor, importing.pending, visibleImports]);
+
+  const pendingExtras = openingReady && (
+    (hasTweak && !showTweak) || eligibleThoughts.some(post => !shownThoughts.has(post.id))
+  );
+  const search = searchTerm.trim().toLowerCase();
   useEffect(() => {
     const logoEl = document.getElementById("layout-header-logo");
     if (!logoEl) return;
@@ -117,15 +205,22 @@ export default function Home() {
     setShowAddSheet(true);
   };
 
-  async function refreshActivities() {
+  async function refreshActivities(rebuild = false) {
     if (!userId) return;
 
-    await refreshFeed();
+    await refreshFeed(rebuild ? "rebuild" : "changed");
   }
 
   async function pullRefreshJournal() {
     if (!userId) return;
-    await refreshJournalWithImports(refreshFeed);
+    pulling.current = true;
+    revealExtras();
+    const reload = async (mode: "rebuild" | "changed") => {
+      if (!await refreshFeed(mode)) throw new Error("Could not reload the Journal.");
+    };
+    try {
+      await refreshJournalWithImports(() => reload("rebuild"), () => reload("changed"));
+    } finally { pulling.current = false; }
   }
 
   const shareableActivityIds = useMemo(
@@ -139,35 +234,14 @@ export default function Home() {
 
 
   // --------------------------------------------------
-  // INITIAL LOAD: user → feed
-  // --------------------------------------------------
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const user = await getCurrentUser();
-        if (!user) return;
-
-        setUserId(user.id);
-      } finally {
-        // no-op
-      }
-    };
-
-    load();
-  }, []);
-
-  // --------------------------------------------------
   // SIGNED URLS FOR NOTE IMAGES (feeds)
   // --------------------------------------------------
-  useEffect(() => {
-    const cleanup = resolveNoteImages(activities);
-    return cleanup;
-  }, [activities, resolveNoteImages]);
+  const signedNoteThumbs = useNoteImages(NOTE_STORAGE_BUCKET, filteredActivities, openingReady);
 
   useEffect(() => {
     if (!userId) return;
     const handleStravaSyncComplete = () => {
-      void refreshFeed();
+      if (!pulling.current) scheduleRefresh();
     };
     window.addEventListener(STRAVA_SYNC_COMPLETED_EVENT, handleStravaSyncComplete);
     window.addEventListener(POLAR_SYNC_COMPLETED_EVENT, handleStravaSyncComplete);
@@ -178,7 +252,7 @@ export default function Home() {
       );
       window.removeEventListener(POLAR_SYNC_COMPLETED_EVENT, handleStravaSyncComplete);
     };
-  }, [refreshFeed, userId]);
+  }, [scheduleRefresh, userId]);
 
   useEffect(() => {
     if (!userId) return;
@@ -191,10 +265,11 @@ export default function Home() {
   const hasDoneOnboarding =
     typeof window !== "undefined" &&
     localStorage.getItem("movenotes_onboarding_done") === "true";
-  const showFirstLogPrompt = initialFeedLoaded && activities.length === 0 && importing.pending.length === 0;
+  const showFirstLogPrompt = openingReady && !search && !hasJournalRows && importing.loaded &&
+    visibleImports.length === 0 && companion.settled && !companion.message && !eligibleThoughts.length;
 
   useEffect(() => {
-    if (!hasDoneOnboarding || !initialFeedLoaded) return;
+    if (!hasDoneOnboarding || !openingReady || !tweak.settled || hasTweak) return;
     if (
       hasAcceptedCircleConnections &&
       shareableActivityIds.length > 0 &&
@@ -210,7 +285,9 @@ export default function Home() {
     hasAcceptedCircleConnections,
     hasDoneOnboarding,
     hasSeen,
-    initialFeedLoaded,
+    openingReady,
+    tweak.settled,
+    hasTweak,
     shareableActivityIds.length,
     showTooltip,
   ]);
@@ -295,15 +372,15 @@ export default function Home() {
       return "";
     };
 
-    const search = searchTerm.trim().toLowerCase();
-    const oldestLoadedDay = activities.map(getEntryDayKey).filter(Boolean).sort()[0];
-    const companionRows = companion.posts
-      .filter((post) => !hasMoreFeed || (oldestLoadedDay ? post.created_at.slice(0, 10) >= oldestLoadedDay : post.id === companion.posts[0]?.id))
-      .filter((post) => !search || `${post.thought ?? ""} ${post.user_reflection ?? ""}`.toLowerCase().includes(search))
-      .map((post) => ({ ...post, entry_kind: "companion", day: post.created_at.slice(0, 10), within_day_ts: post.created_at }));
-    const feedRows = [...filteredActivities.filter(activity => !importing.blockedIds.has(activity.id) && (!activity.import_status || activity.import_status === 'ready')), ...companionRows].sort((a, b) =>
+    if (!openingReady) return months;
+    const blockedIds = new Set(visibleImports.map(row => row.id));
+    const companionRows = eligibleThoughts
+      .filter(post => search ? `${post.thought ?? ""} ${post.user_reflection ?? ""}`.toLowerCase().includes(search) : shownThoughts.has(post.id))
+      .map(post => ({ ...post, entry_kind: "companion", day: post.created_at.slice(0, 10), within_day_ts: post.created_at }));
+    const feedRows = [...filteredActivities.filter(activity => !blockedIds.has(activity.id) && (!activity.import_status || activity.import_status === 'ready')), ...companionRows].sort((a, b) =>
       getEntryDayKey(b).localeCompare(getEntryDayKey(a)) ||
-      String(b.within_day_ts ?? "").localeCompare(String(a.within_day_ts ?? ""))
+      String(b.within_day_ts ?? "").localeCompare(String(a.within_day_ts ?? "")) ||
+      journalRowKey(b).localeCompare(journalRowKey(a))
     );
     feedRows.forEach((a) => {
       const dayKey = getEntryDayKey(a);
@@ -337,7 +414,7 @@ export default function Home() {
     });
 
     return months;
-  }, [filteredActivities, activities, hasMoreFeed, companion.posts, searchTerm, importing.blockedIds]);
+  }, [eligibleThoughts, filteredActivities, openingReady, search, shownThoughts, visibleImports]);
   let activityRenderIndex = 0;
 
   return (
@@ -360,16 +437,30 @@ export default function Home() {
           centerPortalTargetId="layout-search-layer"
         />
 
+        {userId && !openingReady && !feedError && <div role="status" className="space-y-3 px-3 py-4">
+          <span className="sr-only">Loading Journal…</span>
+          {[0, 1, 2].map(index => <div key={index} aria-hidden="true" className="h-28 rounded-xl border border-movenotes-border/40 bg-movenotes-surface/60" />)}
+        </div>}
+        {feedError && <div className="fixed inset-x-4 bottom-24 z-20 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border bg-movenotes-surface p-3 text-sm shadow" role="status">
+          <span>{feedError === "initial" ? "Could not load the Journal." : feedError === "append" ? "Could not load older entries." : "Could not refresh the Journal."}</span>
+          <button type="button" className="min-h-11 underline" onClick={() => void refreshFeed("rebuild")}>Retry Journal</button>
+        </div>}
+        {phase === "appending" && <span role="status" className="sr-only">Loading older entries…</span>}
         <div className="flex flex-col gap-8">
-          {importing.pending.length > 0 && <section className="space-y-3" aria-label="Importing activities">
-            {importing.pending.map(activity => <ImportingActivityCard key={activity.id} activity={activity} onMapLoaded={importing.mapLoaded} />)}
+          {visibleImports.length > 0 && <section className="space-y-3" aria-label="Importing activities">
+            {visibleImports.map(activity => <ImportingActivityCard key={activity.id} activity={activity} onMapLoaded={importing.mapLoaded} />)}
           </section>}
-          {companion.enabled && !searchTerm && (companion.message || (companion.preparing && companion.posts.length === 0)) && (
-            <div role="status" className="text-sm text-movenotes-text/60 px-3">
-              {companion.message || "Preparing your weekly thought…"}
-              {companion.message && <button type="button" onClick={() => void companion.retry()} disabled={companion.preparing} className="ml-2 underline disabled:opacity-50">Try again</button>}
-            </div>
-          )}
+          {openingReady && !search && <div className={showTweak && hasTweak ? "px-3" : "relative h-0 -mb-8"}>
+            <TinyTweakView
+              userId={userId}
+              state={showTweak ? tweak : { ...tweak, activeTweak: null, endFlowTweak: null }}
+              tooltipVisible={!hasTweak && visible === "tiny_tweak_prompt"}
+              onTooltipClose={hideTooltip}
+              onChanged={() => setShowTweak(true)}
+              onReflectionSaved={() => void refreshActivities()}
+            />
+          </div>}
+          {search && openingReady && !monthGroups.length && <p className="px-3 text-sm text-movenotes-muted">No matches in the loaded Journal.</p>}
           {showFirstLogPrompt && (
             <LogCTA
               showFirstLogPrompt={showFirstLogPrompt}
@@ -388,21 +479,6 @@ export default function Home() {
                   {month.label}
                 </h3>
                 <div className="flex flex-col gap-5">
-                  {isFirstMonth && (
-                    <div className="flex gap-1 items-start">
-                      <div
-                        aria-hidden="true"
-                        className="w-8 sm:w-9 md:w-10 flex-shrink-0 ml-[-6px]"
-                      />
-                      <div className="flex-1">
-                        <TinyTweakStrip
-                          userId={userId}
-                          tooltipVisible={visible === "tiny_tweak_prompt"}
-                          onTooltipClose={hideTooltip}
-                        />
-                      </div>
-                    </div>
-                  )}
                   {month.days.map((day) => (
                     <div key={day.key} className="flex gap-1 items-start">
                       <div className="w-8 sm:w-9 md:w-10 flex-shrink-0 text-left text-movenotes-muted uppercase text-xs font-semibold leading-5 pt-1 ml-[-6px]">
@@ -412,19 +488,18 @@ export default function Home() {
                       <div className="min-w-0 flex-1 flex flex-col gap-3">
                         {day.items.map((a) => {
                           if (a.entry_kind === "companion") {
-                            return <WeeklyCompanionCard key={`companion-${a.id}`} post={a} onSaved={companion.updatePost} onDeleted={() => companion.removePost(a.id)} />;
+                            return <div key={journalRowKey(a)} data-journal-row={journalRowKey(a)} data-journal-day={day.key} data-journal-time={a.within_day_ts ?? ""}><WeeklyCompanionCard post={a} onSaved={companion.updatePost} onDeleted={() => companion.removePost(a.id)} /></div>;
                           }
                           if (a.entry_kind === "journal_entry") {
                             return (
-                              <JournalEntryCard
-                                key={`journal-${a.id}`}
+                              <div key={journalRowKey(a)} data-journal-row={journalRowKey(a)} data-journal-day={day.key} data-journal-time={a.within_day_ts ?? ""}><JournalEntryCard
                                 entry={a}
                                 onClick={
                                   a.entry_type === "journal_note"
                                     ? () => setEditingJournalEntry(a)
                                     : undefined
                                 }
-                              />
+                              /></div>
                             );
                           }
 
@@ -437,25 +512,15 @@ export default function Home() {
                             visible === "circle_share_onboarding" &&
                             currentActivityIndex === 0;
                           return (
-                            <RecentActivityCard
-                              key={`activity-${a.id}`}
+                            <div key={journalRowKey(a)} data-journal-row={journalRowKey(a)} data-journal-day={day.key} data-journal-time={a.within_day_ts ?? ""}><RecentActivityCard
                               activity={a}
                               onShareImage={userId ? activity => setImageActivityId(activity.id) : undefined}
-                              onDeleted={userId ? () => { setToastMessage("Activity deleted"); void refreshActivities(); } : undefined}
-                              signedNoteImages={signedNoteImages}
+                              onDeleted={userId ? () => { removeRow("activity", a.id); setToastMessage("Activity deleted"); void refreshActivities(true); } : undefined}
                               signedNoteThumbs={signedNoteThumbs}
-                              noteImageOrientation={noteImageOrientation}
                               onEdit={(activity) => {
                                 hideTooltip();
                                 if (needsImportedEnrichment(activity)) setImportedActivity(activity);
                                 else setEditActivity(activity);
-                              }}
-                              onNoteImageLoad={(activityId, naturalWidth, naturalHeight) => {
-                                setNoteImageOrientation((prev) => ({
-                                  ...prev,
-                                  [activityId]:
-                                    naturalHeight > naturalWidth ? "portrait" : "landscape",
-                                }));
                               }}
                               unitSystem={unitSystem}
                               tooltipVisible={
@@ -498,7 +563,7 @@ export default function Home() {
                               imageLoading={
                                 currentActivityIndex < 4 ? "eager" : "lazy"
                               }
-                            />
+                            /></div>
                           );
                         })}
                       </div>
@@ -510,6 +575,14 @@ export default function Home() {
           })}
         </div>
 
+        {openingReady && !search && !feedError && (pendingExtras || companion.message) &&
+          <div className="fixed inset-x-4 bottom-36 z-20 mx-auto flex max-w-sm justify-center">
+            {pendingExtras ? <button type="button" className="min-h-11 rounded-full border bg-movenotes-surface px-4 text-sm shadow" onClick={() => {
+              revealExtras();
+              window.scrollTo(0, 0);
+            }}>Show Journal updates</button> : <button type="button" className="min-h-11 rounded-full border bg-movenotes-surface px-4 text-sm shadow"
+              onClick={companion.retry} disabled={companion.preparing}>Retry Companion</button>}
+          </div>}
         <FloatingAddButton onClick={openQuickLog} expanded={showAddSheet} />
 
         {/* -------------------------------------------------- */}
@@ -547,10 +620,11 @@ export default function Home() {
             void refreshActivities();
           }}
           onDeleted={() => {
+            if (editingJournalEntry) removeRow("journal_entry", editingJournalEntry.id);
             setJournalEntryDraftOpen(false);
             setEditingJournalEntry(null);
             setToastMessage("Journal entry deleted");
-            void refreshActivities();
+            void refreshActivities(true);
           }}
         />
 
@@ -598,12 +672,13 @@ export default function Home() {
             onUpdated={() => {
               setToastMessage("Activity updated ✅");
               setEditActivity(null);
-              refreshActivities();
+              void refreshActivities(true);
             }}
             onDeleted={() => {
+              removeRow("activity", editActivity.id);
               setToastMessage("Activity deleted 🗑️");
               setEditActivity(null);
-              refreshActivities();
+              void refreshActivities(true);
             }}
           />
         )}

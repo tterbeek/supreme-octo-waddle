@@ -2,6 +2,9 @@ import { ACTIVITY_TYPES } from "../config/activityTypes";
 
 export const MAX_ACTIVITY_PHOTOS = 5;
 
+/** Include both paths so an edit cannot show the URL from a replaced attachment. */
+export const notePreviewKey = (thumb: string | null, full: string | null) => JSON.stringify([thumb, full]);
+
 type RawPhoto = {
   id?: string | null;
   image_path?: string | null;

@@ -193,10 +193,9 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
       {(activity.distance_km != null || activity.duration_min != null || (activity.move_miles != null && Number(activity.move_miles)>0))&&<p className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-gray-500">{[activity.distance_km != null ? formatDistance(activity.distance_km, unitSystem) : null,activity.duration_min != null ? formatDurationMinutes(activity.duration_min) : null,activity.move_miles != null && Number(activity.move_miles)>0 ? <span className="inline-flex items-center gap-1" aria-label={`MoveMiles ${formatMoveMilesCount(activity.move_miles, unitSystem)}`}><MoveMilesIcon size={14}/>{formatMoveMilesCount(activity.move_miles, unitSystem)}</span>:null].filter(Boolean).map((part,index)=><span key={index} className="inline-flex items-center gap-2">{index>0&&<span>·</span>}{part}</span>)}</p>}
       {activity.public_note && <p className="whitespace-pre-wrap break-words font-playfair text-[15px] md:text-[17px] italic leading-relaxed text-gray-600">{activity.public_note}</p>}
       {!!activity.photos.length && <div className="mx-auto max-w-lg pt-2">
-        {urls[activity.photos[0].id] ? <ActivityPhotoPreview src={urls[activity.photos[0].id]} count={activity.photos.length}
+        <ActivityPhotoPreview src={urls[activity.photos[0].id]} count={activity.photos.length}
           alt="Shared activity" label="Open shared photo 1" onOpen={() => setActive(0)}
           onError={() => setUrls(previous => ({ ...previous, [activity.photos[0].id]: '' }))}/>
-          : <span className="text-sm text-movenotes-muted">Photo unavailable</span>}
       </div>}
 
       {activity.has_map && <SocialRouteMap activityId={activity.id} preview={activity.photos.length===0}/>}

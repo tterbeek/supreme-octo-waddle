@@ -158,13 +158,6 @@ export default function CalendarPage() {
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const scrolledForMinRef = useRef<number | null>(null);
   const apiWasDetachedRef = useRef(false);
-  const {
-    signedNoteImages,
-    signedNoteThumbs,
-    noteImageOrientation,
-    setNoteImageOrientation,
-    resolveFor: resolveNoteImages,
-  } = useNoteImages(NOTE_STORAGE_BUCKET);
   const gallery = useGalleryLightbox(NOTE_STORAGE_BUCKET);
 
   const {
@@ -465,11 +458,7 @@ export default function CalendarPage() {
     });
   };
 
-  useEffect(() => {
-    if (!selectedDayActivities.length) return;
-    const cleanup = resolveNoteImages(selectedDayActivities);
-    return cleanup;
-  }, [selectedDayActivities, resolveNoteImages]);
+  const signedNoteThumbs = useNoteImages(NOTE_STORAGE_BUCKET, selectedDayActivities);
 
   useEffect(() => {
     if (!userId) return;
@@ -865,17 +854,8 @@ export default function CalendarPage() {
                   <RecentActivityCard
                     key={entry.id}
                     activity={entry}
-                    signedNoteImages={signedNoteImages}
                     signedNoteThumbs={signedNoteThumbs}
-                    noteImageOrientation={noteImageOrientation}
                     onEdit={(activity) => openMemory(activity.id, { ...dayRange(selectedDate!), ids: selectedDayActivities.map(item=>item.id) })}
-                    onNoteImageLoad={(activityId, naturalWidth, naturalHeight) => {
-                      setNoteImageOrientation((prev) => ({
-                        ...prev,
-                        [activityId]:
-                          naturalHeight > naturalWidth ? "portrait" : "landscape",
-                      }));
-                    }}
                     unitSystem={unitSystem}
                     tooltipVisible={false}
                     onTooltipClose={() => {}}

@@ -1,9 +1,10 @@
 import FormTextarea from "./forms/FormTextarea";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 import MicroAdjustmentCreateModal from "./MicroAdjustmentCreateModal";
 import ModalSheet from "./ModalSheet";
 import { FormActions } from "./forms/FormLayout";
+import { useTinyTweak, type TinyTweakState } from "../hooks/useTinyTweak";
 import TooltipBubble from "./TooltipBubble";
 
 type TinyTweakStripProps = {
@@ -12,207 +13,26 @@ type TinyTweakStripProps = {
   onTooltipClose?: () => void;
 };
 
-type EndFlowState = "none" | "prompt_reflection" | "prompt_renew" | "renew_dismissed";
+export default function TinyTweakStrip(props: TinyTweakStripProps) {
+  const state = useTinyTweak(props.userId);
+  return <TinyTweakView {...props} state={state} />;
+}
 
-type TinyTweak = {
-  id: string;
-  text: string;
-  started_at: string | null;
-  ended_at?: string | null;
-  end_flow_state?: EndFlowState | null;
-};
-
-const isEndFlowState = (value: string): value is EndFlowState =>
-  value === "none" ||
-  value === "prompt_reflection" ||
-  value === "prompt_renew" ||
-  value === "renew_dismissed";
-
-const ACTIVE_ACTIVITY_LIMIT = 7;
-const ACTIVE_DAY_LIMIT = 7;
-
-export default function TinyTweakStrip({
+export function TinyTweakView({
   userId,
   tooltipVisible = false,
   onTooltipClose,
-}: TinyTweakStripProps) {
-  const [activeTweak, setActiveTweak] = useState<TinyTweak | null>(null);
+  state,
+  onReflectionSaved,
+  onChanged,
+}: TinyTweakStripProps & { state: TinyTweakState; onReflectionSaved?: () => void; onChanged?: () => void }) {
+  const { activeTweak, endFlowTweak, setEndFlowTweak, reload: fetchActiveTweak } = state;
   const [modalMode, setModalMode] = useState<"create" | "adjust" | null>(null);
-  const [endFlowTweak, setEndFlowTweak] = useState<TinyTweak | null>(null);
   const [reflectionModalOpen, setReflectionModalOpen] = useState(false);
   const [reflectionText, setReflectionText] = useState("");
   const [reflectionError, setReflectionError] = useState<string | null>(null);
   const [savingReflection, setSavingReflection] = useState(false);
   const [renewingFromTweakId, setRenewingFromTweakId] = useState<string | null>(null);
-
-  const fetchEndFlowTweak = useCallback(
-    async (candidate?: TinyTweak | null) => {
-      if (!userId) {
-        setEndFlowTweak(null);
-        return;
-      }
-
-      let endedTweak = candidate ?? null;
-
-      if (!endedTweak) {
-        const { data, error } = await supabase
-          .from("micro_adjustments")
-          .select("id, text, started_at, ended_at, end_flow_state")
-          .eq("user_id", userId)
-          .eq("status", "ended")
-          .in("end_flow_state", ["prompt_reflection", "prompt_renew"])
-          .order("ended_at", { ascending: false })
-          .limit(1);
-
-        if (error) {
-          console.error("[TinyTweak] Ended fetch failed:", error.message);
-          setEndFlowTweak(null);
-          return;
-        }
-
-        const row = data?.[0];
-        endedTweak =
-          row && isEndFlowState(row.end_flow_state)
-            ? { ...row, end_flow_state: row.end_flow_state }
-            : null;
-      }
-
-      if (!endedTweak?.id || !endedTweak.end_flow_state) {
-        setEndFlowTweak(null);
-        return;
-      }
-
-      if (endedTweak.end_flow_state === "prompt_reflection") {
-        const { data: reflectionRows, error: reflectionError } = await supabase
-          .from("journal_entries")
-          .select("id")
-          .eq("user_id", userId)
-          .eq("entry_type", "tiny_tweak_reflection")
-          .eq("related_tiny_tweak_id", endedTweak.id)
-          .limit(1);
-
-        if (reflectionError) {
-          console.error("[TinyTweak] Reflection lookup failed:", reflectionError.message);
-          setEndFlowTweak(endedTweak);
-          return;
-        }
-
-        if (reflectionRows && reflectionRows.length > 0) {
-          const { error: updateError } = await supabase
-            .from("micro_adjustments")
-            .update({ end_flow_state: "prompt_renew" })
-            .eq("id", endedTweak.id)
-            .eq("user_id", userId);
-          if (updateError) {
-            console.error("[TinyTweak] Renew update failed:", updateError.message);
-            setEndFlowTweak({ ...endedTweak, end_flow_state: "prompt_renew" });
-            return;
-          }
-          setEndFlowTweak({ ...endedTweak, end_flow_state: "prompt_renew" });
-          return;
-        }
-      }
-
-      setEndFlowTweak(endedTweak);
-    },
-    [userId]
-  );
-
-  const fetchActiveTweak = useCallback(async () => {
-    if (!userId) {
-      setActiveTweak(null);
-      setEndFlowTweak(null);
-      return;
-    }
-
-    const { data, error } = await supabase
-      .from("micro_adjustments")
-      .select("id, text, started_at")
-      .eq("user_id", userId)
-      .eq("status", "active")
-      .order("started_at", { ascending: false })
-      .limit(1);
-
-    if (error) {
-      console.error("[TinyTweak] Fetch failed:", error.message);
-      setActiveTweak(null);
-      return;
-    }
-
-    const tweak = data?.[0] ?? null;
-    if (!tweak?.started_at) {
-      setActiveTweak(null);
-      await fetchEndFlowTweak();
-      return;
-    }
-
-    const startedAt = new Date(tweak.started_at);
-    if (Number.isNaN(startedAt.getTime())) {
-      setActiveTweak(null);
-      await fetchEndFlowTweak();
-      return;
-    }
-
-    const { count, error: countError } = await supabase
-      .from("activities")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .gte("created_at", tweak.started_at);
-
-    if (countError) {
-      console.error("[TinyTweak] Activity count failed:", countError.message);
-      setActiveTweak(tweak);
-      setEndFlowTweak(null);
-      return;
-    }
-
-    const activityCount = count ?? 0;
-    const daysSinceStart =
-      (Date.now() - startedAt.getTime()) / (1000 * 60 * 60 * 24);
-    const shouldEndForReflection =
-      activityCount >= ACTIVE_ACTIVITY_LIMIT && daysSinceStart > ACTIVE_DAY_LIMIT;
-    if (shouldEndForReflection) {
-      const endedAt = new Date().toISOString();
-      setActiveTweak(null);
-      const { error: endError } = await supabase
-        .from("micro_adjustments")
-        .update({
-          status: "ended",
-          ended_at: endedAt,
-          end_flow_state: "prompt_reflection",
-        })
-        .eq("id", tweak.id)
-        .eq("user_id", userId)
-        .eq("status", "active");
-      if (endError) {
-        console.error("[TinyTweak] End failed:", endError.message);
-      }
-      await fetchEndFlowTweak({
-        ...tweak,
-        ended_at: endedAt,
-        end_flow_state: "prompt_reflection",
-      });
-      return;
-    }
-
-    setActiveTweak(tweak);
-    setEndFlowTweak(null);
-  }, [fetchEndFlowTweak, userId]);
-
-  useEffect(() => {
-    fetchActiveTweak();
-  }, [fetchActiveTweak]);
-
-  useEffect(() => {
-    if (typeof document === "undefined") return undefined;
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        fetchActiveTweak();
-      }
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
-    return () => document.removeEventListener("visibilitychange", handleVisibility);
-  }, [fetchActiveTweak]);
 
   useEffect(() => {
     if ((activeTweak || endFlowTweak) && tooltipVisible) {
@@ -261,7 +81,7 @@ export default function TinyTweakStrip({
             position="bottom"
             onClose={handleTooltipClose}
             className="w-[calc(100vw-3rem-30px)] max-w-md sm:max-w-lg md:max-w-xl lg:max-w-2xl"
-            wrapperClassName="-mt-[75px]"
+            wrapperClassName="mt-0"
           >
             <div className="space-y-2">
               <p className="text-sm font-semibold text-gray-900">
@@ -393,19 +213,7 @@ export default function TinyTweakStrip({
               </button>
             </div>
           </div>
-        ) : (
-          <div
-            aria-hidden="true"
-            className={`${cardClassName} opacity-0 pointer-events-none`}
-          >
-            <div className="text-[11px] uppercase tracking-[0.2em] text-movenotes-text/70">
-              Tiny tweak
-            </div>
-            <div className="text-sm text-movenotes-text font-medium mt-1 leading-relaxed">
-              Placeholder
-            </div>
-          </div>
-        )}
+        ) : null}
       </div>
 
       <MicroAdjustmentCreateModal
@@ -419,6 +227,7 @@ export default function TinyTweakStrip({
         onClose={() => setModalMode(null)}
         onCompleted={async () => {
           await fetchActiveTweak();
+          onChanged?.();
           if (renewingFromTweakId && userId) {
             const { error: clearError } = await supabase
               .from("micro_adjustments")
@@ -498,6 +307,7 @@ export default function TinyTweakStrip({
                 setSavingReflection(false);
                 setReflectionModalOpen(false);
                 setReflectionText("");
+                onReflectionSaved?.();
                 setEndFlowTweak({ ...endFlowTweak, end_flow_state: "prompt_renew" });
               }}
               disabled={!canSaveReflection || savingReflection}
