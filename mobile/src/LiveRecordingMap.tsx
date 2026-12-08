@@ -31,7 +31,7 @@ function updateRoute(map: mapboxgl.Map, points: Sample[]) {
 }
 
 /** One basemap per online viewing session. Route samples stay in a local source. */
-export default function LiveRecordingMap({ points, fallback }: { points: Sample[]; fallback: ReactNode }) {
+export default function LiveRecordingMap({ points, fallback, blurred = false }: { points: Sample[]; fallback: ReactNode; blurred?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const instance = useRef<mapboxgl.Map | null>(null);
   const currentPoints = useRef(points);
@@ -130,12 +130,12 @@ export default function LiveRecordingMap({ points, fallback }: { points: Sample[
   }, [last?.[0], last?.[1], last?.[2], sampleCount, status]);
 
   const visible = wantsMap && status === "ready";
-  const showLiveLocation = hasFix && locationReady;
+  const showLiveLocation = hasFix && locationReady && !blurred;
   return <div className="relative min-h-0 flex-1 overflow-hidden bg-warm-100">
     <div ref={container} className={`absolute inset-0 ${visible ? "" : "invisible"} ${showLiveLocation ? "" : "mn-recorder-map-blurred"}`}
       aria-label={hasFix ? "Live movement map" : "Blurred map preview of Brussels"} aria-hidden={!visible} />
     {!visible && <div className="absolute inset-0 flex flex-col items-center justify-center">
-      {fallback}
+      <div className={blurred ? "mn-recorder-fallback-blurred" : "contents"}>{fallback}</div>
       {hasFix && <p className="absolute left-3 top-3 rounded-lg bg-movenotes-bg px-3 py-2 text-sm text-movenotes-muted">
         {wantsMap && status === "loading" ? "Loading map…" : "Route preview"}
       </p>}

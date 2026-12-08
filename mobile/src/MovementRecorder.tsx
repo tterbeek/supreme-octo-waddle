@@ -110,10 +110,10 @@ function RecordingMethod({ withGps, onChange }: { withGps: boolean; onChange: (v
   </fieldset>;
 }
 
-function RecordingDecision({ title, busy, onClose, children }: {
-  title: string; busy: boolean; onClose: () => void; children: React.ReactNode;
+function RecordingDecision({ title, busy, onClose, children, mapBackdrop = false }: {
+  title: string; busy: boolean; onClose: () => void; children: React.ReactNode; mapBackdrop?: boolean;
 }) {
-  return <ModalSheet title={title} presentation="fullscreen" sheetClassName="mn-recorder-decision"
+  return <ModalSheet title={title} presentation="fullscreen" sheetClassName={`mn-recorder-decision${mapBackdrop ? " mn-recorder-decision-map" : ""}`}
     busy={busy} onClose={onClose}>
     {children}
   </ModalSheet>;
@@ -259,7 +259,13 @@ export default function MovementRecorder({ owner, initialType, onClose, onLogged
       await Share.share({ title: "Export GPS route", files: [file.uri] });
     });
     const hasRoute = session.hasRoute || previewRoute(points);
-    return <RecordingDecision title="Want to save activity?" busy={busy} onClose={onClose}>
+    return <>
+    {useGps && <div className="fixed inset-0 z-[99] flex flex-col overflow-hidden" aria-hidden="true">
+      <Suspense fallback={<div className="h-full w-full bg-warm-100" />}>
+        <LiveRecordingMap points={points} blurred fallback={points.length > 0 ? <RoutePreview points={points} /> : null} />
+      </Suspense>
+    </div>}
+    <RecordingDecision title="Want to save activity?" busy={busy} onClose={onClose} mapBackdrop={useGps}>
       {useGps && !hasRoute && <p className="mb-3 text-center text-sm text-movenotes-muted">No GPS route was captured.</p>}
       <div className="grid grid-cols-2 gap-3">
         <button type="button" className="mn-form-cancel no-underline" onClick={discardRecording}>Discard</button>
@@ -267,7 +273,8 @@ export default function MovementRecorder({ owner, initialType, onClose, onLogged
       </div>
       {points.length > 0 && <button type="button" className="mn-form-cancel mx-auto block" onClick={exportGpx}>Export GPX</button>}
       {error && <p role="alert" className="mn-error mt-3">{error}</p>}
-    </RecordingDecision>;
+    </RecordingDecision>
+    </>;
   }
 
   const finish = () => void run(async () => {

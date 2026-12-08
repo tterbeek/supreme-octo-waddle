@@ -17,6 +17,8 @@
 }
 
 .mn-recorder-decision .mn-form-header {
+  width: min(100%, 28rem);
+  margin-inline: auto;
   justify-content: center;
   border: 0;
   text-align: center;
@@ -30,6 +32,29 @@
   width: min(100%, 28rem);
   margin-inline: auto;
   scrollbar-gutter: auto;
+}
+
+.mn-recorder-decision-map.mn-form-panel {
+  justify-content: center;
+  background: transparent;
+  box-shadow: none;
+}
+
+.mn-recorder-decision-map .mn-form-header,
+.mn-recorder-decision-map .mn-form-body {
+  background: rgb(247 243 238 / 94%);
+  backdrop-filter: blur(12px);
+}
+
+.mn-recorder-decision-map .mn-form-header {
+  border: 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding-top: 1rem;
+}
+
+.mn-recorder-decision-map .mn-form-body {
+  border-radius: 0 0 1.25rem 1.25rem;
+  padding-bottom: 1.25rem;
 }
 
 .mn-recording-method {
@@ -54,6 +79,11 @@
 }
 
 .mn-recorder-map-blurred .mapboxgl-canvas {
+  filter: blur(4px);
+  transform: scale(1.04);
+}
+
+.mn-recorder-fallback-blurred {
   filter: blur(4px);
   transform: scale(1.04);
 }
