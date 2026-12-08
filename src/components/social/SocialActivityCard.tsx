@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { IconChevronDown, IconDotsVertical, IconSend2 } from '@tabler/icons-react';
 import { format, formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ACTIVITY_TYPES } from '../../config/activityTypes';
-import { socialPhoto, socialConversation, socialHistory, socialCommentAvatar, type SocialActivity, type SocialComment, type Conversation } from '../../services/social.service';
+import { socialPhoto, socialConversation, socialHistory, socialCommentAvatar, type SocialActivity, type SocialComment, type Conversation, type SocialChange } from '../../services/social.service';
 import CommentActions from './CommentActions';
 import { SOCIAL_UPDATED_EVENT } from '../../config/social';
 import { formatDistance, formatDurationMinutes } from '../../lib/units';
@@ -49,10 +49,12 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
   const menu = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const sequence = useRef(0);
+  const localMutation = useRef(false);
   const commentId = useId();
   const leave = useFormLeave(!!body.trim(), busy || appreciating, () => setBody(''));
   const context = activity.contexts[0]?.id;
   const photoKey = activity.photos.map(p => p.id).join(',');
+  const firstPhoto = activity.photos[0]?.id;
   const { unitSystem } = useUnitSystem();
 
   useEffect(() => {
@@ -67,23 +69,26 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
     setUrls({});
     setFullUrls({});
     if (!context || !visible) return;
+    let revision = 0;
     const load = () => {
-      for (const id of ['profile', ...photoKey.split(',').filter(Boolean)]) {
+      const current = ++revision;
+      for (const id of ['profile', ...(firstPhoto ? [firstPhoto] : [])]) {
         void socialPhoto(context, id, true).then(url => {
-          if (!cancelled && document.visibilityState === 'visible') setUrls(previous => ({ ...previous, [id]: url }));
-        }).catch(() => { if (!cancelled) setUrls(previous => ({ ...previous, [id]: '' })); });
+          if (!cancelled && current === revision && document.visibilityState === 'visible') setUrls(previous => ({ ...previous, [id]: url }));
+        }).catch(() => { if (!cancelled && current === revision) setUrls(previous => ({ ...previous, [id]: '' })); });
       }
     };
-    const visibility = () => { if (document.visibilityState === 'visible') load(); else { setUrls({}); setFullUrls({}); } };
+    const visibility = () => { if (document.visibilityState === 'visible') load(); else { revision++; setUrls({}); setFullUrls({}); } };
     load();
     const timer = window.setInterval(visibility, 45_000);
     document.addEventListener('visibilitychange', visibility);
     return () => { cancelled = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', visibility); };
-  }, [context, photoKey, visible]);
+  }, [context, firstPhoto, photoKey, visible]);
 
   useEffect(() => {
     let cancelled = false;
     const id = active === null ? undefined : photoKey.split(',')[active];
+    setFullUrls({});
     if (!context || !id) return;
     const load = () => {
       if (document.visibilityState !== 'visible') { setFullUrls({}); return; }
@@ -100,8 +105,11 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
   useEffect(() => {
     if (!visible) return;
     let cancelled = false;
+    let inFlight: number | undefined;
     const load = async () => {
+      if (inFlight === sequence.current || localMutation.current) return;
       const current = ++sequence.current;
+      inFlight = current;
       setReadingComments(true);
       try {
         const result = await socialHistory(activity.id, commentPages);
@@ -109,9 +117,19 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
       } catch {
         if (!cancelled && current === sequence.current) { setDiscussion(null); setLoadError('Comments are unavailable. Open the conversation to try again.'); }
       }
-      finally { if (!cancelled && current === sequence.current) setReadingComments(false); }
+      finally { if (inFlight === current) inFlight = undefined; if (!cancelled && current === sequence.current) setReadingComments(false); }
     };
-    const refresh = () => { if (document.visibilityState === 'visible') void load(); };
+    const refresh = (event?: Event) => {
+      const change = (event as CustomEvent<SocialChange> | undefined)?.detail;
+      if (change?.kind === 'block' || change?.action === 'block') {
+        ++sequence.current;
+        setDiscussion(null);
+        setAvatars({});
+        setSelectedComment(null);
+      } else if (change && change.activity !== activity.id && change.name !== 'social_delete_own_comment') return;
+      if (change?.name === 'social_discussion' && localMutation.current) return;
+      if (document.visibilityState === 'visible') void load();
+    };
     void load();
     const timer = window.setInterval(refresh, 30_000);
     window.addEventListener(SOCIAL_UPDATED_EVENT, refresh);
@@ -148,17 +166,17 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
   const post = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || appreciating || !body.trim()) return;
-    setBusy(true); setError(''); ++sequence.current;
-    try { setDiscussion(await socialConversation(activity.id, 'comment', { body })); setBody(''); setRefreshComments(n=>n+1); }
+    localMutation.current = true; setBusy(true); setError(''); ++sequence.current;
+    try { setDiscussion(await socialConversation(activity.id, 'comment', { body })); setBody(''); if (commentPages > 1) setRefreshComments(n=>n+1); }
     catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); setReadingComments(false); }
+    finally { localMutation.current = false; setBusy(false); setReadingComments(false); }
   };
   const appreciate = async () => {
     if (!discussion || busy || appreciating) return;
-    setAppreciating(true); setError(''); ++sequence.current;
-    try { setDiscussion(await socialConversation(activity.id, 'reaction', { reaction: discussion.my_reaction === 'CHEER' ? null : 'CHEER' })); setRefreshComments(n=>n+1); }
+    localMutation.current = true; setAppreciating(true); setError(''); ++sequence.current;
+    try { setDiscussion(await socialConversation(activity.id, 'reaction', { reaction: discussion.my_reaction === 'CHEER' ? null : 'CHEER' })); if (commentPages > 1) setRefreshComments(n=>n+1); }
     catch (e) { setError((e as Error).message); }
-    finally { setAppreciating(false); setReadingComments(false); }
+    finally { localMutation.current = false; setAppreciating(false); setReadingComments(false); }
   };
   const openConversation = () => leave.request(() => { setBody(''); onConversation(); });
   const config = ACTIVITY_TYPES[activity.type] || ACTIVITY_TYPES.other;
@@ -169,7 +187,7 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
   const date = parseISO(activity.date);
   const dateLabel = Number.isNaN(date.getTime()) ? activity.date : format(date, 'EEE d MMM');
 
-  return <article ref={card} aria-label={`Shared activity: ${activity.title || config.label}`} className="rounded-2xl border border-warm-200 bg-white/25 p-4 sm:p-6">
+  return <article ref={card} data-social-row={activity.id} aria-label={`Shared activity: ${activity.title || config.label}`} className="rounded-2xl border border-warm-200 bg-white/25 p-4 sm:p-6">
     <header className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3 text-sm">
         <ProfileImage name={activity.author} url={urls.profile} onError={() => setUrls(previous => ({ ...previous, profile: '' }))} />
@@ -184,7 +202,7 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
                 ["activity", "Report activity"], ["user", "Report user"], ["block", "Block user"],
               ] as const).map(([kind, label]) => <button key={kind} role="menuitem" type="button"
                 className="w-full rounded-lg px-3 py-3 text-left text-sm hover:bg-white/60"
-                onClick={() => { setMenuOpen(false); setSafety({ kind, name: activity.author }); }}>{label}</button>)}
+                onClick={() => { setMenuOpen(false); setSafety({ kind, name: activity.author, authorId: activity.author_id }); }}>{label}</button>)}
         </div>}
       </div>}
     </header>
@@ -228,7 +246,7 @@ export default function SocialActivityCard({ activity, onConversation, viewerId 
     <GalleryLightbox open={active !== null} items={items} activeIndex={active || 0} onActiveIndexChange={setActive} onClose={() => setActive(null)} signedImages={fullUrls} signedThumbs={urls}
       onReport={viewerId && activity.author_id !== viewerId ? index => {
         setActive(null);
-        setSafety({ kind: 'photo', content: activity.photos[index].id, name: activity.author });
+        setSafety({ kind: 'photo', content: activity.photos[index]?.id, name: activity.author });
       } : undefined} />
   </article>;
 }

@@ -17,16 +17,34 @@ export default function SocialRouteMap({activityId,preview=true}:{activityId:str
  const configured=mapboxToken.startsWith('pk.');
  useEffect(()=>{
   if(!target.current||!configured)return;
-  const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){setVisible(true);observer.disconnect();}},{rootMargin:'150px'});
+  const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{rootMargin:'150px'});
   observer.observe(target.current);return()=>observer.disconnect();
  },[configured]);
  useEffect(()=>{
   if(!configured||!(open||(preview&&visible)))return;
-  let active=true;const controller=new AbortController();
+  let active=true;
+  let controller: AbortController | undefined;
   setLoaded(false);setFailed(false);setSegments(null);
-  void socialRoute(activityId,controller.signal).then(value=>{if(active){setSegments(value);setLoaded(true);}})
-   .catch(()=>{if(active){setFailed(true);setLoaded(true);}});
-  return()=>{active=false;controller.abort();};
+  const load=()=>{
+   controller?.abort();
+   if(document.visibilityState!=='visible'){setSegments(null);setLoaded(false);return;}
+   const request=new AbortController();
+   controller=request;
+   void socialRoute(activityId,request.signal).then(value=>{
+    if(active&&!request.signal.aborted){setSegments(value);setLoaded(true);setFailed(false);}
+   }).catch(()=>{
+    if(active&&!request.signal.aborted){setSegments(null);setFailed(true);setLoaded(true);}
+   });
+  };
+  load();
+  const timer=window.setInterval(load,30_000);
+  document.addEventListener('visibilitychange',load);
+  return()=>{
+   active=false;
+   controller?.abort();
+   window.clearInterval(timer);
+   document.removeEventListener('visibilitychange',load);
+  };
  },[activityId,configured,open,preview,visible,retry]);
  if(!configured)return null;
  const image=segments?sharedSegmentsMapUrl(segments):null;

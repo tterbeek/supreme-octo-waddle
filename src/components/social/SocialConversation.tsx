@@ -33,7 +33,7 @@ export default function SocialConversation({activity,onClose,onChanged,viewerId,
    <div className="mn-field"><label htmlFor="social-comment">Your comment</label><FormTextarea id="social-comment" maxLength={1000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Add a comment if you wish"/><p className="text-xs text-movenotes-muted">Comments are visible to everyone this activity is shared with.</p></div>
    {activity.author_id!==viewerId&&<div className="flex flex-wrap gap-4 text-sm">
     {([['activity', 'Report activity'], ['user', 'Report user'], ['block', 'Block user']] as const).map(([kind, label]) =>
-      <button key={kind} type="button" className="min-h-11 underline" onClick={()=>setAction({ kind, name: activity.author })}>{label}</button>)}
+      <button key={kind} type="button" className="min-h-11 underline" onClick={()=>setAction({ kind, name: activity.author, authorId: activity.author_id })}>{label}</button>)}
    </div>}
    <FormActions><button disabled={busy||!body.trim()} onClick={()=>void mutate('comment',{body})}>Post comment</button></FormActions>
   </>}

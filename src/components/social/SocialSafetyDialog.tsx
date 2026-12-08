@@ -4,7 +4,7 @@ import { FormActions, FormError } from "../forms/FormLayout";
 import FormTextarea from "../forms/FormTextarea";
 import { socialSafetyAction, type SocialSafetyKind } from "../../services/social.service";
 
-export type SafetyTarget = { kind: SocialSafetyKind; content?: string; name: string };
+export type SafetyTarget = { kind: SocialSafetyKind; content?: string; name: string; authorId?: string };
 const titles: Record<SocialSafetyKind, string> = {
   user: "Report user",
   activity: "Report activity",
@@ -27,7 +27,7 @@ export default function SocialSafetyDialog({ activity, target, onClose, onBlocke
     setBusy(true);
     setError("");
     try {
-      await socialSafetyAction(activity, target.kind, target.content, blocking ? undefined : reason.trim());
+      await socialSafetyAction(activity, target.kind, target.content, blocking ? undefined : reason.trim(), blocking ? target.authorId : undefined);
       if (blocking) {
         onClose();
         onBlocked?.();

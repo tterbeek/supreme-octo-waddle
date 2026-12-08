@@ -16,13 +16,28 @@ export type ChallengeRoute={slug:string;version:number;geometryVersion:string;ti
 export type Challenge = {route?:ChallengeRoute;id:string;title:string;metric:'distance'|'duration'|'count'|'days'|'virtual_distance';target:number|string;types:string[];starts_on:string;ends_on:string|null;time_zone:string;total:number|string;mine:number|string;participating:boolean;state:'upcoming'|'active'|'completed'|'cancelled'|'draft'|'closed';activity_scope?:'all'|'selected';policy_version?:string;contributors_count?:number;destination_reached?:boolean;closed_at?:string|null;has_cover?:boolean;cover_updated_at?:string|null};
 
 type SocialFunction = 'social_home'|'social_set_rule'|'social_activity'|'social_community'|'social_invite'|'social_feed'|'social_discussion'|'social_challenges'|'social_own_comments'|'social_delete_own_comment'|'social_remove_community_activity'|'social_map_consent'|'social_journey_details'|'social_journey_catalog'|'social_journey_route'|'social_terms'|'social_blocked_accounts'|'social_unblock'|'social_safety_action'|'admin_social_reports'|'admin_social_resolve';
-async function call<T>(name:SocialFunction,args:Record<string,Json|undefined>={},mutates=false):Promise<T> {
+export type SocialChange = {
+  name: SocialFunction;
+  activity?: string;
+  action?: string;
+  kind?: string;
+  blockedAuthor?: string;
+};
+async function call<T>(name:SocialFunction,args:Record<string,Json|undefined>={},mutates=false,blockedAuthor?:string):Promise<T> {
   const {data,error}=await supabase.rpc(name as keyof Database['public']['Functions'],args as never);
   if(error){
     if(error.message==='Accept the Social Terms before publishing.') window.dispatchEvent(new Event(SOCIAL_TERMS_REQUIRED_EVENT));
-    throw new Error(error.message);
+    throw Object.assign(new Error(error.message), { code: error.code });
   }
-  if(mutates)window.dispatchEvent(new Event(SOCIAL_UPDATED_EVENT));
+  if (mutates) window.dispatchEvent(new CustomEvent<SocialChange>(SOCIAL_UPDATED_EVENT, {
+    detail: {
+      name,
+      activity: typeof args.p_activity === 'string' ? args.p_activity : undefined,
+      action: typeof args.p_action === 'string' ? args.p_action : undefined,
+      kind: typeof args.p_kind === 'string' ? args.p_kind : undefined,
+      blockedAuthor,
+    },
+  }));
   return data as unknown as T;
 }
 export const socialHome=async()=>{const home=await call<SocialHome>('social_home');return {...home,audiences:home.audiences||[]};};
@@ -30,7 +45,8 @@ export const socialRule=(audience:string,mode:string,types:string[])=>call<void>
 export const socialSettings=(id:string,change?:Json)=>call<SocialSettings>('social_activity',{p_activity:id,...(change?{p_change:change}:{})},!!change);
 export const socialCommunity=(action:string,id?:string,data:Json={})=>call<Community&{ok?:boolean}>('social_community',{p_action:action,p_id:id,p_data:data},action!=='get');
 export const socialInvite=(action:string,community?:string,token?:string)=>call<{status?:string;name?:string;description?:string;token?:string;id?:string;expires_at?:string}>('social_invite',{p_action:action,p_community:community,p_token:token},action!=='preview'&&action!=='get');
-export const socialFeed=async(audience?:string,before?:SocialActivity,activity?:string)=>attachMoveMiles(await call<SocialActivity[]>('social_feed',{p_audience:audience,p_activity:activity,...(before?{p_before:{date:before.date,shared_at:before.shared_at,id:before.id}}:{})}));
+export const socialFeedPage=(audience?:string,before?:SocialActivity,activity?:string)=>call<SocialActivity[]>('social_feed',{p_audience:audience,p_activity:activity,...(before?{p_before:{date:before.date,shared_at:before.shared_at,id:before.id}}:{})});
+export const socialFeed=async(audience?:string,before?:SocialActivity,activity?:string)=>attachMoveMiles(await socialFeedPage(audience,before,activity));
 export const socialConversation=(activity:string,action='read',data:Json={})=>call<Conversation>('social_discussion',{p_activity:activity,p_action:action,p_data:data},action!=='read');
 export async function socialHistory(activity:string,pages=1) {
  let value=await socialConversation(activity);
@@ -83,8 +99,8 @@ export const socialTerms = (version?: string) =>
   call<{ accepted: boolean; version: string }>('social_terms', version ? { p_accept_version: version } : {});
 export const socialBlockedAccounts = () => call<BlockedAccount[]>('social_blocked_accounts');
 export const socialUnblock = (id: string) => call<void>('social_unblock', { p_user: id }, true);
-export const socialSafetyAction = (activity: string, kind: SocialSafetyKind, content?: string, reason?: string) =>
-  call<void>('social_safety_action', { p_activity: activity, p_kind: kind, p_content: content, p_reason: reason }, kind === 'block');
+export const socialSafetyAction = (activity: string, kind: SocialSafetyKind, content?: string, reason?: string, blockedAuthor?: string) =>
+  call<void>('social_safety_action', { p_activity: activity, p_kind: kind, p_content: content, p_reason: reason }, kind === 'block', blockedAuthor);
 
 export type SocialModerationReport = {
   id: string;

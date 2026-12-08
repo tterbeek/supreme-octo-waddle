@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFeedAnchor } from "./useFeedAnchor";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { journalRowKey, mergeJournalRows, reconcileJournalKeys } from "../lib/journalPagination";
 import { fetchFeedPage } from "../services/activities.service";
 import {
@@ -34,31 +35,12 @@ export function useHomeFeed(userId: string | null) {
     deleted: new Set<string>(), queued: null as RefreshMode | null,
     running: null as Promise<boolean> | null, kind: null as "refresh" | "append" | null,
   }), [userId]);
-  const anchor = useRef<{ key: string; top: number } | null>(null);
 
   const setActivities = useCallback((update: (rows: Row[]) => Row[]) => {
     setSnapshot(previous => ({owner: userId, rows: update(previous.owner === userId ? previous.rows : [])}));
   }, [userId]);
 
-  const captureAnchor = useCallback(() => {
-    if (window.scrollY <= 0) return;
-    for (const element of document.querySelectorAll<HTMLElement>("[data-journal-row]")) {
-      const rect = element.getBoundingClientRect();
-      if (rect.bottom > 72 && rect.top < window.innerHeight && element.dataset.journalRow) {
-        anchor.current = {key: element.dataset.journalRow, top: rect.top};
-        return;
-      }
-    }
-  }, []);
-
-  useLayoutEffect(() => {
-    const saved = anchor.current;
-    anchor.current = null;
-    if (!saved) return;
-    const element = Array.from(document.querySelectorAll<HTMLElement>("[data-journal-row]"))
-      .find(node => node.dataset.journalRow === saved.key);
-    if (element) window.scrollBy(0, element.getBoundingClientRect().top - saved.top);
-  });
+  const captureAnchor = useFeedAnchor("data-journal-row");
 
   const refresh = useCallback((mode: RefreshMode = "join"): Promise<boolean> => {
     if (!userId) return Promise.resolve(false);

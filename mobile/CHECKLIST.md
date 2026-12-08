@@ -125,3 +125,16 @@ changes still require APK updates; backend migrations remain separate.
   is no backup delay on the current Free project. Verify on a Play-installed
   Android device with a disposable account using
   [the deployment instructions](../docs/account-deletion.md).
+
+## Play update-channel recovery — 2026-12-08
+
+- [x] Pixel confirmed Play package `app.movenotes.android` v1.5.5/code11 had
+  embedded update channel `1d68b61264e3017ce3ef617a`; that channel has no
+  manifest. The published MoveMiles bundle is on `e3539fa04051e7f0887681b8`.
+- [x] Keep Play version increments from changing the native compatibility ID.
+  Signed v1.5.6/code12 AAB embeds MoveMiles and the existing `e353…` channel.
+  Mobile tests (19), production web build, Gradle release build, upload
+  certificate match and AAB signature verification passed.
+- [ ] Owner uploads `artifacts/MoveNotes-play-release.aab` to the existing
+  Closed testing → Pre-Launch track and installs its opt-in update. No Console
+  upload, release, track deletion or production rollout performed.

@@ -262,12 +262,16 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
     }
     if(name==='activity_move_miles_cards'){await feedWait('miles');return {data:[],error:null};}
     if(name==='has_companion_access')return {data:!qa.secondFeedUser,error:null};
-    if(name.startsWith('social_'))await feedWait(name);
     if(name==='social_feed'){
-      const eligible=qa.socialFeedRows.filter((a:any)=>!args.p_audience||a.contexts.some((c:any)=>args.p_audience==='00000000-0000-0000-0000-000000000001'?c.kind==='circle':c.audience===args.p_audience));
+      const eligible=qa.socialFeedRows.filter((a:any)=>(!args.p_activity||a.id===args.p_activity)&&(!args.p_audience||a.contexts.some((c:any)=>args.p_audience==='00000000-0000-0000-0000-000000000001'?c.kind==='circle':c.audience===args.p_audience)));
       const start=args.p_before?eligible.findIndex((a:any)=>a.id===args.p_before.id)+1:0;
-      return {data:eligible.slice(start,start+30),error:null};
+      const snapshot=eligible.slice(start,start+30);
+      if(qa.socialAudienceDelays?.[args.p_audience])await new Promise(resolve=>setTimeout(resolve,qa.socialAudienceDelays[args.p_audience]));
+      await feedWait(name);
+      return {data:snapshot,error:null};
     }
+    if(name.startsWith('social_'))await feedWait(name);
+    if(name==='social_home'&&qa.extraFeedCommunity)return {data:{enabled:true,audiences:[...socialAudiences,qa.extraFeedCommunity]},error:null};
   }
   if(name==='stats_activity_trends'){
     const period=args.p_period;qa.invocations.push({name,options:args});await wait();

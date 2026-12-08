@@ -2,17 +2,22 @@ import { useEffect, useState } from 'react';
 import { socialMapConsent, type SocialMapConsent as Consent } from '../../services/social.service';
 import { SOCIAL_UPDATED_EVENT } from '../../config/social';
 
-export default function SocialMapConsent({ editable = false }: { editable?: boolean }) {
+export default function SocialMapConsent({ editable = false, onReady }: { editable?: boolean; onReady?: (ready: boolean) => void }) {
  const [value,setValue]=useState<Consent|null>(null);
  const [editing,setEditing]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  useEffect(()=>{
   let active=true;
-  const load=()=>{void socialMapConsent().then(v=>{if(active)setValue(v);}).catch(()=>{});};
+  let revision=0;
+  const load=()=>{
+   const current=++revision;
+   void socialMapConsent().then(v=>{if(active&&current===revision)setValue(v);})
+    .catch(()=>{}).finally(()=>{if(active&&current===revision)onReady?.(true);});
+  };
   load();window.addEventListener(SOCIAL_UPDATED_EVENT,load);
   return()=>{active=false;window.removeEventListener(SOCIAL_UPDATED_EVENT,load);};
- },[]);
+ },[onReady]);
  const save=async(enabled:boolean)=>{
   setBusy(true);setError('');
   try{setValue(await socialMapConsent(enabled));setEditing(false);}

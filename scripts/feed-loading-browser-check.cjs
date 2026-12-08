@@ -2,10 +2,10 @@
 const {spawn}=require('node:child_process');
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const WebSocket=require('ws');
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'movenotes-pull-browser-'));
-const browser=spawn(process.env.CHROME_BIN||'/home/thijs/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell',['--no-sandbox','--disable-gpu','--headless','--remote-debugging-port=9259',`--user-data-dir=${profile}`,'about:blank'],{stdio:'ignore'});
+const browser=spawn(process.env.CHROME_BIN||'/home/thijs/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell',['--no-sandbox','--disable-gpu','--headless',`--remote-debugging-port=${process.env.FEED_DEBUG_PORT||9259}`,`--user-data-dir=${profile}`,'about:blank'],{stdio:'ignore'});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;
 (async()=>{
- let targets;for(let i=0;i<60;i++){try{targets=await(await fetch('http://127.0.0.1:9259/json/list')).json();if(targets.length)break;}catch{}await delay(100);}
+ let targets;for(let i=0;i<60;i++){try{targets=await(await fetch(`http://127.0.0.1:${process.env.FEED_DEBUG_PORT||9259}/json/list`)).json();if(targets.length)break;}catch{}await delay(100);}
  if(!targets?.length)throw Error('Chromium unavailable');
  ws=new WebSocket(targets[0].webSocketDebuggerUrl);await new Promise(r=>ws.once('open',r));
  let next=0;const pending=new Map();const errors=[];
@@ -16,8 +16,10 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;
 
  await send('Runtime.enable');
  await send('Page.enable');
- await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+ const desktop=process.env.FEED_DESKTOP==='1';
+ await send('Emulation.setDeviceMetricsOverride',{width:desktop?1280:390,height:844,deviceScaleFactor:1,mobile:!desktop});
+ if(!desktop)await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+ if(process.env.FEED_SOCIAL==='1')await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  let delayMedia=false, failMap=false;
  await send('Fetch.enable',{patterns:[{urlPattern:'https://api.mapbox.com/*'},{urlPattern:'*/fixture-feed-media/*'}]});
  ws.on('message', raw => {
@@ -148,6 +150,62 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));let ws;
    await evaluate('window.formQA.switchFeedUser()');
    await wait("!window.formQA.anchor('Fixture movement 0')&&!"+thought);
    console.log(JSON.stringify({composition},null,2));
+   return;
+ }
+ if(process.env.FEED_SOCIAL==='1'){
+   await start('base-first','feed-social');
+   await evaluate(`(()=>{
+     const q=window.formQA;
+     q.feedDelays.social_challenges=250;
+     q.extraFeedCommunity={id:'audience-second',kind:'community',name:'Second Community',community_id:'community-two',role:'member',mode:'manual',types:[]};
+   })()`);
+   await wait("!!window.formQA.anchor('Fixture shared movement 0')");
+   const initial=await evaluate(`(()=>{const q=window.formQA;const card=q.anchor('Fixture shared movement 0');return {ms:Math.round(performance.now()-q.entry),top:card.getBoundingClientRect().top};})()`);
+   await delay(450);
+   const shift=await evaluate(`Math.abs(window.formQA.anchor('Fixture shared movement 0').getBoundingClientRect().top-${initial.top})`);
+   if(shift>2)throw Error('Social first card shifted '+shift);
+   await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Older activities').click()");
+   const pageTwo=`document.querySelector('[data-social-row="fixture-share-30"]')`;
+   await wait(`!!${pageTwo}`);
+   await evaluate(`(()=>{
+     const card=${pageTwo}, input=card.querySelector('textarea');
+     card.scrollIntoView();
+     input.focus({preventScroll:true});
+     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'Unsent draft');
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+     window.formQA.readingCard=card;
+     window.formQA.readingTop=card.getBoundingClientRect().top;
+   })()`);
+   if(process.env.FEED_FULL==='1')await delay(61_000);
+   else {
+     const before=await evaluate("window.formQA.feedTrace.filter(r=>r.endpoint==='social_challenges').length");
+     await evaluate("window.dispatchEvent(new Event('online'))");
+     await wait(`window.formQA.feedTrace.filter(r=>r.endpoint==='social_challenges').length>${before}`);
+     await delay(450);
+   }
+   const reading=await evaluate(`(()=>{
+     const q=window.formQA, card=${pageTwo};
+     return {same:card===q.readingCard,draft:card.querySelector('textarea').value,
+       shift:Math.abs(card.getBoundingClientRect().top-q.readingTop),
+       counts:q.feedTrace.reduce((a,r)=>(a[r.endpoint]=(a[r.endpoint]||0)+1,a),{})};
+   })()`);
+   if(!reading.same||reading.draft!=='Unsent draft'||reading.shift>2)throw Error(JSON.stringify(reading));
+   await evaluate("window.formQA.socialFeedRows=window.formQA.socialFeedRows.filter(row=>row.id!=='fixture-share-30');window.dispatchEvent(new Event('online'))");
+   await wait(`!${pageTwo}`);
+   await evaluate(`(()=>{
+     const q=window.formQA;
+     q.socialAudienceDelays={'audience-community':650,'audience-second':30};
+     q.socialFeedRows[1].contexts=[{id:'context-second',kind:'community',audience:'audience-second',community:'community-two',name:'Second Community'}];
+     [...document.querySelectorAll('button')].find(b=>b.textContent==='Brussels Runners').click();
+   })()`);
+   await wait("document.querySelector('[aria-pressed=true]')?.textContent==='Brussels Runners'&&!document.querySelector('[data-social-row]')");
+   await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Second Community').click()");
+   await wait("!!window.formQA.anchor('Fixture shared movement 1')");
+   await delay(800);
+   if(await evaluate("!!window.formQA.anchor('Fixture shared movement 0')"))throw Error('Previous audience came back');
+   await evaluate("window.dispatchEvent(new CustomEvent('movenotes:social-updated',{detail:{name:'social_safety_action',kind:'block',activity:'fixture-share-1'}}))");
+   if(await evaluate("!!document.querySelector('[data-social-row]')"))throw Error('Blocked preview remained visible');
+   console.log(JSON.stringify({desktop,initial,shift,reading},null,2));
    return;
  }
  const results=[];

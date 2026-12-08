@@ -41,7 +41,7 @@ export default function CommentActions({ activityId, comment, viewerId, onClose,
         {other && <div>
           <button type="button" className={actionClass} onClick={() => setTarget({ kind: "comment", content: comment.id, name: comment.author })}><IconFlag size={18} />Report comment</button>
           <button type="button" className={actionClass} onClick={() => setTarget({ kind: "user", content: comment.id, name: comment.author })}><IconFlag size={18} />Report user</button>
-          <button type="button" className={actionClass} onClick={() => setTarget({ kind: "block", content: comment.id, name: comment.author })}><IconUserOff size={18} />Block user</button>
+          <button type="button" className={actionClass} onClick={() => setTarget({ kind: "block", content: comment.id, name: comment.author, authorId: comment.author_id })}><IconUserOff size={18} />Block user</button>
         </div>}
         {comment.can_delete && <button type="button" className={actionClass} onClick={() => void remove()}><IconTrash size={18} />Delete comment</button>}
       </div>

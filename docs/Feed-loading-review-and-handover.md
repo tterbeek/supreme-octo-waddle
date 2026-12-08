@@ -113,3 +113,49 @@ Run `FEED_MEDIA=1 node scripts/feed-loading-browser-check.cjs` against the same 
 Keep the Journal skeleton for the initial page and show stable media frames once the cards are readable. In the slow-media fixture the first activity was visible at 404 ms and the first map and photo settled at 1,650 ms. Waiting for those two images behind a splash would have hidden readable content for another 1.25 seconds in that run. The missing-thumbnail fallback made the gap 2.29 seconds in its fixture. These are controlled local browser observations, not device benchmarks.
 
 Waiting for the whole feed also has no useful completion point. Photos and maps farther down intentionally load on approach, older entries load on demand, and weekly generation can finish much later. The existing once-per-day logo splash in `src/App.tsx` blocks mounting the Journal for 2.5 seconds, so the Journal's reads start after the splash. If the logo should remain, a separate startup change could let auth and the Journal load behind a brief brand transition instead of adding a wait for media. No splash changes were part of slice 3.
+
+## Slice 4 implementation record
+
+Social uses a separate session for each viewer and audience. The Journal scroll
+anchor is shared with Social. A refresh preserves authorized cards and their
+local state, while a viewer or audience switch unmounts the old scope. Initial
+activity paint waits for the challenge header, map consent and profile reminder.
+Closed challenges still use the dated Community feed.
+
+Each refresh checks current membership and reads the loaded cursor pages through
+the existing authorized feed endpoint. There is no separate endpoint that can
+safely validate an entire older page, so those reads remain. Missing rows leave
+the feed before optional enrichment completes. MoveMiles is fetched in batches of
+at most 100 authorized IDs. Challenges are fetched once per relevant community
+in each cycle. Local sharing and blocking changes invalidate pending responses
+and clear affected content. Remote changes are picked up by the existing
+30-second checks or when the app becomes visible or reconnects.
+
+Visible card previews ask for the profile thumbnail and first shared photo
+thumbnail. The gallery asks for the selected full image on demand. Photo URLs
+keep their existing reauthorization schedule. Inline discussion refreshes
+coalesce overlapping reads and avoid refreshing the entire feed for a local
+comment or reaction. Existing activity and media authorization stays in the
+backend.
+
+Run `FEED_SOCIAL=1 FEED_FULL=1 node scripts/feed-loading-browser-check.cjs` for
+the mobile one-minute fixture, or use `FEED_SOCIAL=1 FEED_DESKTOP=1` for the
+desktop fixture with a simulated reconnect. Both use reduced motion and a delayed
+challenge lookup. Mobile first activity appeared at 391 ms and desktop at
+389 ms. First-card and page-two movement were 0 CSS pixels in both runs. The
+page-two card stayed mounted with its focused comment draft. The fixtures also
+covered removing a loaded share, reversing the responses for two Community
+selections and purging a blocked preview. These timings include fixture latency,
+and the earlier slices did not record an equivalent Social first-paint baseline.
+
+The mobile run used six authorized feed reads, as in the original one-minute
+fixture. MoveMiles reads fell from six to four. It also read two communities
+once each over the initial load and two refreshes, with six challenge reads total.
+No production traffic or physical-device performance was measured.
+
+All 338 root tests passed. The PWA and Capacitor web builds passed, along with
+31 import, 37 pull-to-refresh, 161 Social and 21 Social safety browser assertions.
+The broader Social run included enlarged text, keyboard gallery navigation,
+comment drafts, challenge updates and cover changes. Reconnect was simulated
+with a browser event. Physical Android, live membership revocation and timing
+against production data remain unverified.

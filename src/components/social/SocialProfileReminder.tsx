@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CIRCLE_ACCESS_UPDATED_EVENT, fetchCircleConnectionState, fetchOwnCircleProfile } from '../../services/circle.service';
 
-export default function SocialProfileReminder({ userId, hasCommunity }: { userId: string; hasCommunity: boolean }) {
+export default function SocialProfileReminder({ userId, hasCommunity, onReady }: { userId: string; hasCommunity: boolean; onReady?: (ready: boolean) => void }) {
   const [reminder, setReminder] = useState<{ userId: string; needsPhoto: boolean } | null>(null);
 
   useEffect(() => {
@@ -23,6 +23,7 @@ export default function SocialProfileReminder({ userId, hasCommunity }: { userId
         // A profile lookup must never interrupt reading the feed.
         if (!cancelled && current === revision) setReminder(null);
       }
+      finally { if (!cancelled && current === revision) onReady?.(true); }
     };
     if (userId) void load();
     const refresh = () => { if (userId) void load(); };
@@ -33,7 +34,7 @@ export default function SocialProfileReminder({ userId, hasCommunity }: { userId
       window.removeEventListener('focus', refresh);
       window.removeEventListener(CIRCLE_ACCESS_UPDATED_EVENT, refresh);
     };
-  }, [userId, hasCommunity]);
+  }, [userId, hasCommunity, onReady]);
 
   if (!reminder || reminder.userId !== userId) return null;
   return <aside aria-label="Complete your Circle profile" className="rounded-xl border border-warm-200 bg-warm-100 px-4 py-3 text-sm">

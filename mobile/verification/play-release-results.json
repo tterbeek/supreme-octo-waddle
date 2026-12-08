@@ -1,7 +1,9 @@
 {
   "package": "app.movenotes.android",
-  "version": "1.5.5",
-  "versionCode": "11",
+  "version": "1.5.6",
+  "versionCode": "12",
+  "nativeId": "e3539fa04051e7f0887681b8",
+  "moveMilesEmbedded": true,
   "targetSdk": "36",
   "unsigned": false,
   "debuggable": false,
@@ -15,7 +17,7 @@
     "android.permission.FOREGROUND_SERVICE",
     "app.movenotes.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
   ],
-  "sha256": "1ffe2359b561e8ee8c11731f2b8df334ccd181c53581012d265fb5908468635a",
+  "sha256": "84d2fa5cb28562b28d2b0b1f8e1e918aa0c5a5696db99faf69505e5727b73625",
   "artifact": "mobile/artifacts/MoveNotes-play-release.aab",
   "readyForUpload": true,
   "remaining": [
@@ -24,8 +26,8 @@
     "Mobile provider callback completion before public review",
     "Owner store disclosures/screenshots/account verification"
   ],
-  "signature": "jarsigner verified",
-  "bytes": 8873303,
+  "signature": "jarsigner verified; matches play/upload-certificate.pem",
+  "bytes": 8877750,
   "readyForInternalTestUpload": true,
   "readyForPublicRelease": false
 }
