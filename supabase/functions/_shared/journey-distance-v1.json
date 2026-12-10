@@ -8,7 +8,7 @@
     "walk": "walking",
     "swim": "swimming",
     "strength": "strength",
-    "hike": "other",
+    "hike": "hiking",
     "yoga": "other",
     "meditation": "other",
     "restore": "other",
@@ -39,8 +39,13 @@
     "cycling": "1",
     "electric_cycling": "0.5",
     "running": "2.25",
-    "walking": "4",
+    "walking": "3",
+    "hiking": "3.4",
     "swimming": "9"
   },
-  "electricTimeFactor": "0.5"
+  "durationFactors": {
+    "walking": "0.75",
+    "hiking": "0.85",
+    "electric_cycling": "0.5"
+  }
 }

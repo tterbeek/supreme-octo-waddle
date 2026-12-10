@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe,expect,it } from 'vitest';
 import { calculateJourneyContribution as calculate,resolveJourneyBike,JOURNEY_POLICY,targetToKm } from './journeyDistance';
 describe('cycling-baseline virtual-distance policy',()=>{
- it.each(['ride','run','swim','strength','walk','yoga','hike','meditation','restore','other','custom'])('%s: an hour without distance adds eighteen virtual km',activityType=>{
-  expect(calculate({activityType,durationMinutes:60,effort:3}).rawJourneyKm).toBe('18.000000000000');
+ it.each([['ride',18],['run',18],['swim',18],['strength',18],['walk',13.5],['yoga',18],['hike',15.3],['meditation',18],['restore',18],['other',18],['custom',18]] as const)('%s: an hour without distance uses its policy rate', (activityType,expected)=>{
+  expect(Number(calculate({activityType,durationMinutes:60,effort:3}).rawJourneyKm)).toBe(expected);
  });
- it.each([['ride',18,'conventional',18],['ride',22,'electric',11],['run',8,'not_applicable',18],['swim',2,'not_applicable',18],['walk',4.5,'not_applicable',18]] as const)
+ it.each([['ride',18,'conventional',18],['ride',22,'electric',11],['run',8,'not_applicable',18],['swim',2,'not_applicable',18],['walk',4.5,'not_applicable',13.5],['hike',5,'not_applicable',17]] as const)
  ('distance-first %s %s km resolves %s', (activityType,distanceKm,mode,expected)=>{
   const result=calculate({activityType,distanceKm,bike:{mode,source:'import'}});
   expect(result.basis).toBe('recorded_distance');expect(Number(result.rawJourneyKm)).toBe(expected);
@@ -55,8 +55,18 @@ describe('bike resolution without guessing from names or performance',()=>{
  });
 });
 
-it('seeds the immutable SQL policy from the canonical versioned configuration',()=>{
+it('keeps the canonical policy aligned with its SQL seed and adjustment',()=>{
  const migration=readFileSync(new URL('../../migrations/20261105000000_virtual_distance.sql',import.meta.url),'utf8');
+ const adjustment=readFileSync(new URL('../../migrations/20261209010000_adjust_walk_hike_movemiles.sql',import.meta.url),'utf8');
  const seed=migration.match(/'journey-distance-v1',\s*'([^']+)'::jsonb/);
- expect(seed).not.toBeNull();expect(JSON.parse(seed![1])).toEqual(JOURNEY_POLICY);
+ expect(seed).not.toBeNull();
+ expect(adjustment).toContain('"walking":"3","hiking":"3.4"');
+ expect(adjustment).toContain('"walking":"0.75","hiking":"0.85","electric_cycling":"0.5"');
+ const seeded=JSON.parse(seed![1]);
+ seeded.activityCategories.hike=JOURNEY_POLICY.activityCategories.hike;
+ seeded.distanceMultipliers.walking=JOURNEY_POLICY.distanceMultipliers.walking;
+ seeded.distanceMultipliers.hiking=JOURNEY_POLICY.distanceMultipliers.hiking;
+ delete seeded.electricTimeFactor;
+ seeded.durationFactors=JOURNEY_POLICY.durationFactors;
+ expect(seeded).toEqual(JOURNEY_POLICY);
 });

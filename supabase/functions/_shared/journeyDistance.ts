@@ -74,7 +74,7 @@ export function calculateJourneyContribution(input:{
   amount=multiply(distance,decimal(multipliers[category])!);
  }else if(duration.n>0n){
   result.basis='recorded_duration';result.durationMinutesUsed=format(duration);
-  const timeFactor=category==='electric_cycling'?policy.electricTimeFactor:'1';
+  const timeFactor=policy.durationFactors[category]??'1';
   amount=divide(multiply(multiply(duration,decimal(policy.virtualKmPerHour)!),decimal(timeFactor)!),decimal('60')!);
  }else return {...result,explanationCode:distance.n>0n?'no_distance_conversion':'participation'};
  if(amount.n>=10n**26n*amount.d)return {...result,basis:'invalid',rawJourneyKm:'0.000000000000',diagnostic:'invalid_measurement',explanationCode:'invalid_measurement',durationMinutesUsed:null,referenceSpeedKmh:null};

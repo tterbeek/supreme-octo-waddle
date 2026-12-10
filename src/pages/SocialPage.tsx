@@ -132,7 +132,7 @@ function ScopedSocialPage({audience, uid, home, setHome, settings, setSettings}:
     <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Challenges</h2>{challengeIndicators.length>1&&<button type="button" aria-expanded={showAllChallenges} onClick={()=>setShowAllChallenges(value=>!value)} className="inline-flex min-h-11 items-center gap-1 text-sm text-movenotes-primary">{showAllChallenges?'Show less':'View all'}<IconChevronRight size={18} aria-hidden="true"/></button>}</div>
     {(showAllChallenges?challengeIndicators:challengeIndicators.slice(0,1)).map(({audience:target,communityName,challenge})=><ChallengePreview key={challenge.id} challenge={challenge} communityName={communityName} onOpen={()=>setParams({audience:target})}/>)}
    </section>}
-   {showExtras&&phase!=='initial'&&community&&<section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Our challenges</h2>{selectedAudience?.role!=='member'&&<button type="button" aria-label="Create challenge" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-movenotes-primary px-4 py-2 text-sm text-movenotes-primary" onClick={()=>setChallengeForm(true)}><IconPlus size={20}/><span className="sm:hidden">Create</span><span className="hidden sm:inline">Create challenge</span></button>}</div>
+   {showExtras&&phase!=='initial'&&community&&<section className="space-y-4"><h2 className="text-xl font-bold">Our challenges</h2>
     {!challengeError&&!challenges.some(ch=>ch.state!=='closed')&&<p className="text-sm text-movenotes-muted">{challenges.some(ch=>ch.state==='closed')?'No active challenges.':'No challenges yet.'}</p>}
     {challenges.filter(ch=>ch.state!=='closed').map(ch=><ChallengeCard key={ch.id} challenge={ch} community={community} canManage={selectedAudience?.role!=='member'} onUpdate={()=>setEditingChallenge(ch)} onChanged={refresh}/>)}
    </section>}
@@ -147,6 +147,7 @@ function ScopedSocialPage({audience, uid, home, setHome, settings, setSettings}:
    <div className="space-y-3">
     <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-warm-200 bg-warm-100 px-4 py-4 text-left shadow-sm" onClick={()=>{setAddOpen(false);navigate('/settings/circle',{state:{circleReturnTo:pathname+search}});}}><IconUserPlus size={24} className="shrink-0 text-movenotes-primary" aria-hidden="true"/><span>Add connection</span></button>
     <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-warm-200 bg-warm-100 px-4 py-4 text-left shadow-sm" onClick={()=>{setAddOpen(false);setCreate(true);}}><IconUsersGroup size={24} className="shrink-0 text-movenotes-primary" aria-hidden="true"/><span>Create Community</span></button>
+    {community&&selectedAudience?.role!=='member'&&<button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-warm-200 bg-warm-100 px-4 py-4 text-left shadow-sm" onClick={()=>{setAddOpen(false);setChallengeForm(true);}}><IconPlus size={24} className="shrink-0 text-movenotes-primary" aria-hidden="true"/><span>Create challenge</span></button>}
    </div>
   </ModalSheet>}
   {ownComments&&<OwnSocialComments onClose={()=>setOwnComments(false)}/>}

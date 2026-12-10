@@ -37,7 +37,7 @@ insert into activity_equipment values('a5500000-0000-4000-8000-000000000002','a5
 insert into social_contexts(activity_id,audience_id) select id,'a5200000-0000-4000-8000-000000000001' from activities where id::text like 'a5500000-%';
 do $$declare j uuid:='a5400000-0000-4000-8000-000000000001';r jsonb;begin
  perform reconcile_journey(j);perform reconcile_journey(j);
- assert (select sum(journey_km) from journey_contributions where challenge_id=j and active)=104.7,'worked examples plus one shared participation day, no future or negative credit';
+ assert (select sum(journey_km) from journey_contributions where challenge_id=j and active)=102.9,'worked examples plus one shared participation day, no future or negative credit';
  assert (select count(*) from journey_participation_days where challenge_id=j)=1,'DST repeated hour belongs to one local activity day';
  assert (select count(*) from journey_contributions where challenge_id=j and activity_id='a5500000-0000-4000-8000-000000000001')=1,'repeated imports/jobs do not duplicate';
  assert not exists(select 1 from journey_contributions where activity_id='a5500000-0000-4000-8000-000000000008' and active),'future occurrence not credited';
@@ -47,7 +47,7 @@ do $$declare j uuid:='a5400000-0000-4000-8000-000000000001';r jsonb;begin
  assert (select activity_id from journey_participation_days where challenge_id='a5400000-0000-4000-8000-000000000002')='a5500000-0000-4000-8000-000000000006','excluded entries never consume allowance';
  update activities set duration_min=24 where id='a5500000-0000-4000-8000-000000000006';
  perform reconcile_journey(j);
- assert (select sum(journey_km) from journey_contributions where challenge_id=j and active)=111.9,'measured movement and daily participation are separate';
+ assert (select sum(journey_km) from journey_contributions where challenge_id=j and active)=110.1,'measured movement and daily participation are separate';
  perform reconcile_journey('a5400000-0000-4000-8000-000000000002');
  assert (select sum(journey_km) from journey_contributions where challenge_id='a5400000-0000-4000-8000-000000000002' and active)=74.7,'participation to measured';
  update activities set duration_min=null,type='walk' where id='a5500000-0000-4000-8000-000000000006';
@@ -56,10 +56,10 @@ do $$declare j uuid:='a5400000-0000-4000-8000-000000000001';r jsonb;begin
  update activities set type='run' where id='a5500000-0000-4000-8000-000000000006';
  update activities set date='2020-10-26',started_at='2020-10-26T10:00Z' where id='a5500000-0000-4000-8000-000000000003';
  perform reconcile_journey(j);
- assert (select sum(journey_km) from journey_contributions where challenge_id=j and active)=105.7,'old and new day buckets rebuilt atomically';
+ assert (select sum(journey_km) from journey_contributions where challenge_id=j and active)=103.9,'old and new day buckets rebuilt atomically';
  update social_contexts set revoked_at=now() where activity_id='a5500000-0000-4000-8000-000000000003';
  perform reconcile_journey(j);perform reconcile_journey(j);
- assert (select sum(journey_km) from journey_contributions where challenge_id=j and active)=104.7,'stale retry cannot restore unshared credit';
+ assert (select sum(journey_km) from journey_contributions where challenge_id=j and active)=102.9,'stale retry cannot restore unshared credit';
  delete from activities where id='a5500000-0000-4000-8000-000000000004';
  perform reconcile_journey(j);
  assert (select activity_id from journey_participation_days where challenge_id=j)='a5500000-0000-4000-8000-000000000006','deleted credited activity reallocates';
@@ -189,8 +189,8 @@ reset role;
 do $$declare r record;calc jsonb;begin
  for r in select * from (values
   ('run',60::numeric,null::numeric,3,18::numeric),
-  ('strength',60,null,3,18),('ride',60,null,3,18),('walk',60,null,3,18),('swim',60,null,3,18),
-  ('run',null,8,null,18),('walk',null,4.5,null,18),('swim',null,2,null,18)
+  ('strength',60,null,3,18),('ride',60,null,3,18),('walk',60,null,3,13.5),('hike',60,null,3,15.3),('swim',60,null,3,18),
+  ('run',null,8,null,18),('walk',null,4.5,null,13.5),('hike',null,5,null,17),('swim',null,2,null,18)
  )v(typ,dur,dist,eff,expected) loop
   calc:=calculate_journey_contribution(jsonb_build_object('activityType',r.typ,'durationMinutes',r.dur,'distanceKm',r.dist,'effort',r.eff));
   assert (calc->>'rawJourneyKm')::numeric=r.expected,'server worked policy example';
