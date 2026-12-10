@@ -9,7 +9,7 @@ import { ACTIVITY_TYPES, supportsActivityField } from "../config/activityTypes";
 import { useUnitSystem } from "../contexts/UnitContext";
 import { kmToMiles, milesToKm } from "../lib/units";
 import { moveMilesToVirtualKm, virtualKmToMoveMiles } from "../lib/virtualDistance";
-import MoveMilesIcon from "./MoveMilesIcon";
+import MoveMarksIcon from "./MoveMarksIcon";
 
 interface EditGoalModalProps {
   goal: Goal;
@@ -134,7 +134,7 @@ export default function EditGoalModal({
     {metric === "duration" && <Target className="w-5 h-5" />}
 
     <span className="font-medium">
-      Metric: {metric === "move_miles" ? <span className="inline-flex items-center gap-1"><MoveMilesIcon size={15}/>MoveMiles</span> : metric}
+      Metric: {metric === "move_miles" ? <span className="inline-flex items-center gap-1"><MoveMarksIcon size={15}/>MoveMarks</span> : metric}
     </span>
   </div>
 </div>
@@ -169,7 +169,7 @@ export default function EditGoalModal({
               }`}
             >
               {m === "distance" && "Distance"}
-              {m === "move_miles" && <span className="inline-flex items-center gap-1"><MoveMilesIcon size={15}/>MoveMiles</span>}
+              {m === "move_miles" && <span className="inline-flex items-center gap-1"><MoveMarksIcon size={15}/>MoveMarks</span>}
               {m === "duration" && "Duration"}
               {m === "count" && "Count"}
             </button>
@@ -192,7 +192,7 @@ export default function EditGoalModal({
         value={metric === "distance" || metric === "move_miles" ? targetDisplay : target}
         onChange={(e) => handleTargetChange(e.target.value)}
       />
-      {metric === "move_miles" && <p className="flex items-center gap-1 text-xs text-movenotes-muted -mt-2 mb-3"><MoveMilesIcon size={14}/>MoveMiles combine all activity types using the existing conversion rules. One MoveMile equals one virtual mile. Targets and progress use your preferred distance units and describe virtual progress, not physical distance.</p>}
+      {metric === "move_miles" && <p className="flex items-center gap-1 text-xs text-movenotes-muted -mt-2 mb-3"><MoveMarksIcon size={14}/>MoveMarks combine all activity types using the existing conversion rules. One MoveMark equals one virtual mile. Targets and progress use your preferred distance units and describe virtual progress, not physical distance.</p>}
 
       <label className="text-sm text-gray-600">Name</label>
       <input

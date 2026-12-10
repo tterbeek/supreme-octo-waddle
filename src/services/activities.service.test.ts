@@ -37,7 +37,7 @@ it('loads complete Calendar months beyond the default limit with stable ownershi
   expect(q.eq).toHaveBeenCalledWith('user_id','owner');expect(q.order).toHaveBeenCalledWith('id',{ascending:true});
 });
 
-it("starts MoveMiles while import status is pending and counts locked rows in the page", async () => {
+it("starts MoveMarks while import status is pending and counts locked rows in the page", async () => {
   let finishStatus!: (result: { data: []; error: null }) => void;
   const status = new Promise(resolve => { finishStatus = resolve; });
   rpc.mockImplementation(async (name: string) => name === "get_journal_feed_page_v2" ? {

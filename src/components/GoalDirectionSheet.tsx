@@ -11,7 +11,7 @@ import {
   sortGoalsForGroup,
 } from "../lib/goalDirectionUtils";
 import type { GoalDirectionGroup } from "../lib/goalDirectionUtils";
-import MoveMilesIcon from "./MoveMilesIcon";
+import MoveMarksIcon from "./MoveMarksIcon";
 
 type GoalDirectionSheetProps = {
   group: GoalDirectionGroup;
@@ -65,7 +65,7 @@ export default function GoalDirectionSheet({
           const targetText = formatTargetValue(goal, unitSystem, activityNoun);
           const metricLabel =
             goal.metric === "distance" || goal.metric === "move_miles"
-              ? goal.metric === "move_miles" ? "MoveMiles" : "Distance"
+              ? goal.metric === "move_miles" ? "MoveMarks" : "Distance"
               : goal.metric === "duration"
               ? "Duration"
               : capitalize(pluralize(activityNoun));
@@ -77,7 +77,7 @@ export default function GoalDirectionSheet({
               onClick={() => handleSelectGoal(goal)}
             >
               <div>
-                <div className="flex items-center gap-1 text-sm font-semibold">{goal.metric === "move_miles" && <MoveMilesIcon size={15} />}{metricLabel}</div>
+                <div className="flex items-center gap-1 text-sm font-semibold">{goal.metric === "move_miles" && <MoveMarksIcon size={15} />}{metricLabel}</div>
                 <div className="text-xs text-movenotes-muted">
                   ~{targetText} per {group.period}
                 </div>

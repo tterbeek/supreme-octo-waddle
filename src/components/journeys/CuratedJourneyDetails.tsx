@@ -5,7 +5,7 @@ import { virtualQuantity } from '../../lib/virtualDistance';
 import { useUnitSystem } from '../../contexts/UnitContext';
 import ModalSheet from '../ModalSheet';
 import JourneyDetails from '../social/JourneyDetails';
-import MoveMilesIcon from '../MoveMilesIcon';
+import MoveMarksIcon from '../MoveMarksIcon';
 const Map=lazy(()=>import('./CuratedJourneyMap'));
 export default function CuratedJourneyDetails({challenge}:{challenge:Challenge}){
  const {unitSystem}=useUnitSystem();const unit=unitSystem==='imperial'?'miles':'km';
@@ -36,8 +36,8 @@ export default function CuratedJourneyDetails({challenge}:{challenge:Challenge})
    <span className="min-w-0"><span className="block font-medium break-words">{w.name}</span><span className="block text-xs text-movenotes-muted">{status} · {virtualQuantity(w.cumulativeKm,unitSystem)} {unit}</span></span>
    </button></li>;
   })}</ol></section>
-  <p className="flex items-center gap-1 text-xs text-movenotes-muted"><MoveMilesIcon size={14}/>A shared MoveMiles journey between destinations, not a navigation route. The marker is your shared progress, not anyone’s live location.</p>
+  <p className="flex items-center gap-1 text-xs text-movenotes-muted"><MoveMarksIcon size={14}/>A shared MoveMarks journey between destinations, not a navigation route. The marker is your shared progress, not anyone’s live location.</p>
   <details><summary className="min-h-11 py-3 cursor-pointer text-sm text-movenotes-primary">How movement contributes</summary><JourneyDetails challenge={challenge.id}/></details>
-  {waypoint&&<ModalSheet title={waypoint.name} onClose={()=>setWaypoint(null)}><div className="space-y-4"><p>{waypoint.story}</p><p>{virtualQuantity(waypoint.cumulativeKm,unitSystem)} {unit} from the start · {p.reached[template.waypoints.findIndex(w=>w.occurrenceId===waypoint.occurrenceId)]?'Reached':'Still ahead'}</p><p className="text-sm text-movenotes-muted">A destination in your shared MoveMiles adventure, not a record of a physical visit.</p></div></ModalSheet>}
+  {waypoint&&<ModalSheet title={waypoint.name} onClose={()=>setWaypoint(null)}><div className="space-y-4"><p>{waypoint.story}</p><p>{virtualQuantity(waypoint.cumulativeKm,unitSystem)} {unit} from the start · {p.reached[template.waypoints.findIndex(w=>w.occurrenceId===waypoint.occurrenceId)]?'Reached':'Still ahead'}</p><p className="text-sm text-movenotes-muted">A destination in your shared MoveMarks adventure, not a record of a physical visit.</p></div></ModalSheet>}
  </div>;
 }

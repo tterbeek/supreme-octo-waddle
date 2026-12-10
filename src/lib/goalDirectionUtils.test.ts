@@ -9,7 +9,7 @@ import {
 
 const moveMilesGoal: GoalStat = {
   goal_id: "move-miles-fixture",
-  name: "Weekly MoveMiles",
+  name: "Weekly MoveMarks",
   activity_type: "any",
   metric: "move_miles",
   period: "week",
@@ -20,7 +20,7 @@ const moveMilesGoal: GoalStat = {
   comparison_pct: null,
 };
 
-describe("MoveMiles Direction labels", () => {
+describe("MoveMarks Direction labels", () => {
   it("rounds the target and progress in the preferred distance unit", () => {
     expect(formatTargetValue(moveMilesGoal, "metric")).toBe("32 km");
     expect(formatTargetValue(moveMilesGoal, "imperial")).toBe("20 mi");
@@ -28,9 +28,9 @@ describe("MoveMiles Direction labels", () => {
     expect(formatProgressValue(moveMilesGoal, "imperial")).toBe("10 mi");
   });
 
-  it("keeps MoveMiles visible in Direction progress and target summaries", () => {
+  it("keeps MoveMarks visible in Direction progress and target summaries", () => {
     const group = { activity_type: "any" as const, period: "week" as const, goals: [moveMilesGoal] };
-    expect(formatDirectionSentence(group, "metric")).toContain("MoveMiles");
-    expect(formatSoFarSummary(group, "metric")).toBe("So far: MoveMiles · 16 km");
+    expect(formatDirectionSentence(group, "metric")).toContain("MoveMarks");
+    expect(formatSoFarSummary(group, "metric")).toBe("So far: MoveMarks · 16 km");
   });
 });

@@ -5,7 +5,7 @@ import { challengeDistance } from '../../lib/virtualDistance';
 import { useEffect, useState } from 'react';
 import { IconChevronRight, IconCircleCheckFilled, IconFlag } from '@tabler/icons-react';
 import { socialChallengeCover, type Challenge } from '../../services/social.service';
-import MoveMilesIcon from '../MoveMilesIcon';
+import MoveMarksIcon from '../MoveMarksIcon';
 
 export default function ChallengePreview({ challenge, communityName, onOpen }: {
   challenge: Challenge; communityName: string; onOpen: () => void;
@@ -39,7 +39,7 @@ export default function ChallengePreview({ challenge, communityName, onOpen }: {
       {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" onError={() => setCover('')} /> : routeTemplate?<span className="absolute inset-0 flex items-center"><JourneyArtwork template={routeTemplate}/></span>: <IconFlag size={28} aria-hidden="true" />}
     </span>
     <span className="flex min-w-0 flex-1 flex-col justify-center gap-2 py-1">
-      {virtual&&<span className="inline-flex items-center gap-1 text-xs text-movenotes-primary"><MoveMilesIcon size={15}/>{moveMiles?'MoveMiles':'MoveMiles journey'}</span>}
+      {virtual&&<span className="inline-flex items-center gap-1 text-xs text-movenotes-primary"><MoveMarksIcon size={15}/>{moveMiles?'MoveMarks':'MoveMarks journey'}</span>}
       <span className="break-words text-xs text-movenotes-muted sm:text-sm">{communityName}</span>
       <span className="flex items-center justify-between gap-2"><span className="min-w-0 break-words text-base font-bold leading-tight sm:text-xl">{challenge.title}</span><IconChevronRight size={20} className="shrink-0 text-movenotes-muted" aria-hidden="true" /></span>
       <span role="progressbar" aria-label="Challenge progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${quantity(actual)} of ${quantity(target)} ${unit}`} className="mt-1 block h-2.5 overflow-hidden rounded-full bg-movenotes-primary/10"><span style={{ width: `${percent}%` }} className="block h-full rounded-full bg-movenotes-primary/80" /></span>

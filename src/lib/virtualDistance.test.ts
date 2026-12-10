@@ -7,8 +7,8 @@ import {
   virtualKmToMoveMiles,
 } from "./virtualDistance";
 
-describe("MoveMiles conversion and display", () => {
-  it("converts between MoveMiles and the existing virtual kilometre unit", () => {
+describe("MoveMarks conversion and display", () => {
+  it("converts between MoveMarks and the existing virtual kilometre unit", () => {
     expect(virtualKmToMoveMiles(10)).toBeCloseTo(6.213711922, 8);
     expect(moveMilesToVirtualKm(10)).toBe(16.09344);
   });
@@ -18,7 +18,7 @@ describe("MoveMiles conversion and display", () => {
     expect(formatMoveMilesEquivalent(16.09344, "imperial")).toBe("10 mi");
   });
 
-  it("formats activity-card MoveMiles in the viewer's preferred distance unit", () => {
+  it("formats activity-card MoveMarks in the viewer's preferred distance unit", () => {
     expect(formatMoveMilesCount(10, "metric")).toBe("16 km");
     expect(formatMoveMilesCount(10.49, "imperial")).toBe("10 mi");
     expect(formatMoveMilesCount(10.5, "imperial")).toBe("11 mi");

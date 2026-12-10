@@ -14,7 +14,7 @@ import { socialRule,socialCommunity,socialChallenges,type SocialAudience,type Co
 import { allowFormNavigation } from '../../lib/formLifecycle';
 import ChallengeCoverPicker from './ChallengeCoverPicker';
 import { saveChallengeWithCover } from '../../services/challengeCover.service';
-import MoveMilesIcon from '../MoveMilesIcon';
+import MoveMarksIcon from '../MoveMarksIcon';
 
 export function TypeChoices({value,onChange}:{value:string[];onChange:(next:string[])=>void}) {
  return <fieldset className="space-y-2"><legend className="text-sm mb-2">Activity types</legend><div className="grid grid-cols-2 gap-2">{Object.values(ACTIVITY_TYPES).filter(t=>t.id!=='any').map(t=><label key={t.id} className="flex items-center gap-2 rounded-xl border border-warm-200 p-3"><input type="checkbox" checked={value.includes(t.id)} onChange={e=>onChange(e.target.checked?[...value,t.id]:value.filter(v=>v!==t.id))}/>{t.label}</label>)}</div></fieldset>;
@@ -70,12 +70,12 @@ export function ChallengeForm({community,challenge,journey=false,onClose,onSaved
  return <ModalSheet title={challenge?'Update challenge':'Create challenge'} onClose={onClose} busy={busy} draft={{route:route?`${route.slug}@${route.version}`:null,title,metric,target,activityScope,types,start,end,coverFile,removeCover}}><div className="space-y-4">
   <ChallengeCoverPicker challenge={challenge} file={coverFile} removed={removeCover} onFile={file=>{setCoverFile(file);setRemoveCover(false);}} onRemove={()=>{setCoverFile(null);setRemoveCover(true);}}/>
   <div className="mn-field"><label htmlFor={id+'title'}>Title</label><input id={id+'title'} className="w-full" maxLength={100} value={title} onChange={e=>setTitle(e.target.value)}/></div>
-  <div className="mn-field"><label htmlFor={id+'metric'} className="flex items-center gap-1">{virtual&&<MoveMilesIcon size={16}/>}Measure</label><select id={id+'metric'} className="w-full" value={metric} disabled={frozen||hasRoute} onChange={e=>setMetric(e.target.value as Challenge['metric'])}>
+  <div className="mn-field"><label htmlFor={id+'metric'} className="flex items-center gap-1">{virtual&&<MoveMarksIcon size={16}/>}Measure</label><select id={id+'metric'} className="w-full" value={metric} disabled={frozen||hasRoute} onChange={e=>setMetric(e.target.value as Challenge['metric'])}>
    <option value="count">Activities</option><option value="distance">Recorded distance</option>
-   <option value="virtual_distance" disabled={!!challenge&&challenge.metric!=='virtual_distance'}>MoveMiles · All activities count</option>
+   <option value="virtual_distance" disabled={!!challenge&&challenge.metric!=='virtual_distance'}>MoveMarks · All activities count</option>
    <option value="duration">Duration (minutes)</option><option value="days">Distinct active dates</option>
   </select></div>
-  {virtual?<p className="flex items-center gap-1 text-sm text-movenotes-muted"><MoveMilesIcon size={16}/>Activities contribute virtual distance to MoveMiles. The target uses your preferred unit ({units}); all Community members share the same underlying target.</p>:metric==='distance'?<p className="text-sm text-movenotes-muted">Add up the {unitSystem==='imperial'?'miles':'kilometres'} recorded in activities. Only activities with a recorded distance can contribute.</p>:null}
+  {virtual?<p className="flex items-center gap-1 text-sm text-movenotes-muted"><MoveMarksIcon size={16}/>Activities contribute virtual distance to MoveMarks. The target uses your preferred unit ({units}); all Community members share the same underlying target.</p>:metric==='distance'?<p className="text-sm text-movenotes-muted">Add up the {unitSystem==='imperial'?'miles':'kilometres'} recorded in activities. Only activities with a recorded distance can contribute.</p>:null}
   {virtual&&<section className="space-y-3" aria-label="Map route">
    <p className="text-sm font-medium">Map route (optional)</p>
    {route&&<><div className="overflow-hidden rounded-xl"><JourneyArtwork template={route}/></div><p className="font-medium">{route.title}</p><p className="text-sm text-movenotes-muted">{route.waypoints.map(w=>w.name).join(' → ')}</p></>}
@@ -83,7 +83,7 @@ export function ChallengeForm({community,challenge,journey=false,onClose,onSaved
    {route&&!challenge?.route&&<button type="button" className="block min-h-11 text-sm underline" onClick={()=>setRoute(undefined)}>Remove map route</button>}
    {hasRoute&&<p className="text-sm text-movenotes-muted">The route fixes the target. A virtual journey between destinations, not a navigation route.</p>}
   </section>}
-  {hasRoute?<div className="mn-field"><p className="text-sm font-medium">Route target</p><p>{challengeDistance(route?.targetKm??challenge?.target??0,unitSystem).toLocaleString(undefined,{maximumFractionDigits:1})} {units}</p></div>:<div className="mn-field"><label htmlFor={id+'target'}>Target{virtual?` (MoveMiles · ${units})`:distance?' ('+units+')':''}</label><input id={id+'target'} className="w-full" type="number" min="0.01" step="any" value={target} onChange={e=>setTarget(e.target.value)}/></div>}
+  {hasRoute?<div className="mn-field"><p className="text-sm font-medium">Route target</p><p>{challengeDistance(route?.targetKm??challenge?.target??0,unitSystem).toLocaleString(undefined,{maximumFractionDigits:1})} {units}</p></div>:<div className="mn-field"><label htmlFor={id+'target'}>Target{virtual?` (MoveMarks · ${units})`:distance?' ('+units+')':''}</label><input id={id+'target'} className="w-full" type="number" min="0.01" step="any" value={target} onChange={e=>setTarget(e.target.value)}/></div>}
 
   <div className="mn-field"><label htmlFor={id+'start'}>Starts on (included)</label><input id={id+'start'} disabled={frozen} className="w-full" type="date" value={start} onChange={e=>setStart(e.target.value)}/></div>
   <div className="mn-field"><label htmlFor={id+'end'}>{virtual?'Target date (optional, aspirational)':'Ends on (excluded)'}</label><input id={id+'end'} className="w-full" type="date" min={start} value={end} onChange={e=>setEnd(e.target.value)}/></div>
@@ -93,7 +93,7 @@ export function ChallengeForm({community,challenge,journey=false,onClose,onSaved
    {activityScope==='selected'&&<TypeChoices value={types} onChange={setTypes}/>}
   </fieldset>
   {activityScope==='selected'&&!types.length&&<p role="alert" className="text-sm">Choose at least one activity type.</p>}
-  {virtual&&<p className="text-xs text-movenotes-muted">Different kinds of eligible movement contribute to one shared MoveMiles total. All Community members participate automatically. Only currently shared activities count. The target date does not close the challenge.</p>}
+  {virtual&&<p className="text-xs text-movenotes-muted">Different kinds of eligible movement contribute to one shared MoveMarks total. All Community members participate automatically. Only currently shared activities count. The target date does not close the challenge.</p>}
   {!virtual&&<p className="text-xs text-movenotes-muted">Dates use {zone}. All Community members are included automatically. Only current Community shares count; private activities stay private.</p>}
   {virtual&&<VirtualDistanceHelp/>}
   {challenge&&['active','completed','upcoming'].includes(challenge.state)&&<button type="button" className="block min-h-11 underline text-sm" disabled={busy} onClick={()=>setConfirmAction('close')}>Close challenge</button>}

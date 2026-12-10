@@ -9,7 +9,7 @@ import {
   getActivityLabel,
 } from "../lib/goalDirectionUtils";
 import type { GoalDirectionGroup } from "../lib/goalDirectionUtils";
-import MoveMilesIcon from "./MoveMilesIcon";
+import MoveMarksIcon from "./MoveMarksIcon";
 
 type GoalDirectionCardProps = {
   group: GoalDirectionGroup;
@@ -36,7 +36,7 @@ export default function GoalDirectionCard({
   const hasDots = dotGoal && dotStates.length > 0;
   const dotMetricLabel =
     dotGoal?.metric === "move_miles"
-      ? "MoveMiles"
+      ? "MoveMarks"
       : dotGoal?.metric === "distance"
       ? "distance"
       : dotGoal?.metric === "duration"
@@ -103,7 +103,7 @@ export default function GoalDirectionCard({
         </div>
       </div>
 
-      <div className="text-base mb-1">{group.goals.some((goal) => goal.metric === "move_miles") && <MoveMilesIcon size={15} className="mr-1" />}{directionSentence}</div>
+      <div className="text-base mb-1">{group.goals.some((goal) => goal.metric === "move_miles") && <MoveMarksIcon size={15} className="mr-1" />}{directionSentence}</div>
       <div className="text-base mt-1">{soFarSummary}</div>
 
       {showPacing && pacingMessage && (

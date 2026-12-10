@@ -6,7 +6,7 @@ import { curatedJourneys,type JourneyTemplate } from '../../lib/curatedJourneys'
 import { virtualQuantity } from '../../lib/virtualDistance';
 import { useUnitSystem } from '../../contexts/UnitContext';
 import JourneyArtwork from './JourneyArtwork';
-import MoveMilesIcon from '../MoveMilesIcon';
+import MoveMarksIcon from '../MoveMarksIcon';
 export default function JourneyLibrary({onChoose,onClose}:{onChoose:(template:JourneyTemplate)=>void;onClose:()=>void}){
  const [selected,setSelected]=useState<JourneyTemplate|null>(null);const {unitSystem}=useUnitSystem();const unit=unitSystem==='imperial'?'miles':'km';
  return <ModalSheet title={selected?'Review route':'Choose a map route'} sheetClassName="max-w-5xl" onClose={onClose}><div className="space-y-5">
@@ -17,7 +17,7 @@ export default function JourneyLibrary({onChoose,onClose}:{onChoose:(template:Jo
    <p className="font-medium">Route distance: {virtualQuantity(selected.targetKm,unitSystem)} {unit}</p>
    <ol className="space-y-3">{selected.waypoints.map((w,i)=><li key={w.occurrenceId} className="flex items-baseline gap-3"><span className="text-sm text-movenotes-muted">{i+1}</span><span className="font-medium">{w.name}</span><span className="ml-auto text-sm text-movenotes-muted">{virtualQuantity(w.cumulativeKm,unitSystem)} {unit}</span></li>)}</ol>
    <p className="text-sm text-movenotes-muted">A virtual journey between destinations, not a navigation route.</p>
-   <p className="flex items-center gap-1 text-sm"><MoveMilesIcon size={15}/>The route fixes the target. Your Community’s currently shared activities move the group along it using the existing MoveMiles rules.</p>
+   <p className="flex items-center gap-1 text-sm"><MoveMarksIcon size={15}/>The route fixes the target. Your Community’s currently shared activities move the group along it using the existing MoveMarks rules.</p>
    <FormActions><button type="button" onClick={()=>onChoose(selected)}>Use this route</button></FormActions>
   </>:<>
    <p className="text-sm text-movenotes-muted">Choose somewhere to go together. Routes are ordered from shorter to longer; take as much time as you need.</p>

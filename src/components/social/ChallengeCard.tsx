@@ -12,7 +12,7 @@ import { socialChallengeCover, type Challenge } from '../../services/social.serv
 import { saveChallengeWithCover } from '../../services/challengeCover.service';
 import ChallengeActions from './ChallengeActions';
 import ModalSheet from '../ModalSheet';
-import MoveMilesIcon from '../MoveMilesIcon';
+import MoveMarksIcon from '../MoveMarksIcon';
 
 export default function ChallengeCard({ challenge, community, canManage, onUpdate, onChanged }: {
   challenge: Challenge; community: string; canManage: boolean; onUpdate: () => void; onChanged: () => void;
@@ -57,7 +57,7 @@ export default function ChallengeCard({ challenge, community, canManage, onUpdat
       {canManage && <input ref={input} type="file" accept="image/*" aria-label="Challenge cover image" className="sr-only" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = ''; }} />}
     </div>}
     <div className="space-y-5 p-4 sm:space-y-6 sm:p-6">
-      {distance&&<p className="inline-flex items-center gap-1 text-xs text-movenotes-primary">{virtual?<><MoveMilesIcon size={15}/>{moveMiles?'MoveMiles':'MoveMiles journey'}</>:'Recorded distance'}</p>}
+      {distance&&<p className="inline-flex items-center gap-1 text-xs text-movenotes-primary">{virtual?<><MoveMarksIcon size={15}/>{moveMiles?'MoveMarks':'MoveMarks journey'}</>:'Recorded distance'}</p>}
       <div className="flex items-start justify-between gap-3"><h3 className="min-w-0 break-words text-2xl font-bold leading-tight sm:text-3xl">{challenge.title}</h3>{canManage && <ChallengeActions onUpdate={onUpdate} />}</div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm text-gray-500"><IconCalendar size={22} className="shrink-0" />{dateRange}</p>
@@ -86,7 +86,7 @@ export default function ChallengeCard({ challenge, community, canManage, onUpdat
     {details && <ModalSheet title="Challenge details" sheetClassName={challenge.route?"max-w-4xl":"max-w-xl"} onClose={() => setDetails(false)}>{challenge.route?<CuratedJourneyDetails challenge={challenge}/>:<div className="space-y-4">
       <h3 className="text-lg font-semibold break-words">{challenge.title}</h3>
       <p>{dateRange} · {challenge.time_zone}</p>
-      <p>Shared {moveMiles?'MoveMiles ':''}target: {quantity(target)} {unit}</p>
+      <p>Shared {moveMiles?'MoveMarks ':''}target: {quantity(target)} {unit}</p>
       <p>{challenge.types.length ? types.map(type => type.label).join(' · ') : 'All activity types'}</p>
       {virtual&&<JourneyDetails challenge={challenge.id}/>}
       <p className="text-sm text-movenotes-muted">All Community members are included. Only eligible activities shared here count; private activities stay private. Totals update after edits, unsharing or leaving the Community.</p>

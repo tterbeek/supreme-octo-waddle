@@ -141,7 +141,7 @@ export const formatDirectionSentence = (
   }
 
   if (moveMilesGoal) {
-    base = `MoveMiles · Around ${formatTargetValue(moveMilesGoal, unitSystem, activityNoun)}` + (countText ? ` · ${countText}` : "");
+    base = `MoveMarks · Around ${formatTargetValue(moveMilesGoal, unitSystem, activityNoun)}` + (countText ? ` · ${countText}` : "");
   }
 
   return base || "Around this goal";
@@ -155,7 +155,7 @@ export const formatSoFarSummary = (
   const activityNoun = getActivityNoun(group.activity_type);
   const pieces = ordered.map((goal) =>
     goal.metric === "move_miles"
-      ? `MoveMiles · ${formatProgressValue(goal, unitSystem, activityNoun)}`
+      ? `MoveMarks · ${formatProgressValue(goal, unitSystem, activityNoun)}`
       : formatProgressValue(goal, unitSystem, activityNoun)
   );
 

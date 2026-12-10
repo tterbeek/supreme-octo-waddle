@@ -12,7 +12,7 @@ import {
 import { useUnitSystem } from "../contexts/UnitContext";
 import { kmToMiles, milesToKm } from "../lib/units";
 import { moveMilesToVirtualKm, virtualKmToMoveMiles } from "../lib/virtualDistance";
-import MoveMilesIcon from "./MoveMilesIcon";
+import MoveMarksIcon from "./MoveMarksIcon";
 import {
   getCachedUserActivityTypes,
   normalizeUserActivityTypes,
@@ -54,7 +54,7 @@ export default function AddGoalModal({ onClose, onAdded, onDuplicate, existingGo
 
   const autoName = () => {
     const per = period === "week" ? "Weekly" : period === "month" ? "Monthly" : "Yearly";
-    if (metric === "move_miles") return `${per} MoveMiles`;
+    if (metric === "move_miles") return `${per} MoveMarks`;
     const typeLabel = ACTIVITY_TYPES[activityType]?.label || "Activity";
     const what = metric === "distance" ? "Distance" : metric === "duration" ? "Duration" : "Count";
     return `${per} ${typeLabel} ${what}`;
@@ -258,7 +258,7 @@ const save = async () => {
               }`}
             >
               {m === "distance" && "Distance"}
-              {m === "move_miles" && <span className="inline-flex items-center gap-1"><MoveMilesIcon size={15}/>MoveMiles</span>}
+              {m === "move_miles" && <span className="inline-flex items-center gap-1"><MoveMarksIcon size={15}/>MoveMarks</span>}
               {m === "duration" && "Duration"}
               {m === "count" && "Count"}
             </button>
@@ -292,8 +292,8 @@ const save = async () => {
         onChange={(e) => handleTargetChange(e.target.value)}
         type="number"
       />
-      {metric === "move_miles" && <p className="flex items-center gap-1 text-xs text-movenotes-muted -mt-2 mb-3"><MoveMilesIcon size={14}/>MoveMiles combine all activity types using the existing conversion rules. One MoveMile equals one virtual mile. Targets and progress use your preferred distance units and describe virtual progress, not physical distance.</p>}
-      {needsMetricReplacement && <p role="alert" className="text-sm text-movenotes-muted">MoveMiles is available only for All activities. Choose a replacement metric before saving this Direction.</p>}
+      {metric === "move_miles" && <p className="flex items-center gap-1 text-xs text-movenotes-muted -mt-2 mb-3"><MoveMarksIcon size={14}/>MoveMarks combine all activity types using the existing conversion rules. One MoveMark equals one virtual mile. Targets and progress use your preferred distance units and describe virtual progress, not physical distance.</p>}
+      {needsMetricReplacement && <p role="alert" className="text-sm text-movenotes-muted">MoveMarks is available only for All activities. Choose a replacement metric before saving this Direction.</p>}
 
       <label className="text-sm text-gray-600">
         Name (optional)

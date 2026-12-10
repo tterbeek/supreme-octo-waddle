@@ -1,17 +1,17 @@
 import { useId, useState } from "react";
 import { formatDistance, formatDurationMinutes, type UnitSystem } from "../lib/units";
 import { formatMoveMilesCount } from "../lib/virtualDistance";
-import MoveMilesIcon from "./MoveMilesIcon";
+import MoveMarksIcon from "./MoveMarksIcon";
 
 function MoveMilesMeasurement({ distance, matchesActual }: { distance: string; matchesActual: boolean }) {
   const [open, setOpen] = useState(false);
   const explanationId = useId();
-  const explanation = `This activity contributes ${distance} in MoveMiles.`;
+  const explanation = `This activity contributes ${distance} in MoveMarks.`;
 
   return (
     <span className="relative inline-flex" data-swipe-ignore onClick={event => event.stopPropagation()}>
       <button type="button" className="inline-flex items-center gap-1 rounded-sm"
-        aria-label={matchesActual ? `${distance} actual distance and MoveMiles contribution` : `MoveMiles contribution ${distance}`}
+        aria-label={matchesActual ? `${distance} actual distance and MoveMarks contribution` : `MoveMarks contribution ${distance}`}
         aria-expanded={open} aria-controls={open ? explanationId : undefined}
         onClick={() => setOpen(current => !current)} onBlur={() => setOpen(false)}
         onKeyDown={event => {
@@ -20,7 +20,7 @@ function MoveMilesMeasurement({ distance, matchesActual }: { distance: string; m
             setOpen(false);
           }
         }}>
-        <MoveMilesIcon size={15} />
+        <MoveMarksIcon size={15} />
         {distance}
       </button>
       {open && <span id={explanationId}

@@ -17,7 +17,7 @@ export function formatWholeMoveMilesEquivalent(virtualKm: number | string, units
  return formatWholeDistance(amount, units);
 }
 
-/** Activity-card RPC values are already expressed in MoveMiles. */
+/** Activity-card RPC values are already expressed in MoveMarks. */
 export function formatMoveMilesCount(value: number | string, units: UnitSystem) {
  const amount = units === 'imperial' ? Number(value) : moveMilesToVirtualKm(value);
  return formatWholeDistance(amount, units);

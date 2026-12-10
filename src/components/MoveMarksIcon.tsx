@@ -1,11 +1,11 @@
 import moveMilesSvg from "../../docs/movemiles.svg?url";
 
-type MoveMilesIconProps = {
+type MoveMarksIconProps = {
   size?: number;
   className?: string;
 };
 
-export default function MoveMilesIcon({ size = 18, className = "" }: MoveMilesIconProps) {
+export default function MoveMarksIcon({ size = 18, className = "" }: MoveMarksIconProps) {
   return (
     <span
       aria-hidden="true"

@@ -4,7 +4,7 @@ import { computeGoalProgress } from "../lib/goalEngine";
 import { useUnitSystem } from "../contexts/UnitContext";
 import { formatDistance, formatDurationMinutes } from "../lib/units";
 import { formatWholeMoveMilesEquivalent } from "../lib/virtualDistance";
-import MoveMilesIcon from "./MoveMilesIcon";
+import MoveMarksIcon from "./MoveMarksIcon";
 import { getPacingMessage } from "../lib/pacingMessages";
 
 type ActivityForProgress = {
@@ -166,7 +166,7 @@ export default function GoalProgressCard({
         </div>
       </div>
 
-      {metric === "move_miles" && <div className="flex items-center gap-1 text-xs font-medium text-movenotes-primary"><MoveMilesIcon size={14}/>MoveMiles</div>}
+      {metric === "move_miles" && <div className="flex items-center gap-1 text-xs font-medium text-movenotes-primary"><MoveMarksIcon size={14}/>MoveMarks</div>}
       <div className="text-sm">{targetLine}</div>
       <div className="text-sm font-medium mt-1">{progressLine}</div>
 
