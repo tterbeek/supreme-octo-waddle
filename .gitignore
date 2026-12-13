@@ -27,3 +27,88 @@ dist-ssr
 .env
 .env.*.local
 .env.local
+
+# SOW-015A
+# Local configuration and private key material
+.env
+.env.*
+.env *
+*.env
+*.env.*
+env.local
+env.production
+!.env.example
+!.env.*.example
+!.env *.example
+!*.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.keytab
+id_rsa
+id_ed25519
+.aws/
+.ssh/
+.secrets/
+secrets/
+.npmrc.local
+
+# Runtime databases and exports
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.pgdump
+*.sql.gz
+*.sql.zst
+*.dump
+pgdata/
+db-dumps/
+
+# Dependencies, builds, caches and local tooling
+node_modules/
+dist/
+dist-ssr/
+.next/
+.vite/
+.venv/
+__pycache__/
+*.pyc
+coverage/
+.cache/
+.turbo/
+*.tsbuildinfo
+*.log
+.vscode/
+.idea/
+.codex/
+.agents/
+.DS_Store
+*.swp
+*.tmp
+
+# Project-local material
+/mobile/.toolchain/
+/mobile/.android-avd/
+/mobile/.keys/
+/mobile/.cache/
+/mobile/artifacts/
+/mobile/web-dist/
+/mobile/verification/*
+!/mobile/verification/.gitkeep
+/mobile/android/.gradle/
+/mobile/android/.kotlin/
+/mobile/android/**/build/
+/mobile/android/local.properties
+/supabase/.temp/
+/supabase/.branches/
+
+# Public Play upload certificate referenced by the mobile handover.
+!/mobile/play/upload-certificate.pem

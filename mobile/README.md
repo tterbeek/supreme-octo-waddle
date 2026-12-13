@@ -178,3 +178,11 @@ Official references checked during preparation:
 Live updates remain limited to interpreted web assets. They must comply with Play
 policies; they cannot be used to replace native APKs or bypass review requirements.
 https://support.google.com/googleplay/android-developer/answer/16559646
+
+## Local QA output
+
+Verification captures and release checksums are generated locally under
+`mobile/verification/` and `mobile/artifacts/`. Before changing the Android
+workspace, run `node mobile/scripts/check-boundary.mjs --record` from the
+repository root to snapshot the tracked non-mobile files. Run the same command
+without `--record` afterward to check for changes.
