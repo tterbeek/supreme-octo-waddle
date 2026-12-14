@@ -1,3 +1,6 @@
+import { PlusWordmark } from "./PlusBrand";
+import { Upgrade } from "./Upgrade";
+import "./plus.css";
 import { useEffect, useRef, useState } from "react";
 import ModalSheet from "../components/ModalSheet";
 import { supabase } from "../supabaseClient";
@@ -106,133 +109,148 @@ function Membership({ status, close }: { status: Status; close: () => void }) {
       say("Could not load your history. Please retry.");
     else setHistory(data as HistoryItem[]);
   }
+  const [archive, setArchive] = useState(false);
+  const managing = status.active || archive;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (archive) heading.current?.focus();
+  }, [archive]);
   return (
-    <ModalSheet title="MoveNotes Plus" onClose={close}>
-      <div className="space-y-4 text-sm">
-        {status.active ? (
-          <>
-            <p>
-              Plus is active ·{" "}
-              {status.store === "play_store" ? "Google Play" : "Web"}
-            </p>
-            {status.until && (
+    <ModalSheet
+      title="MoveNotes Plus"
+      titleContent={<PlusWordmark />}
+      sheetClassName={managing ? "plus-panel max-w-xl" : "plus-panel max-w-3xl"}
+      onClose={close}
+    >
+      <div className="text-sm break-words">
+        {managing ? (
+          <section className="text-center space-y-3">
+            <h3 tabIndex={-1} ref={heading} className="plus-headline">
+              Membership &amp; archive
+            </h3>
+            {status.active ? (
+              <>
+                <p>
+                  Plus is active ·{" "}
+                  {status.store === "play_store" ? "Google Play" : "Web"}
+                </p>
+                {status.until && (
+                  <p>
+                    {status.renewing ? "Renews" : "Access until"}{" "}
+                    {new Date(status.until).toLocaleDateString()}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="plus-buy"
+                  disabled={busy}
+                  onClick={() => void act("manage")}
+                >
+                  Manage or cancel subscription
+                </button>
+              </>
+            ) : (
               <p>
-                {status.renewing ? "Renews" : "Access until"}{" "}
-                {new Date(status.until).toLocaleDateString()}
+                MoveNotes Free
+                {status.until &&
+                  Date.parse(status.until) <= Date.now() &&
+                  " · Plus ended " +
+                    new Date(status.until).toLocaleDateString()}
               </p>
             )}
-            <button
-              type="button"
-              className="underline"
-              disabled={busy}
-              onClick={() => void act("manage")}
-            >
-              Manage or cancel subscription
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="text-lg font-semibold">
-              More memories. More meaning. No more pressure.
-            </p>
-            <p>
-              Free includes your Journal, Memories, sharing, challenges and 50
-              stored photos.
-            </p>
-            <p>
-              Plus adds higher quality for new photos, no fixed photo count for
-              personal use and the optional weekly Companion. Up to five photos
-              per activity on both plans.
-            </p>
-            {store?.plans.map((plan) => (
+            <div className="plus-links">
               <button
                 type="button"
-                key={plan.period}
                 disabled={busy}
-                className="block w-full rounded-xl border p-3"
-                onClick={() => void act(plan)}
+                onClick={() => void act("check")}
               >
-                Subscribe · {plan.price} / {plan.period}
+                Check membership
               </button>
-            ))}
-            {!!store?.plans.length && (
-              <p>
-                Renews automatically each month or year at the displayed price
-                until cancelled. Cancel through your purchase provider. Your
-                photos stay available after Plus ends.
-              </p>
-            )}
-          </>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void viewHistory()}
+              >
+                View saved Companion thoughts and reflections
+              </button>
+            </div>
+            {history &&
+              (history.length ? (
+                <>
+                  <a
+                    download="companion.json"
+                    className="inline-flex items-center min-h-11 underline"
+                    href={
+                      "data:application/json;charset=utf-8," +
+                      encodeURIComponent(JSON.stringify(history))
+                    }
+                  >
+                    Download history
+                  </a>
+                  {history.map((item) => (
+                    <article
+                      key={item.week}
+                      className="border-t plus-divider pt-3 space-y-2 text-left whitespace-pre-line"
+                    >
+                      <strong>{item.week}</strong>
+                      <p>{item.thought}</p>
+                      <p>{item.reflection}</p>
+                    </article>
+                  ))}
+                </>
+              ) : (
+                <p>No saved thoughts yet.</p>
+              ))}
+          </section>
+        ) : (
+          <Upgrade
+            plans={store?.plans ?? []}
+            busy={busy}
+            purchase={(plan) => void act(plan)}
+            close={close}
+          />
         )}
         <div ref={target} />
-        <p role="status">{message}</p>
-        <div className="flex flex-wrap gap-4">
-          {!store && message.includes("unavailable") && (
-            <button
-              type="button"
-              className="underline"
-              onClick={() => retry((i) => i + 1)}
-            >
-              Retry
-            </button>
-          )}
-          <button
-            type="button"
-            className="underline"
-            disabled={busy}
-            onClick={() => void act("check")}
-          >
-            Check membership
-          </button>
-          {store && (
-            <button
-              type="button"
-              className="underline"
-              disabled={busy}
-              onClick={() => void act("restore")}
-            >
-              Restore purchases
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          className="underline"
-          onClick={() => void viewHistory()}
-        >
-          View saved Companion thoughts and reflections
-        </button>
-        {history &&
-          (history.length ? (
-            <>
-              <a
-                download="companion.json"
-                className="block underline"
-                href={
-                  "data:application/json;charset=utf-8," +
-                  encodeURIComponent(JSON.stringify(history))
-                }
+        <p role="status" className="text-center empty:hidden py-2">
+          {message}
+        </p>
+        <div className="border-t plus-divider pt-1 mt-2">
+          <div className="plus-links">
+            {!store && message.includes("unavailable") && (
+              <button type="button" onClick={() => retry((i) => i + 1)}>
+                Retry
+              </button>
+            )}
+            {store && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void act("restore")}
               >
-                Download history
-              </a>
-              {history.map((item) => (
-                <article key={item.week}>
-                  <strong>{item.week}</strong>
-                  <p>{item.thought}</p>
-                  <p>{item.reflection}</p>
-                </article>
-              ))}
-            </>
-          ) : (
-            <p>No saved thoughts yet.</p>
-          ))}
-        <div className="flex gap-4">
-          <a target="_blank" rel="noopener" href="/privacy">
-            Privacy
-          </a>
-          <a target="_blank" rel="noopener" href="/terms">
-            Terms
-          </a>
+                Restore purchases
+              </button>
+            )}
+            {!status.active && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setArchive(!archive)}
+              >
+                {archive ? "Back to plans" : "Membership & archive"}
+              </button>
+            )}
+            <a target="_blank" rel="noopener" href="/privacy">
+              Privacy
+            </a>
+            <a target="_blank" rel="noopener" href="/terms">
+              Terms
+            </a>
+          </div>
+          <p className="plus-fine">
+            Free includes your Journal, Memories, sharing, challenges and 50
+            stored photos. Up to five photos per activity on either plan. Your
+            existing photos stay available after Plus ends.
+          </p>
         </div>
       </div>
     </ModalSheet>

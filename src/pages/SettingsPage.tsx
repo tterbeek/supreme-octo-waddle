@@ -1,3 +1,4 @@
+import { PlusRow, PlusMark } from "../plus/PlusBrand";
 import { PlusSheet } from "../plus/PlusSheet";
 import { usePlus } from "../plus/context";
 import BlockedAccounts from "../components/social/BlockedAccounts";
@@ -29,6 +30,7 @@ type BaseRowProps = {
 
 type ActionRowProps = {
   label: string;
+  plusFeature?: boolean;
   badge?: string;
   onClick: () => void;
   disabled?: boolean;
@@ -75,6 +77,7 @@ function RowIcon({ icon: Icon }: { icon?: ComponentType<{ className?: string }> 
 
 function ActionRow({
   label,
+  plusFeature,
   badge,
   onClick,
   disabled = false,
@@ -87,13 +90,13 @@ function ActionRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={label}
+      aria-label={plusFeature ? label + " · MoveNotes Plus" : label}
       className="block w-full disabled:cursor-not-allowed disabled:opacity-60"
     >
       <RowShell destructive={destructive} className={`min-h-[56px] ${className ?? ""}`}>
         <div className="flex w-full items-center gap-3">
           <RowIcon icon={icon} />
-          <span className="flex-1 text-[16px] font-medium">{label}</span>
+          <span className="flex-1 text-[16px] font-medium">{label}{plusFeature && <PlusMark />}</span>
           {badge && <span className="rounded-full border border-current/20 px-2 py-0.5 text-[11px] font-medium">{badge}</span>}
         </div>
       </RowShell>
@@ -320,6 +323,7 @@ export default function SettingsPage() {
         {exportMessage && <p role="status" className="mn-help">{exportMessage}</p>}
 
         <div className="mt-5 space-y-5">
+          {plus?.enabled && <PlusRow active={plus.active} onClick={() => setShowPlus(true)} />}
           <div className="space-y-1.5">
             <NavigationRow label="Profile" to="/settings/profile" icon={UserRound} />
           </div>
@@ -331,18 +335,12 @@ export default function SettingsPage() {
               icon={IconAdjustmentsAlt}
             />
             <NavigationRow label="Presets" to="/presets" icon={IconTemplate} />
-            {plus?.enabled && (
-              <ActionRow
-                label="MoveNotes Plus"
-                badge={plus.active ? "Active" : "More photo space"}
-                onClick={() => setShowPlus(true)}
-              />
-            )}
             {showPlus && <PlusSheet close={() => setShowPlus(false)} />}
             <ActionRow
               label="Weekly Companion"
               icon={IconAi}
-              badge={plus?.enabled ? "Plus" : "Premium"}
+              badge={plus?.enabled ? undefined : "Premium"}
+              plusFeature={plus?.enabled && !plus.active}
               disabled={!plus?.enabled && !companionAllowed}
               onClick={() => plus?.enabled && !plus.active ? setShowPlus(true) : setShowCompanionSheet(true)}
             />

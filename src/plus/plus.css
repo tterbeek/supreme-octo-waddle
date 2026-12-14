@@ -1,0 +1,140 @@
+.plus-wordmark {
+  @apply inline-flex items-baseline leading-tight;
+  font-size: min(2.35rem, 9.2vw);
+  white-space: nowrap;
+}
+.plus-mark {
+  @apply inline-block text-amber-400 font-bold leading-none;
+  font-size: 0.59em;
+  margin-inline-start: 0.075em;
+  transform: translateY(-0.74em);
+}
+.plus-entry {
+  @apply flex items-center justify-between gap-2 w-full rounded-2xl border border-movenotes-primary/20 bg-movenotes-primary/10 px-4 py-3 text-left text-amber-600 hover:bg-movenotes-primary/15;
+}
+.plus-entry .plus-wordmark {
+  font-size: min(1.45rem, 7vw);
+}
+.plus-panel .mn-form-header {
+  @apply grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-0 border-0 px-3 pb-0;
+}
+.plus-panel .mn-form-header h2 {
+  @apply col-start-2 text-center;
+}
+.plus-panel .mn-form-body {
+  @apply pt-3 sm:px-8;
+  scrollbar-gutter: auto;
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+.plus-panel button:disabled {
+  @apply opacity-60;
+}
+.plus-layout {
+  @apply grid gap-5 md:gap-8 md:grid-cols-2;
+}
+.plus-photos {
+  @apply relative overflow-hidden rounded-xl;
+}
+.plus-photos img {
+  @apply w-full object-cover;
+  aspect-ratio: 2.4;
+}
+.plus-photos::before,
+.plus-photos::after {
+  content: "";
+  @apply absolute inset-y-0 w-1 bg-warm-100;
+  left: calc(33.333% - 2px);
+}
+.plus-photos::after {
+  left: calc(66.667% - 2px);
+}
+@media (min-width: 768px) {
+  .plus-photos img {
+    aspect-ratio: 1.84;
+  }
+  .plus-photos::before {
+    left: calc(28.6% - 2px);
+  }
+  .plus-photos::after {
+    left: calc(71.4% - 2px);
+  }
+}
+.plus-headline {
+  @apply text-amber-600 font-playfair italic font-medium mx-auto mt-4 mb-2;
+  max-width: 17ch;
+  font-size: clamp(1.6rem, 7vw, 1.9rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.plus-muted,
+.plus-fine,
+.plus-links {
+  @apply text-amber-600;
+}
+.plus-fine {
+  @apply text-center text-xs leading-relaxed;
+  text-wrap: pretty;
+}
+.plus-ink {
+  @apply text-amber-500;
+}
+.plus-panel label.plus-plan {
+  @apply flex gap-2.5 items-center px-3 py-3 min-h-14 cursor-pointer rounded-xl border border-movenotes-text/20 text-inherit;
+}
+.plus-plan input {
+  @apply shrink-0;
+}
+.plus-panel label.plus-plan:has(:checked) {
+  @apply border-movenotes-primary bg-movenotes-primary/10;
+}
+.plus-plan:focus-within {
+  @apply outline outline-2 outline-offset-2 outline-movenotes-primary;
+}
+.plus-price {
+  @apply text-xs;
+}
+.plus-price strong {
+  @apply text-lg;
+}
+.plus-buy {
+  @apply min-h-12 w-full rounded-xl bg-amber-400 hover:bg-amber-500 text-primary-text font-bold text-base px-3 my-3;
+}
+.plus-divider {
+  @apply border-movenotes-text/15;
+}
+.plus-links {
+  @apply flex flex-wrap items-center justify-center gap-x-4 text-[0.8125rem];
+}
+.plus-links > * {
+  @apply inline-flex items-center min-h-11 underline underline-offset-2;
+}
+@media (prefers-color-scheme: dark) {
+  .plus-panel,
+  .plus-entry {
+    @apply bg-amber-900 text-primary-text;
+  }
+  .plus-panel .plus-headline,
+  .plus-panel .plus-muted,
+  .plus-panel .plus-fine,
+  .plus-panel .plus-links {
+    @apply text-amber-100;
+  }
+  .plus-panel .plus-ink,
+  .plus-panel .plus-mark,
+  .plus-entry .plus-mark {
+    @apply text-amber-200;
+  }
+  .plus-panel .plus-divider {
+    @apply border-amber-200/20;
+  }
+  .plus-panel label.plus-plan {
+    @apply border-amber-200/40;
+  }
+  .plus-panel label.plus-plan:has(:checked) {
+    @apply bg-amber-700 border-amber-200;
+  }
+  .plus-photos::before,
+  .plus-photos::after {
+    @apply bg-amber-900;
+  }
+}

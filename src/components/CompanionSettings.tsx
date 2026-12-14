@@ -45,7 +45,7 @@ export default function CompanionSettings({ onClose }: { onClose: () => void }) 
   };
 
   return <CompanionSheet title="Weekly Companion" busy={saving} onClose={onClose}>
-    <span className="inline-block mb-3 rounded-full border border-movenotes-primary/30 px-2 py-0.5 text-xs text-movenotes-primary">{plus?.enabled ? "Plus" : "Premium"}</span>
+    {!plus?.enabled && <span className="inline-block mb-3 rounded-full border border-movenotes-primary/30 px-2 py-0.5 text-xs text-movenotes-primary">Premium</span>}
     <p className="text-sm text-movenotes-text/70 mb-5">A private thought in your Journal each week. Reflect on it if you wish, or leave it unanswered.</p>
     {!loading && !allowed && <p className="text-sm text-movenotes-text/60 mb-4">{plus?.enabled ? "Weekly Companion requires MoveNotes Plus." : "Premium feature · Currently available to selected accounts."}</p>}
     <div className={`space-y-3 ${!allowed ? "opacity-50" : ""}`}>
