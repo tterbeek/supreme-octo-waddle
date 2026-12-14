@@ -27,7 +27,7 @@ Protect the current PWA
 - If a feature needs a PWA or backend change, record the blocker and seek explicit approval for the specific change. Continue independent Android work while that decision is pending.
 - Record the initial working tree and verify the final diff, including new files, against that baseline. Confirm that the run changed only the mobile workspace and any explicitly authorized files.
 Working in this repository
-- Read applicable repository instructions and check the branch, working tree, and baseline checks before editing. Preserve user changes. If these instructions are being added to a repository with an existing root AGENTS.md, merge them with its project-specific guidance.
+- Check the relevant MoveNotes baseline checks before editing.
 - Use the existing code, schema, auth, and server functions as the source of truth for behavior. Check how each feature is exposed in the current app and preserve compatibility with existing API contracts.
 - Use the established mobile stack if it can support the handover. Otherwise assess the repository using the handover’s architecture guidance, record the choice, and make the first end-to-end slice buildable before expanding it.
 - Work in complete slices through the normal app entry points. Run relevant checks after each slice, fix failures you introduce, and record any observed baseline failures. Use focused regression tests for privacy, import identity, and other tricky behavior.
@@ -38,3 +38,64 @@ Run to completion
 - Pause for a decision only when it materially changes the agreed scope, requires unavailable access, or involves an irreversible action. Get explicit authorization before deploying to production, changing live data or auth configuration, publishing to a store, or using release signing credentials.
 - Check every handover criterion before reporting completion. Record the exact device or emulator, build variant, and backend used for each runtime check. If the run ends early, leave reproducible commands and the next action in the checklist so another run can resume.
 - Keep build, live integration, and release status explicit. Report what passed, what remains blocked, and the deliverable’s exact path. Use the evidence thresholds in the handover.
+
+# Software Factory — Development workflow
+
+This application is managed through the Software Factory. The central TrueNAS Git repository is the canonical development source.
+
+## Before development
+
+- Check the current Git branch, remotes and working tree.
+- Preserve all existing staged, unstaged and untracked changes, as well as unpublished commits.
+- Fetch the latest changes from the central TrueNAS Git remote before starting new development.
+- Synchronize using a fast-forward where possible.
+- Stop and report conflicts or divergence. Never force-push, discard changes or rewrite history without explicit authorization.
+- Be aware that the Software Factory may have integrated improvements into the central main branch since the previous development session.
+
+## During development
+
+- Implement the requested changes while preserving existing functionality.
+- Follow project-specific architecture, coding conventions and instructions.
+- Add or update regression tests where appropriate.
+- Prefer reproducible builds and isolated test environments.
+- Keep credentials, private application data, local configuration and generated artifacts outside Git.
+- Do not use production services for automated verification.
+
+## After development
+
+- Run the relevant regression tests and application build.
+- Commit only the requested and verified changes.
+- Fetch the central repository again before pushing.
+- Synchronize completed work with the central TrueNAS repository.
+- If the factory has integrated concurrent changes, reconcile them safely and repeat verification before pushing. Stop and report conflicts.
+- Report the resulting commit, verification results and any remaining issues.
+
+## Git remotes and deployment
+
+- The TrueNAS Git remote, normally named `truenas`, is the central development repository. Some existing projects may use a different remote name; verify its URL.
+- Preserve existing GitHub remotes.
+- Always explicitly identify the intended remote when pushing.
+- Never push to GitHub during ordinary development unless explicitly requested.
+- A push to GitHub main may trigger an automatic production deployment.
+- Deploy to production only when explicitly requested by the operator.
+- Synchronization with TrueNAS is not authorization to deploy.
+
+## Software Factory handovers
+
+When asked to delegate work to the Software Factory:
+
+- Prepare a `factory-handover.json` file using the factory's documented JSON schema, once available.
+- Use the registered application identifier and current Git revision.
+- Create independently implementable work items containing a title, problem, improvement, benefit, acceptance criteria, authorized file paths, estimated effort, estimated allowance and priority.
+- Identify concrete source files rather than granting unnecessarily broad file scopes.
+- Never include credentials, private records or production configuration.
+- Do not implement delegated work unless explicitly requested.
+- Leave execution and scheduling to the Software Factory.
+
+## General safety
+
+- Never bypass tests or weaken security controls merely to make verification pass.
+- Never commit secrets, private keys, production environment files or personal records.
+- Preserve legitimate public certificates and application assets.
+- Never automatically deploy to production.
+- Report genuine blockers clearly.
