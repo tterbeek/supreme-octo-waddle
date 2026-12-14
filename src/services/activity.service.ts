@@ -11,8 +11,8 @@ export type UpdateActivityInput = {
   feeling_after?: FeelingAfter | null;
   effort: number | null;
   notes: string;
-  note_image_url: string | null;
-  note_thumb_image_url: string | null;
+  note_image_url?: string | null;
+  note_thumb_image_url?: string | null;
 };
 
 export async function updateActivity(input: UpdateActivityInput) {

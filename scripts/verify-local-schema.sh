@@ -88,4 +88,14 @@ if [[ "${MOVENOTES_VERIFY_ACCOUNT_DELETION:-0}" == "1" ]]; then
   node "$repo_root/scripts/check-account-deletion-local.mjs" "$temp_root/account-deletion-status.json"
 fi
 
+if [[ "${MOVENOTES_VERIFY_PLUS:-0}" == "1" ]]; then
+  (
+    umask 077
+    cd "$local_project"
+    npx supabase status --output json > "$temp_root/plus-status.json"
+  )
+  docker exec -i "supabase_db_${verify_project_id}" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'update public.plus_config set enabled=true where sandbox'
+  node "$repo_root/scripts/check-plus-local.mjs" "$temp_root/plus-status.json"
+fi
+
 echo "Local schema verification passed. No hosted Supabase project was changed."

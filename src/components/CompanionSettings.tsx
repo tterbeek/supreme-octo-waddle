@@ -1,3 +1,4 @@
+import { usePlus } from "../plus/context";
 import { useEffect, useState } from "react";
 import CompanionSheet from "./CompanionSheet";
 import { FormActions } from "./forms/FormLayout";
@@ -8,6 +9,7 @@ import {
 } from "../services/companion.service";
 
 export default function CompanionSettings({ onClose }: { onClose: () => void }) {
+  const { status: plus } = usePlus();
   const [userId, setUserId] = useState<string | null>(null);
   const [preferences, setPreferences] = useState<CompanionPreferences>(defaultCompanionPreferences);
   const [loading, setLoading] = useState(true);
@@ -43,9 +45,9 @@ export default function CompanionSettings({ onClose }: { onClose: () => void }) 
   };
 
   return <CompanionSheet title="Weekly Companion" busy={saving} onClose={onClose}>
-    <span className="inline-block mb-3 rounded-full border border-movenotes-primary/30 px-2 py-0.5 text-xs text-movenotes-primary">Premium</span>
+    <span className="inline-block mb-3 rounded-full border border-movenotes-primary/30 px-2 py-0.5 text-xs text-movenotes-primary">{plus?.enabled ? "Plus" : "Premium"}</span>
     <p className="text-sm text-movenotes-text/70 mb-5">A private thought in your Journal each week. Reflect on it if you wish, or leave it unanswered.</p>
-    {!loading && !allowed && <p className="text-sm text-movenotes-text/60 mb-4">Premium feature · Currently available to selected accounts.</p>}
+    {!loading && !allowed && <p className="text-sm text-movenotes-text/60 mb-4">{plus?.enabled ? "Weekly Companion requires MoveNotes Plus." : "Premium feature · Currently available to selected accounts."}</p>}
     <div className={`space-y-3 ${!allowed ? "opacity-50" : ""}`}>
       <label className="flex items-start justify-between gap-4 rounded-xl border border-warm-200 bg-movenotes-surface p-4">
         <span><span className="block font-medium">Weekly Companion</span><span className="block mt-1 text-sm text-movenotes-text/65">Use your Directions, Tiny Tweak, last tweak reflection and weekly activity details to write a thought with OpenAI.</span></span>

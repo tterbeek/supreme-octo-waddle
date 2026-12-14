@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   if (manual && !canRunWeeklyNow(user)) return json(403, { error: "Manual weekly runs are restricted to the owner account." });
   const { data: allowed, error: accessError } = await client.rpc("has_companion_access");
   if (accessError) return json(503, { error: "Couldn't check Companion access just now." });
-  if (allowed !== true) return json(403, { error: "Weekly Companion is a Premium feature with limited early access." });
+  if (allowed !== true) return json(403, { error: "Weekly Companion requires access to MoveNotes Plus." });
   const admin = createClient(url, serviceKey);
   let claim: string | null = null;
   let weekStart: string | null = null;
@@ -109,6 +109,8 @@ Deno.serve(async (req) => {
       return json(200, { status: "preferences_changed" });
     }
     const requestTimestamp = new Date().toISOString();
+    const access = await client.rpc("has_companion_access");
+    if (access.data !== true) throw new Error("Companion access changed");
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST", signal: AbortSignal.timeout(45_000),
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },

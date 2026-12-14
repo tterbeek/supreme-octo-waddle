@@ -1,3 +1,4 @@
+import { PhotoAllowance } from "../plus/PlusSheet";
 import FormTextarea from "./forms/FormTextarea";
 // src/components/AddNoteModal.tsx
 import { useState, useEffect, useRef } from "react";
@@ -6,9 +7,8 @@ import { FormActions, FormCancel } from "./forms/FormLayout";
 import { Camera } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { getCurrentUser } from "../services/auth.service";
-import { compressImage, createThumbnail, uploadActivityImage } from "../services/activityMedia.service";
-import { extractPhotoGps } from "../lib/exifGps";
-import { fetchActivityPhotoCount, insertActivityPhotos } from "../services/activityPhotos.service";
+import { uploadPhotos } from "../plus/upload";
+import { fetchActivityPhotoCount } from "../services/activityPhotos.service";
 import { resolveActivityLocationTag } from "../services/activityLocation.service";
 import { MAX_ACTIVITY_PHOTOS } from "../lib/photos";
 import {
@@ -131,69 +131,18 @@ export default function AddNoteModal({
 
       if (selectedFiles.length > 0) {
         setUploading(true);
-        const totalSteps = selectedFiles.length * 3 + 1;
-        let step = 0;
-        const bump = () => {
-          step += 1;
-          setUploadProgress(Math.round((step / totalSteps) * 100));
-        };
-
         const user = await getCurrentUser();
         if (!user) throw new Error("No user");
-        const uploads: Array<{
-          imagePath: string;
-          thumbPath: string | null;
-          lat: number | null;
-          lng: number | null;
-        }> = [];
-
-        for (const file of selectedFiles) {
-          const coords = file.coords ?? (await extractPhotoGps(file));
-          const compressed = await compressImage(file);
-          bump();
-          const thumbnail = await createThumbnail(file);
-          bump();
-
-          const { imagePath, thumbPath } = await uploadActivityImage(
-            user.id,
-            activityId,
-            compressed,
-            thumbnail
-          );
-          bump();
-          uploads.push({
-            imagePath,
-            thumbPath: thumbPath ?? null,
-            lat: coords?.lat ?? null,
-            lng: coords?.lng ?? null,
-          });
-        }
-
-        if (uploads.length > 0) {
-          const rows = uploads.map((upload, index) => ({
-            imagePath: upload.imagePath,
-            thumbPath: upload.thumbPath ?? null,
-            sortOrder: existingCount + index,
-            lat: upload.lat,
-            lng: upload.lng,
-          }));
-          const { error: insertError } = await insertActivityPhotos(
-            user.id,
-            activityId,
-            rows
-          );
-          if (insertError) throw insertError;
-        }
-
-        coverImageUrl = uploads[0]?.imagePath ?? null;
-        coverThumbUrl = uploads[0]?.thumbPath ?? null;
+        const cover = await uploadPhotos(user.id, activityId, selectedFiles, existingCount, false, setUploadProgress);
+        coverImageUrl = cover?.imagePath ?? null;
+        coverThumbUrl = cover?.thumbPath ?? null;
       }
 
       const updatePayload: Record<string, any> = {
         notes: note || null,
         note_updated_at: new Date().toISOString(),
       };
-      if (selectedFiles.length > 0 && existingCount === 0) {
+      if (coverImageUrl && existingCount === 0) {
         updatePayload.note_image_url = coverImageUrl;
         updatePayload.note_thumb_image_url = coverThumbUrl;
       }
@@ -233,6 +182,7 @@ export default function AddNoteModal({
       <button type="button" onClick={() => void handlePickImage("library")} className="mn-form-cancel"><Camera size={16} className="inline mr-1" />Choose photos</button>
       {selectedFiles.length > 0 && <button type="button" onClick={() => setSelectedFiles([])} className="mn-form-cancel">Remove all images</button>}
     </div>
+    <PhotoAllowance selected={selectedFiles.length} clear={() => setSelectedFiles([])} />
     {selectedFiles.length > 0 && <div className="flex flex-wrap gap-2 text-sm">
       <span>{selectedFiles.length}/{MAX_ACTIVITY_PHOTOS} selected</span>
       {selectedFiles.map((file, index) => <button type="button" key={index} onClick={() => setSelectedFiles(previous => previous.filter((_, i) => i !== index))} className="mn-form-cancel" aria-label={`Remove photo ${index + 1}: ${file.name}`}>{file.name}</button>)}

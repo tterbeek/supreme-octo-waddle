@@ -31,6 +31,7 @@ export default defineConfig({
           .resolve(path.dirname(from), source)
           .replace(/\\/g, "/")
           .replace(/\.tsx?$/, "");
+        if (target === path.join(root, "src/plus/store")) return fileURLToPath(new URL("./src/plus-store.ts", import.meta.url));
         if (
           target === path.join(root, "src/lib/media/getImage") &&
           !from.endsWith("/mobile/src/media.ts") &&

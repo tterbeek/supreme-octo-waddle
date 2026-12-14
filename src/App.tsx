@@ -1,3 +1,4 @@
+import PlusProvider from "./plus/PlusProvider";
 import DeleteAccountPage from "./pages/DeleteAccountPage";
 import SocialTermsPrompt from "./components/social/SocialTerms";
 import { Routes, Route } from "react-router-dom";
@@ -137,7 +138,7 @@ export default function App() {
 
   return (
     <UnitProvider>
-      <>
+      <PlusProvider user={user?.id}>
         <FormNavigationGuard />
         {user && <SocialTermsPrompt key={user.id} />}
         {showCarousel && user && (
@@ -350,7 +351,7 @@ export default function App() {
             </Routes>
           </motion.div>
         </AnimatePresence>
-      </>
+      </PlusProvider>
     </UnitProvider>
   );
 }

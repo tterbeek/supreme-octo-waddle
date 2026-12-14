@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@revenuecat/purchases-js": "^1.82.0",
     "@supabase/supabase-js": "^2.89.0",
     "@tabler/icons-react": "^3.35.0",
     "date-fns": "^3.6.0",

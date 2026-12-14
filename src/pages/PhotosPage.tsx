@@ -1,3 +1,4 @@
+import { PhotoAllowance } from "../plus/PlusSheet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useHomeFeed } from "../hooks/useHomeFeed";
 import { useFeedUserId } from "../hooks/useFeedUserId";
@@ -115,6 +116,7 @@ function Photos({ userId }: { userId: string | null }) {
   return (
     <div className="min-h-screen bg-movenotes-bg p-2">
       <div className="mt-2">
+        <PhotoAllowance gallery />
         {error && <p role="status" className="p-3 text-sm">Could not load photos. <button className="underline" onClick={() => void (error === "append" ? loadMore() : refresh("rebuild"))}>Retry</button></p>}
         {hasPhotos ? (
           <>

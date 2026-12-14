@@ -1309,6 +1309,9 @@ export type Database = {
           text: string
         }[]
       }
+      plus_status: { Args: Record<string, never>; Returns: Json }
+      plus_history: { Args: Record<string, never>; Returns: Json }
+      plus_dismiss: { Args: Record<string, never>; Returns: undefined }
       has_companion_access: { Args: Record<string, never>; Returns: boolean }
       delete_companion_post: { Args: { p_post_id: string; p_generated_at: string | null }; Returns: undefined }
       save_companion_feedback: {

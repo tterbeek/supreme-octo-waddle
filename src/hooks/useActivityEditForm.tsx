@@ -7,7 +7,8 @@ import {
 import { resolveEditFields } from "../lib/resolveEditActivityFields";
 import { kmToMiles, milesToKm, roundDurationMinutes } from "../lib/units";
 import { resolveFeelingState } from "../lib/feelings";
-import { extractPhotoGps } from "../lib/exifGps";
+import { uploadPhotos } from "../plus/upload";
+import { changed } from "../plus/service";
 import { getActivityPhotos, MAX_ACTIVITY_PHOTOS } from "../lib/photos";
 import { supportsEffort } from "../config/activityTypes";
 import {
@@ -21,14 +22,10 @@ import {
 import { getCurrentUser } from "../services/auth.service";
 import { createPresetFromActivity, fetchActivityPreference } from "../services/quickLog.service";
 import {
-  compressImage,
-  createThumbnail,
-  uploadActivityImage,
   deleteActivityImages,
 } from "../services/activityMedia.service";
 import {
   deleteActivityPhotosByActivity,
-  insertActivityPhotos,
 } from "../services/activityPhotos.service";
 import { resolveActivityLocationTag } from "../services/activityLocation.service";
 import { updateActivity, deleteActivity } from "../services/activity.service";
@@ -274,78 +271,31 @@ export function useActivityEditForm({
         return;
       }
 
-      if (removeExistingPhotos && existingPhotos.length > 0) {
-        const { data, error } = await deleteActivityPhotosByActivity(activity.id);
+      const removeOld = async () => {
+        if (!removeExistingPhotos || !existingPhotos.length) return;
+        const { error } = await deleteActivityPhotosByActivity(activity.id);
         if (error) throw error;
-        data.forEach((row) => {
-          if (row.image_path) deletePaths.push(row.image_path);
-          if (row.thumb_path) deletePaths.push(row.thumb_path);
-        });
-        if (activity.note_image_url) deletePaths.push(activity.note_image_url);
-        if (activity.note_thumb_image_url) deletePaths.push(activity.note_thumb_image_url);
+      };
+      if (removeExistingPhotos) {
+        for (const photo of existingPhotos) {
+          if (photo.image_path) deletePaths.push(photo.image_path);
+          if (photo.thumb_path) deletePaths.push(photo.thumb_path);
+        }
+        if (!selectedFiles.length) await removeOld();
       }
-
+      let serverCover = !removeExistingPhotos;
       const currentUserId = selectedFiles.length > 0 || (saveAsPreset && presetName.trim())
         ? await ensureUserId()
         : null;
       if (selectedFiles.length > 0) {
         setUploading(true);
-        const totalSteps = selectedFiles.length * 3 + 1;
-        let step = 0;
-        const bump = () => {
-          step += 1;
-          setUploadProgress(Math.round((step / totalSteps) * 100));
-        };
-
         if (!currentUserId) throw new Error("No user");
-
-        const uploads: Array<{
-          imagePath: string;
-          thumbPath: string | null;
-          lat: number | null;
-          lng: number | null;
-        }> = [];
-
-        for (const file of selectedFiles) {
-          const coords = file.coords ?? (await extractPhotoGps(file));
-          const compressed = await compressImage(file);
-          bump();
-          const thumbnail = await createThumbnail(file);
-          bump();
-
-          const { imagePath, thumbPath } = await uploadActivityImage(
-            currentUserId,
-            activity.id,
-            compressed,
-            thumbnail
-          );
-          bump();
-          uploads.push({
-            imagePath,
-            thumbPath: thumbPath ?? null,
-            lat: coords?.lat ?? null,
-            lng: coords?.lng ?? null,
-          });
-        }
-
-        const insertRows = uploads.map((upload, index) => ({
-          imagePath: upload.imagePath,
-          thumbPath: upload.thumbPath ?? null,
-          sortOrder: existingPhotoCount + index,
-          lat: upload.lat,
-          lng: upload.lng,
-        }));
-        const { error: insertError } = await insertActivityPhotos(
-          currentUserId,
-          activity.id,
-          insertRows
-        );
-        if (insertError) throw insertError;
-
-        const coverFromExisting = !removeExistingPhotos && existingPhotos.length > 0;
-        if (!coverFromExisting) {
-          imageUrl = uploads[0]?.imagePath ?? null;
-          thumbUrl = uploads[0]?.thumbPath ?? null;
+        const cover = await uploadPhotos(currentUserId, activity.id, selectedFiles, existingPhotoTotal,
+          removeExistingPhotos, setUploadProgress, removeOld);
+        serverCover = !cover;
+        if (cover && !existingPhotoCount) {
+          imageUrl = cover.imagePath;
+          thumbUrl = cover.thumbPath;
         }
       }
 
@@ -364,14 +314,15 @@ export function useActivityEditForm({
         feeling_after: feelingAfterValue,
         effort: effortValue,
         notes: note,
-        note_image_url: imageUrl,
-        note_thumb_image_url: thumbUrl,
+        note_image_url: serverCover ? undefined : imageUrl,
+        note_thumb_image_url: serverCover ? undefined : thumbUrl,
       });
 
       if (error) throw error;
 
       setUploadProgress(100);
 
+      if (removeExistingPhotos) window.dispatchEvent(new Event(changed));
       if (deletePaths.length > 0) {
         try {
           await deleteActivityImages(deletePaths);
@@ -453,6 +404,7 @@ export function useActivityEditForm({
 
     setDeleting(false);
     onClose();
+    window.dispatchEvent(new Event(changed));
     onDeleted();
   };
 

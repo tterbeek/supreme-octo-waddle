@@ -1,3 +1,5 @@
+import { PlusSheet } from "../plus/PlusSheet";
+import { usePlus } from "../plus/context";
 import BlockedAccounts from "../components/social/BlockedAccounts";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -201,6 +203,8 @@ export default function SettingsPage() {
   const [showUnitsSheet, setShowUnitsSheet] = useState(false);
   const [showBlockedAccounts, setShowBlockedAccounts] = useState(false);
   const [showCompanionSheet, setShowCompanionSheet] = useState(false);
+  const { status: plus } = usePlus();
+  const [showPlus, setShowPlus] = useState(false);
   const [companionAllowed, setCompanionAllowed] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -327,7 +331,21 @@ export default function SettingsPage() {
               icon={IconAdjustmentsAlt}
             />
             <NavigationRow label="Presets" to="/presets" icon={IconTemplate} />
-            <ActionRow label="Weekly Companion" icon={IconAi} badge="Premium" disabled={!companionAllowed} onClick={() => setShowCompanionSheet(true)} />
+            {plus?.enabled && (
+              <ActionRow
+                label="MoveNotes Plus"
+                badge={plus.active ? "Active" : "More photo space"}
+                onClick={() => setShowPlus(true)}
+              />
+            )}
+            {showPlus && <PlusSheet close={() => setShowPlus(false)} />}
+            <ActionRow
+              label="Weekly Companion"
+              icon={IconAi}
+              badge={plus?.enabled ? "Plus" : "Premium"}
+              disabled={!plus?.enabled && !companionAllowed}
+              onClick={() => plus?.enabled && !plus.active ? setShowPlus(true) : setShowCompanionSheet(true)}
+            />
           </div>
 
           <div className="space-y-1.5">

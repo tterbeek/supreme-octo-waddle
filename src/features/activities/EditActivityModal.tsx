@@ -1,3 +1,4 @@
+import { PhotoAllowance } from "../../plus/PlusSheet";
 import FormTextarea from "../../components/forms/FormTextarea";
 import { useState } from "react";
 import { Camera, ChevronDown, CalendarDays } from "lucide-react";
@@ -295,6 +296,11 @@ export default function EditActivityModal({
               </button>
             )}
           </div>
+          <PhotoAllowance
+            selected={selectedFiles.length}
+            replacing={removeExistingPhotos ? existingPhotoTotal : 0}
+            clear={() => { setSelectedFiles([]); setRemoveExistingPhotos(false); }}
+          />
           {(existingPhotoTotal > 0 || selectedFiles.length > 0) && (
             <div className="text-xs text-gray-600">
               {removeExistingPhotos ? 0 : existingPhotoTotal}/{MAX_ACTIVITY_PHOTOS} existing · {selectedFiles.length}/{MAX_ACTIVITY_PHOTOS} selected

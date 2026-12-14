@@ -3,10 +3,10 @@ import { NOTE_STORAGE_BUCKET } from "./storage.service";
 
 export const NOTE_BUCKET = NOTE_STORAGE_BUCKET;
 
-export async function compressImage(file: File) {
-  const maxDim = 1600;
-  const quality = 0.75;
-
+export async function compressImage(
+  file: File,
+  { edge: maxDim, quality } = { edge: 1600, quality: 0.75 }
+) {
   return new Promise<Blob>((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
