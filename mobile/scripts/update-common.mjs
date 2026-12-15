@@ -36,14 +36,12 @@ export function nativeId(backend) {
  for(const name of include.sort()) {
   let content=fs.readFileSync(path.join(mobile,name));
   if(name==='package.json')content=Buffer.from(JSON.stringify(JSON.parse(content).dependencies));
-  // Store version increments do not change native compatibility. Restore the
-  // currently recorded shell's version fields before hashing Gradle config so
-  // a Play-only release stays on its existing OTA channel.
+  // Keep the original normalization values to preserve the OTA channel
+  // embedded in existing Play bundles when the release record is updated.
   if(name==='android/app/build.gradle') {
-   const release=JSON.parse(fs.readFileSync(path.join(mobile,'native-release.json'),'utf8'));
    content=Buffer.from(content.toString()
-    .replace(/^\s*versionCode\s+\d+\s*$/m,`        versionCode ${release.versionCode}`)
-    .replace(/^\s*versionName\s+"[^"]+"\s*$/m,`        versionName "${release.versionName}"`));
+    .replace(/^\s*versionCode\s+\d+\s*$/m,'        versionCode 11')
+    .replace(/^\s*versionName\s+"[^"]+"\s*$/m,'        versionName "1.5.5"'));
   }
   hash.update(name+'\0');hash.update(content);hash.update('\0');
  }
