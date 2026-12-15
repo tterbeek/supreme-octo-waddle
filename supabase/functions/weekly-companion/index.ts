@@ -89,7 +89,8 @@ Deno.serve(async (req) => {
     const directionProgress = await loadDirectionProgress(goals.data ?? [], week.end, ({ start, end, offset, limit }) =>
       client.from("activities").select("type, date, distance_km, duration_min")
         .eq("user_id", user.id).gte("date", start).lte("date", end)
-        .order("date", { ascending: true }).order("id", { ascending: true }).range(offset, offset + limit - 1)
+        .order("date", { ascending: true }).order("id", { ascending: true }).range(offset, offset + limit - 1),
+      (start, endExclusive) => admin.rpc("user_move_miles_km", { p_user: user.id, p_start: start, p_end: endExclusive })
     );
     const sources = buildCompanionSources({
       goals: goals.data ?? [], tweak: tweaks.data?.[0]?.text ?? null,

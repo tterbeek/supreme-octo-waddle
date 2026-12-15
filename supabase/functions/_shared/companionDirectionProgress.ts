@@ -5,8 +5,8 @@ export type DirectionActivity = {
 };
 export type DirectionProgress = {
   activity_type: string;
-  metric: "distance" | "duration" | "count";
-  unit: "km" | "min" | "activities";
+  metric: "distance" | "duration" | "count" | "move_miles";
+  unit: "km" | "min" | "activities" | "virtual km";
   period: "week" | "month" | "year";
   period_start: string;
   period_end: string;
@@ -38,8 +38,6 @@ export function directionPeriodRange(period: string, asOf: string) {
 const supportedMetrics = new Set(["distance", "duration", "count"]);
 
 function supportedProgress(goals: CompanionGoal[], asOf: string) {
-  // MoveMarks require the server conversion rules. Omit progress for metrics
-  // this calculator cannot compute so other Directions can still be reflected.
   return goals.filter(goal => supportedMetrics.has(goal.metric)).map(goal => emptyProgress(goal, asOf));
 }
 
@@ -48,7 +46,7 @@ function emptyProgress(goal: CompanionGoal, asOf: string): DirectionProgress {
   if (!Number.isFinite(Number(goal.target)) || Number(goal.target) < 0) throw new Error("Invalid Direction.");
   return {
     activity_type: goal.activity_type, metric: goal.metric as DirectionProgress["metric"],
-    period: goal.period as DirectionProgress["period"], unit: goal.metric === "distance" ? "km" : goal.metric === "duration" ? "min" : "activities",
+    period: goal.period as DirectionProgress["period"], unit: goal.metric === "move_miles" ? "virtual km" : goal.metric === "distance" ? "km" : goal.metric === "duration" ? "min" : "activities",
     period_start: range.start, period_end: range.end, target: Number(goal.target), actual: 0,
     remaining: Number(goal.target), as_of: asOf,
   };
@@ -76,9 +74,25 @@ export function calculateDirectionProgress(goals: CompanionGoal[], activities: D
  * weekly narrative limit. Never send raw month/year history to the provider. */
 export async function loadDirectionProgress(goals: CompanionGoal[], asOf: string, readPage: (page: {
   start: string; end: string; offset: number; limit: number;
-}) => PromiseLike<{ data: DirectionActivity[] | null; error: unknown }>) {
+}) => PromiseLike<{ data: DirectionActivity[] | null; error: unknown }>,
+readMoveMarks?: (start: string, endExclusive: string) => PromiseLike<{ data: number | string | null; error: unknown }>) {
+  const moveMarks = [];
+  if (readMoveMarks) {
+    const nextDay = new Date(`${asOf}T12:00:00Z`);
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    const endExclusive = nextDay.toISOString().slice(0, 10);
+    for (const goal of goals.filter(goal => goal.metric === "move_miles" && goal.activity_type === "any")) {
+      const item = emptyProgress(goal, asOf);
+      const { data, error } = await readMoveMarks(item.period_start, endExclusive);
+      if (error || data == null || !Number.isFinite(Number(data)) || Number(data) < 0) {
+        throw new Error("Couldn't calculate MoveMarks Direction progress.");
+      }
+      item.actual = Number(data);
+      moveMarks.push(item);
+    }
+  }
   const progress = supportedProgress(goals, asOf);
-  if (!progress.length) return [];
+  if (!progress.length) return finish(moveMarks);
   const start = progress.map(item => item.period_start).sort()[0];
   const limit = 500;
   for (let offset = 0; ; offset += limit) {
@@ -87,5 +101,5 @@ export async function loadDirectionProgress(goals: CompanionGoal[], asOf: string
     accumulate(progress, data);
     if (data.length < limit) break;
   }
-  return finish(progress);
+  return finish([...progress, ...moveMarks]);
 }

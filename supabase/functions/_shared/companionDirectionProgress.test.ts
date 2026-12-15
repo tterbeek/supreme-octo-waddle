@@ -56,6 +56,14 @@ describe("complete historical progress reads", () => {
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({ metric: "distance", actual: 6 });
   });
+  it("uses the canonical MoveMarks total through the reflected Sunday", async () => {
+    const read = vi.fn(async () => ({ data: [], error: null }));
+    const total = vi.fn(async () => ({ data: "12.5", error: null }));
+    const [item] = await loadDirectionProgress([goal("month", "move_miles", 20, "any")], "2026-10-18", read, total);
+    expect(total).toHaveBeenCalledWith("2026-10-01", "2026-10-19");
+    expect(read).not.toHaveBeenCalled();
+    expect(item).toMatchObject({ metric: "move_miles", unit: "virtual km", actual: 12.5, remaining: 7.5 });
+  });
   it("uses the earliest required calendar start, including a cross-year week", async () => {
     const read = vi.fn(async () => ({ data: [], error: null }));
     await loadDirectionProgress([goal("week"), goal("year")], "2027-01-03", read);

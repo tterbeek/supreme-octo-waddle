@@ -84,7 +84,7 @@ export function buildCompanionSources(input: {
     const progress = input.directionProgress?.find(item => item.activity_type === goal.activity_type && item.metric === goal.metric && item.period === goal.period);
     sources.push({
       kind: "direction", label: `Current Direction · ${goal.activity_type}`,
-      detail: `${goal.target} ${goal.metric} per ${goal.period}${goal.name ? ` · ${clip(goal.name, 200)}` : ""}${progress ? `\nComputed progress: ${progress.actual} / ${progress.target} ${progress.unit} · ${progress.remaining} ${progress.unit} remaining\nPeriod: ${progress.period_start}–${progress.period_end} · as of ${progress.as_of}` : ""}`,
+      detail: `${goal.target} ${goal.metric === "move_miles" ? "MoveMarks (virtual km)" : goal.metric} per ${goal.period}${goal.name ? ` · ${clip(goal.name, 200)}` : ""}${progress ? `\nComputed progress: ${progress.actual} / ${progress.target} ${progress.unit} · ${progress.remaining} ${progress.unit} remaining\nPeriod: ${progress.period_start}–${progress.period_end} · as of ${progress.as_of}` : ""}`,
       ...(progress ? { progress } : {}),
     });
   }
