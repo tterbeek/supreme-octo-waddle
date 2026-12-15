@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { membership, profiles, validPhoto } from "../_shared/plus.ts";
+import { acceptsBillingEvent, membership, profiles, validPhoto } from "../_shared/plus.ts";
 
 const env = (key: string) => Deno.env.get(key);
 const db = createClient(
@@ -167,11 +167,13 @@ Deno.serve(async (req) => {
       return reply(200);
     }
     const { data: config } = await db.from("plus_config").select("*").single();
-    if (!config?.enabled) return reply(503);
     if (authorized("RC_WEBHOOK_SECRET")) {
       const { event } = await req.json();
       if (!event?.id) return reply(400);
       if (event.type === "TEST") return reply(200);
+      if (!config) return reply(503);
+      if (!acceptsBillingEvent(event.type, event.environment, config.sandbox)) return reply(200);
+      if (!config.enabled) return reply(503);
       const ids = [
         event.app_user_id,
         event.original_app_user_id,
@@ -191,6 +193,7 @@ Deno.serve(async (req) => {
       data: { user },
     } = await db.auth.getUser(auth.slice(7));
     if (!user) return reply(401);
+    if (!config?.enabled) return reply(503);
     if (req.headers.get("content-type")?.startsWith("multipart/form-data"))
       return await upload(req, user.id);
     const { restore } = await req.json();

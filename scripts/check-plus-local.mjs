@@ -86,7 +86,7 @@ try {
       headers: { Authorization: "Bearer " + secret },
       body: body instanceof FormData ? body : JSON.stringify(body),
     });
-  const event = { event: { id: "example", app_user_id: uid } };
+  const event = { event: { id: "example", app_user_id: uid, type: "RENEWAL", environment: "SANDBOX" } };
   assert.equal((await call(event, "invalid")).status, 401);
   assert.equal((await call({})).status, 200);
   const bucket = "actvity-notes";

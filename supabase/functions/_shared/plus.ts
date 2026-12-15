@@ -4,6 +4,13 @@ export const profiles = {
   thumbnail: { edge: 480, quality: 0.7, bytes: 500_000 },
 };
 
+export function acceptsBillingEvent(type: unknown, environment: unknown, sandbox: boolean) {
+  // RevenueCat transfer events can omit the environment. The subscriber lookup
+  // still verifies the actual purchase environment before changing access.
+  if (type === "TRANSFER" && environment == null) return true;
+  return environment === (sandbox ? "SANDBOX" : "PRODUCTION");
+}
+
 type Subscription = {
   store: string;
   is_sandbox: boolean;
