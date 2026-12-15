@@ -15,13 +15,15 @@ else
 fi
 npm test
 npm run web:build
-node --input-type=module -e 'import fs from"node:fs";const c=JSON.parse(fs.readFileSync("verification/build-environment.json"));if(c.backend.startsWith("local"))throw Error("Play bundles require explicit hosted production configuration");'
+node --input-type=module -e 'import fs from"node:fs";const c=JSON.parse(fs.readFileSync("verification/build-environment.json"));if(c.backend.startsWith("local") && process.env.MOVENOTES_PLAY_SANDBOX!=="1")throw Error("Play bundles require explicit hosted production configuration");'
 ./node_modules/.bin/tsc -p tsconfig.json
 npx cap sync android
 ./android/gradlew -p android :app:bundleRelease --max-workers=2
 mkdir -p artifacts
 if [ "${1:-}" = "--unsigned" ]; then
   output="artifacts/MoveNotes-play-UNSIGNED.aab"
+elif [ "${MOVENOTES_PLAY_SANDBOX:-0}" = "1" ]; then
+  output="artifacts/MoveNotes-play-sandbox-v13.aab"
 else
   output="artifacts/MoveNotes-play-release.aab"
 fi

@@ -22,6 +22,7 @@ export async function connect(
     if ((await Purchases.getAppUserID()).appUserID !== user)
       throw Error("Account changed");
   };
+  const testStore = sandbox && apiKey.startsWith("test_");
   const plans: Plan[] = [];
   if (!active) {
     const { current } = await Purchases.getOfferings();
@@ -32,8 +33,7 @@ export async function connect(
       if (
         !period ||
         product.introPrice ||
-        !product.defaultOption?.isBasePlan ||
-        product.defaultOption.isPrepaid
+        (!testStore && (!product.defaultOption?.isBasePlan || product.defaultOption.isPrepaid))
       )
         continue;
       plans.push({

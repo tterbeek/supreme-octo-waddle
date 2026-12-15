@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const mobile = fileURLToPath(new URL("../", import.meta.url)),
   root = path.resolve(mobile, "..");
 // Never implicitly load the root production .env.local into an Android build.
+const playSandbox = process.env.MOVENOTES_PLAY_SANDBOX === "1";
 const file =
   process.env.MOVENOTES_ANDROID_ENV || path.join(mobile, ".env.local");
 const env = fs.existsSync(file)
@@ -23,8 +24,15 @@ if (!local && process.env.MOVENOTES_ALLOW_HOSTED_BUILD !== "1")
 process.env.VITE_PUBLIC_APP_URL =
   env.VITE_PUBLIC_APP_URL ||
   (local ? "http://localhost:5173" : "https://movenotes.app");
+if (playSandbox) {
+  if (url.origin !== "http://127.0.0.1:54321" || !env.VITE_RC_ANDROID_SANDBOX?.startsWith("test_")) {
+    throw Error("Play sandbox requires the local Supabase endpoint and a RevenueCat Test Store key.");
+  }
+  delete process.env.VITE_RC_ANDROID_PRODUCTION;
+  process.env.VITE_RC_ANDROID_PRODUCTION = "";
+}
 if (local) {
-  url.hostname = "10.0.2.2";
+  url.hostname = playSandbox ? "127.0.0.1" : "10.0.2.2";
   process.env.VITE_SUPABASE_URL = url.toString().replace(/\/$/, "");
 }
 if (!process.env.VITE_SUPABASE_ANON_KEY)
@@ -36,7 +44,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       backend: local
-        ? "local Supabase / emulator host10.0.2.2"
+        ? (playSandbox ? "local Supabase / USB reverse port 54321" : "local Supabase / emulator host10.0.2.2")
         : "explicitly authorized hosted backend",
       source: "root index.html/src/public; no copied UI",
       serviceWorker: false,

@@ -97,7 +97,7 @@ import { IconNotebook, IconPlus, IconPlayerRecord, IconArrowLeft, IconChevronRig
   }
   if (file === "src/components/ModalSheet.tsx") {
     replace("  title: string;", "  title: string;\n  closeLabel?: string;");
-    replace("ModalSheet({ title, children,", "ModalSheet({ title, closeLabel, children,");
+    replace("ModalSheet({ title, titleContent, children,", "ModalSheet({ title, titleContent, closeLabel, children,");
     replace('aria-label={`Close ${title}`}', 'aria-label={closeLabel ?? `Close ${title}`}');
     return code;
   }
