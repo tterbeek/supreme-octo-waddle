@@ -2,6 +2,7 @@ import { PlusWordmark } from "./PlusBrand";
 import { Upgrade } from "./Upgrade";
 import "./plus.css";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import ModalSheet from "../components/ModalSheet";
 import { supabase } from "../supabaseClient";
 import { usePlus } from "./context";
@@ -21,7 +22,6 @@ function Membership({ status, close }: { status: Status; close: () => void }) {
   const [checkout, setCheckout] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>();
   const [attempt, retry] = useState(0);
-  const target = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let current = true;
     setStore(undefined);
@@ -75,14 +75,15 @@ function Membership({ status, close }: { status: Status; close: () => void }) {
           return;
         }
         if (
-          !target.current ||
           (await supabase.auth.getSession()).data.session?.user.id !==
             status.user
         )
           throw Error();
         say("Opening secure checkout…");
-        setCheckout(true);
-        await action.purchase(target.current);
+        // Release the MoveNotes focus trap and scroll lock before the web SDK
+        // opens its own checkout. Native billing opens its own system UI.
+        flushSync(() => setCheckout(true));
+        await action.purchase();
         setCheckout(false);
         say("Checking your membership…");
       }
@@ -120,108 +121,106 @@ function Membership({ status, close }: { status: Status; close: () => void }) {
   useEffect(() => {
     if (archive) heading.current?.focus();
   }, [archive]);
+  if (checkout) return null;
   return (
     <ModalSheet
       title="MoveNotes Plus"
       titleContent={<PlusWordmark />}
-      sheetClassName={managing || checkout ? "plus-panel max-w-xl" : "plus-panel max-w-3xl"}
+      sheetClassName={managing ? "plus-panel max-w-xl" : "plus-panel max-w-3xl"}
       onClose={close}
     >
       <div className="text-sm break-words">
-        <div ref={target} />
-        <div hidden={checkout}>
-          {managing ? (
-            <section className="text-center space-y-3">
-              <h3 tabIndex={-1} ref={heading} className="plus-headline">
-                Membership &amp; archive
-              </h3>
-              {status.active ? (
-                <>
+        {managing ? (
+          <section className="text-center space-y-3">
+            <h3 tabIndex={-1} ref={heading} className="plus-headline">
+              Membership &amp; archive
+            </h3>
+            {status.active ? (
+              <>
+                <p>
+                  Plus is active ·{" "}
+                  {status.store === "play_store" ? "Google Play" : "Web"}
+                </p>
+                {status.until && (
                   <p>
-                    Plus is active ·{" "}
-                    {status.store === "play_store" ? "Google Play" : "Web"}
+                    {status.renewing ? "Renews" : "Access until"}{" "}
+                    {new Date(status.until).toLocaleDateString()}
                   </p>
-                  {status.until && (
-                    <p>
-                      {status.renewing ? "Renews" : "Access until"}{" "}
-                      {new Date(status.until).toLocaleDateString()}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    className="plus-buy"
-                    disabled={busy}
-                    onClick={() => void act("manage")}
+                )}
+                <button
+                  type="button"
+                  className="plus-buy"
+                  disabled={busy}
+                  onClick={() => void act("manage")}
+                >
+                  Manage or cancel subscription
+                </button>
+              </>
+            ) : (
+              <p>
+                MoveNotes Free
+                {status.until &&
+                  Date.parse(status.until) <= Date.now() &&
+                  " · Plus ended " +
+                    new Date(status.until).toLocaleDateString()}
+              </p>
+            )}
+            <div className="plus-links">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void act("check")}
+              >
+                Check membership
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void viewHistory()}
+              >
+                View saved Companion thoughts and reflections
+              </button>
+            </div>
+            {history &&
+              (history.length ? (
+                <>
+                  <a
+                    download="companion.json"
+                    className="inline-flex items-center min-h-11 underline"
+                    href={
+                      "data:application/json;charset=utf-8," +
+                      encodeURIComponent(JSON.stringify(history))
+                    }
                   >
-                    Manage or cancel subscription
-                  </button>
+                    Download history
+                  </a>
+                  {history.map((item) => (
+                    <article
+                      key={item.week}
+                      className="border-t plus-divider pt-3 space-y-2 text-left whitespace-pre-line"
+                    >
+                      <strong>{item.week}</strong>
+                      <p>{item.thought}</p>
+                      <p>{item.reflection}</p>
+                    </article>
+                  ))}
                 </>
               ) : (
-                <p>
-                  MoveNotes Free
-                  {status.until &&
-                    Date.parse(status.until) <= Date.now() &&
-                    " · Plus ended " +
-                      new Date(status.until).toLocaleDateString()}
-                </p>
-              )}
-              <div className="plus-links">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void act("check")}
-                >
-                  Check membership
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void viewHistory()}
-                >
-                  View saved Companion thoughts and reflections
-                </button>
-              </div>
-              {history &&
-                (history.length ? (
-                  <>
-                    <a
-                      download="companion.json"
-                      className="inline-flex items-center min-h-11 underline"
-                      href={
-                        "data:application/json;charset=utf-8," +
-                        encodeURIComponent(JSON.stringify(history))
-                      }
-                    >
-                      Download history
-                    </a>
-                    {history.map((item) => (
-                      <article
-                        key={item.week}
-                        className="border-t plus-divider pt-3 space-y-2 text-left whitespace-pre-line"
-                      >
-                        <strong>{item.week}</strong>
-                        <p>{item.thought}</p>
-                        <p>{item.reflection}</p>
-                      </article>
-                    ))}
-                  </>
-                ) : (
-                  <p>No saved thoughts yet.</p>
-                ))}
-            </section>
-          ) : (
-            <Upgrade
-              plans={store?.plans ?? []}
-              busy={busy}
-              purchase={(plan) => void act(plan)}
-              close={close}
-            />
-          )}
-        </div>
+                <p>No saved thoughts yet.</p>
+              ))}
+          </section>
+        ) : (
+          <Upgrade
+            plans={store?.plans ?? []}
+            busy={busy}
+            purchase={(plan) => void act(plan)}
+            close={close}
+          />
+        )}
         <p role="status" className="text-center empty:hidden py-2">
           {message}
         </p>
-        <div hidden={checkout} className="border-t plus-divider pt-1 mt-2">
+        <div className="border-t plus-divider pt-1 mt-2">
           <div className="plus-links">
             {!store && message.includes("unavailable") && (
               <button type="button" onClick={() => retry((i) => i + 1)}>

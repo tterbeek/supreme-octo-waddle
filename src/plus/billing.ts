@@ -1,7 +1,7 @@
 export type Plan = {
   period: "month" | "year";
   price: string;
-  purchase: (target: HTMLElement) => Promise<void>;
+  purchase: () => Promise<void>;
 };
 export type Billing = {
   plans: Plan[];

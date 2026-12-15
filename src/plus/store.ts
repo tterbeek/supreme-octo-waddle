@@ -35,9 +35,9 @@ export async function connect(
       plans.push({
         period,
         price: product.price.formattedPrice,
-        purchase: async (htmlTarget) => {
+        purchase: async () => {
           check();
-          await sdk.purchase({ rcPackage: pkg, htmlTarget });
+          await sdk.purchase({ rcPackage: pkg });
         },
       });
     }

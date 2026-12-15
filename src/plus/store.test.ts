@@ -39,13 +39,13 @@ describe("Web store", () => {
       ["year", "£29"],
     ]);
     expect(sdk.purchase).not.toHaveBeenCalled();
-    await billing.plans[0].purchase({} as HTMLElement);
+    await billing.plans[0].purchase();
     expect(sdk.purchase).toHaveBeenCalledOnce();
   });
   it("rejects a stale checkout after switching accounts and supports restore", async () => {
     const old = await connect("first", true, false);
     const current = await connect("second", true, true);
-    await expect(old.plans[1].purchase({} as HTMLElement)).rejects.toThrow(
+    await expect(old.plans[1].purchase()).rejects.toThrow(
       "Account changed",
     );
     expect(current.plans).toHaveLength(0);
