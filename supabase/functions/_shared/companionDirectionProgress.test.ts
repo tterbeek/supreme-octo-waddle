@@ -50,6 +50,12 @@ describe("complete historical progress reads", () => {
     expect(read).toHaveBeenNthCalledWith(1, { start: "2026-01-01", end: "2026-10-18", offset: 0, limit: 500 });
     expect(read).toHaveBeenNthCalledWith(3, { start: "2026-01-01", end: "2026-10-18", offset: 1000, limit: 500 });
   });
+  it("still calculates supported Directions when the account also has MoveMarks", async () => {
+    const read = vi.fn(async () => ({ data: [activity("2026-10-18", 6)], error: null }));
+    const result = await loadDirectionProgress([goal("week", "move_miles"), goal("week")], "2026-10-18", read);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ metric: "distance", actual: 6 });
+  });
   it("uses the earliest required calendar start, including a cross-year week", async () => {
     const read = vi.fn(async () => ({ data: [], error: null }));
     await loadDirectionProgress([goal("week"), goal("year")], "2027-01-03", read);

@@ -35,9 +35,17 @@ export function directionPeriodRange(period: string, asOf: string) {
   return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
 }
 
+const supportedMetrics = new Set(["distance", "duration", "count"]);
+
+function supportedProgress(goals: CompanionGoal[], asOf: string) {
+  // MoveMarks require the server conversion rules. Omit progress for metrics
+  // this calculator cannot compute so other Directions can still be reflected.
+  return goals.filter(goal => supportedMetrics.has(goal.metric)).map(goal => emptyProgress(goal, asOf));
+}
+
 function emptyProgress(goal: CompanionGoal, asOf: string): DirectionProgress {
   const range = directionPeriodRange(goal.period, asOf);
-  if (!["distance", "duration", "count"].includes(goal.metric) || !Number.isFinite(Number(goal.target)) || Number(goal.target) < 0) throw new Error("Invalid Direction.");
+  if (!Number.isFinite(Number(goal.target)) || Number(goal.target) < 0) throw new Error("Invalid Direction.");
   return {
     activity_type: goal.activity_type, metric: goal.metric as DirectionProgress["metric"],
     period: goal.period as DirectionProgress["period"], unit: goal.metric === "distance" ? "km" : goal.metric === "duration" ? "min" : "activities",
@@ -59,7 +67,7 @@ function finish(progress: DirectionProgress[]) {
 }
 
 export function calculateDirectionProgress(goals: CompanionGoal[], activities: DirectionActivity[], asOf: string) {
-  const progress = goals.map(goal => emptyProgress(goal, asOf));
+  const progress = supportedProgress(goals, asOf);
   accumulate(progress, activities);
   return finish(progress);
 }
@@ -69,7 +77,7 @@ export function calculateDirectionProgress(goals: CompanionGoal[], activities: D
 export async function loadDirectionProgress(goals: CompanionGoal[], asOf: string, readPage: (page: {
   start: string; end: string; offset: number; limit: number;
 }) => PromiseLike<{ data: DirectionActivity[] | null; error: unknown }>) {
-  const progress = goals.map(goal => emptyProgress(goal, asOf));
+  const progress = supportedProgress(goals, asOf);
   if (!progress.length) return [];
   const start = progress.map(item => item.period_start).sort()[0];
   const limit = 500;
