@@ -1,7 +1,6 @@
 import { PlusRow, PlusMark } from "../plus/PlusBrand";
 import { PlusSheet } from "../plus/PlusSheet";
 import { usePlus } from "../plus/context";
-import BlockedAccounts from "../components/social/BlockedAccounts";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { IconAdjustmentsAlt, IconAi, IconDatabaseExport, IconFileShredder, IconLogout, IconReload, IconRulerMeasure, IconTemplate } from '@tabler/icons-react';
@@ -204,7 +203,6 @@ export default function SettingsPage() {
   const [savingUnit, setSavingUnit] = useState(false);
   const [unitError, setUnitError] = useState<string | null>(null);
   const [showUnitsSheet, setShowUnitsSheet] = useState(false);
-  const [showBlockedAccounts, setShowBlockedAccounts] = useState(false);
   const [showCompanionSheet, setShowCompanionSheet] = useState(false);
   const { status: plus } = usePlus();
   const [showPlus, setShowPlus] = useState(false);
@@ -324,9 +322,6 @@ export default function SettingsPage() {
 
         <div className="mt-5 space-y-5">
           {plus?.enabled && <PlusRow active={plus.active} onClick={() => setShowPlus(true)} />}
-          <div className="space-y-1.5">
-            <NavigationRow label="Profile" to="/settings/profile" icon={UserRound} />
-          </div>
 
           <div className="space-y-1.5">
             <NavigationRow
@@ -362,7 +357,6 @@ export default function SettingsPage() {
 
           <div className="space-y-1.5">
             <NavigationRow label="Social circle" to="/settings/circle" icon={Users} />
-            <ActionRow label="Blocked accounts" onClick={() => setShowBlockedAccounts(true)} />
           </div>
 
           <div className="space-y-1.5">
@@ -389,13 +383,13 @@ export default function SettingsPage() {
 
           <section aria-labelledby="account-settings" className="space-y-1.5">
             <h2 id="account-settings" className="px-3 text-sm font-semibold">Account</h2>
+            <NavigationRow label="Profile" to="/settings/profile" icon={UserRound} />
             <NavigationRow label="Delete account" to="/delete-account" icon={IconFileShredder} />
             <ActionRow label="Log out" icon={IconLogout} onClick={handleLogout} />
           </section>
         </div>
       </FormPage>
 
-      {showBlockedAccounts && <BlockedAccounts onClose={() => setShowBlockedAccounts(false)} />}
       {showCompanionSheet && <CompanionSettings onClose={() => setShowCompanionSheet(false)} />}
       {showUnitsSheet ? (
         <ModalSheet title="Units" busy={savingUnit} onClose={() => setShowUnitsSheet(false)} sheetClassName="max-w-md">

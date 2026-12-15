@@ -1,3 +1,4 @@
+import BlockedAccounts from "../components/social/BlockedAccounts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconShare } from "@tabler/icons-react";
 import { Link, useLocation } from 'react-router-dom';
@@ -20,6 +21,7 @@ export default function ManageCirclePage() {
   const { state } = useLocation();
   const returnTo = state?.circleReturnTo;
   const backTo = typeof returnTo === 'string' && /^\/circle(?:\?|$)/.test(returnTo) ? returnTo : '/settings';
+  const [showBlockedAccounts, setShowBlockedAccounts] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -295,6 +297,10 @@ export default function ManageCirclePage() {
           </div>
         )}
       </section>
+      <button type="button" className="mn-form-cancel" onClick={() => setShowBlockedAccounts(true)}>
+        Blocked accounts
+      </button>
+      {showBlockedAccounts && <BlockedAccounts onClose={() => setShowBlockedAccounts(false)} />}
       {inviteToast && (
         <Toast
           message={inviteToast}
