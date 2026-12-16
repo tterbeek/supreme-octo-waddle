@@ -1110,7 +1110,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      append_memory_story_item: { Args: { p_story: string; p_item: Json }; Returns: boolean }
       memory_story_list: { Args: { p_offset?: number }; Returns: Json }
+      save_memory_album: { Args: { p_id: string; p_title: string; p_introduction: string; p_starts_on: string | null; p_ends_on: string | null; p_cover: Json; p_items: Json; p_expected_updated_at: string | null }; Returns: undefined }
       save_memory_story: { Args: { p_id: string; p_title: string; p_introduction: string; p_starts_on: string | null; p_ends_on: string | null; p_cover: Json; p_items: Json }; Returns: undefined }
       delete_memory_story: { Args: { p_id: string }; Returns: undefined }
       set_activity_equipment: { Args: { p_activity: string; p_ids: string[] }; Returns: undefined }

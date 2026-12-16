@@ -1,3 +1,4 @@
+import StoryActionsProvider from "./features/stories/StoryActionsProvider";
 import PlusProvider from "./plus/PlusProvider";
 import DeleteAccountPage from "./pages/DeleteAccountPage";
 import SocialTermsPrompt from "./components/social/SocialTerms";
@@ -120,6 +121,7 @@ export default function App() {
   return (
     <UnitProvider>
       <PlusProvider user={user?.id}>
+        <StoryActionsProvider key={user?.id} userId={user?.id}>
         <FormNavigationGuard />
         {user && <SocialTermsPrompt key={user.id} />}
         <AnimatePresence mode="wait">
@@ -326,6 +328,7 @@ export default function App() {
             </Routes>
           </motion.div>
         </AnimatePresence>
+      </StoryActionsProvider>
       </PlusProvider>
     </UnitProvider>
   );

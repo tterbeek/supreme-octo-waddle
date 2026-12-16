@@ -1,3 +1,4 @@
+import { galleryStoryReference, useStoryActions } from "../features/stories/storyActions";
 import {
   useCallback,
   useEffect,
@@ -73,7 +74,9 @@ export default function GalleryLightbox({
   } | null>(null);
   const gallerySwipeRef = useRef<{ x: number; y: number } | null>(null);
 
+  const addToStory = useStoryActions();
   const activeItem = items[activeIndex];
+  const storyReference = !onReport ? galleryStoryReference(activeItem) : null;
 
   const activeFullImage = activeItem ? signedImages[activeItem.key] : "";
   const activeThumbImage = activeItem
@@ -531,6 +534,8 @@ export default function GalleryLightbox({
         className="absolute top-4 right-4 z-[1] flex items-center gap-2 rounded-full bg-black/55 px-2 py-1.5 text-white/95 backdrop-blur"
         data-gallery-ui
       >
+        {addToStory && storyReference && <button type="button" className="min-h-11 px-2 text-sm"
+          onClick={event => { event.stopPropagation(); addToStory(storyReference, 2001); }}>Add to Story</button>}
         {onReport && <button
           type="button"
           aria-label="Report photo"

@@ -1,3 +1,4 @@
+import { useStoryActions } from "../features/stories/storyActions";
 import ImportingActivityCard from './ImportingActivityCard';
 import ActivityPhotoPreview from './ActivityPhotoPreview';
 import ActivityRouteMap from './ActivityRouteMap';
@@ -78,6 +79,7 @@ function ReadyActivityCard({
   disableSwipe = false,
   imageLoading = "lazy",
 }: RecentActivityCardProps) {
+  const addToStory = useStoryActions();
   const [actionsOpen, setActionsOpen] = useState(false);
   const [actionDialog, setActionDialog] = useState<"share" | "delete" | "audiences" | null>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -180,11 +182,13 @@ function ReadyActivityCard({
         }}
       >
 
-        {(onShareImage || onDeleted) && <div ref={actionsRef} className="absolute right-1 top-1" onClick={event => event.stopPropagation()} data-swipe-ignore="true"
+        {(onShareImage || onDeleted || addToStory) && <div ref={actionsRef} className="absolute right-1 top-1" onClick={event => event.stopPropagation()} data-swipe-ignore="true"
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false); }}
           onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setActionsOpen(false); actionsRef.current?.querySelector("button")?.focus(); } }}>
           <button type="button" aria-label="Activity actions" aria-expanded={actionsOpen} onClick={() => setActionsOpen(value => !value)} className="p-3 rounded-full text-gray-500 hover:bg-white/50"><IconDotsVertical size={18} /></button>
           {actionsOpen && <div className="absolute right-0 top-full z-10 w-44 rounded-xl border border-warm-200 bg-warm-100 p-1 shadow-lg">
+            {addToStory && <button type="button" className="w-full text-left px-3 py-3 text-sm rounded-lg hover:bg-white/60"
+              onClick={() => { actionsRef.current?.querySelector("button")?.focus(); setActionsOpen(false); addToStory({ kind: "activity", source_id: activity.id }); }}>Add to Story</button>}
             {onShareImage && <button type="button" className="w-full flex items-center gap-2 text-left px-3 py-3 text-sm rounded-lg hover:bg-white/60" onClick={() => { actionsRef.current?.querySelector("button")?.focus(); setActionsOpen(false); setActionDialog("share"); }}><IconShare size={16} strokeWidth={1.9} aria-hidden="true" />Share</button>}
             {onDeleted && <button type="button" className="w-full flex items-center gap-2 text-left px-3 py-3 text-sm rounded-lg hover:bg-white/60" onClick={() => { actionsRef.current?.querySelector("button")?.focus(); setActionsOpen(false); setActionDialog("delete"); }}><IconTrash size={16} strokeWidth={1.9} aria-hidden="true" />Delete activity</button>}
           </div>}

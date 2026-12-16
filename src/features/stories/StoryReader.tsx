@@ -9,7 +9,7 @@ import { resolveActivityFields, type ActivityPreference } from "../../lib/resolv
 import { formatDistance, formatDurationMinutes } from "../../lib/units";
 import { NOTE_STORAGE_BUCKET, signStorageValues } from "../../services/storage.service";
 import { supabase } from "../../supabaseClient";
-import { formatStoryDate, resolveStorySources, storyKey, type Story, type StorySource } from "./storyService";
+import { albumMemories, formatStoryDate, resolveStorySources, storyKey, type MemoryPresentation, type Story, type StorySource } from "./storyService";
 
 export function StoryDates({ story }: { story: Story }) {
   if (!story.starts_on) return null;
@@ -34,21 +34,43 @@ export function StoryCover({ story, image, reader = false }: { story: Story; ima
   </div>;
 }
 
-function StoryActivity({ source, preference }: { source: StorySource; preference?: ActivityPreference }) {
+function StoryActivity({ source, preference, presentation, photos, renderPhoto }: {
+  source: StorySource;
+  preference?: ActivityPreference;
+  presentation?: MemoryPresentation;
+  photos: StorySource[];
+  renderPhoto: (photo: StorySource, feature?: boolean) => React.ReactNode;
+}) {
   const { unitSystem } = useUnitSystem();
-  const activity = source.activity!;
+  const activity = source.activity ?? source.parent!;
   const fields = resolveActivityFields(activity.type, preference).defaultFields;
   const metrics = [
     fields.includes("distance_km") && activity.distance_km != null ? formatDistance(activity.distance_km, unitSystem) : null,
     fields.includes("duration_min") && activity.duration_min != null ? formatDurationMinutes(activity.duration_min) : null,
   ].filter(Boolean);
-  return <article className="space-y-2">
-    <p className="text-sm text-movenotes-muted">{formatStoryDate(source.date)}</p>
-    <h3 className="font-playfair text-xl break-words">{source.title}</h3>
-    {activity.notes && <p className="whitespace-pre-wrap break-words">{activity.notes}</p>}
-    {!!metrics.length && <p className="text-sm text-movenotes-muted">{metrics.join(" · ")}</p>}
-    {activity.route_polyline && <ActivityRouteMap activityId={activity.id} source={activity.source ?? "manual"}
+  const title = source.activity ? source.title : activity.title || source.title.replace(/^Photo \d+ · /, "");
+  const route = source.activity && !presentation?.hideRoute && activity.route_polyline;
+  const note = !presentation?.hideNote && activity.notes;
+  const feature = photos.length === 1 && !route;
+  return <article className="space-y-3">
+    {feature ? <div className="relative isolate overflow-hidden rounded-2xl bg-movenotes-primary/10">
+      {renderPhoto(photos[0], true)}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-4 pb-4 pt-12 text-white">
+        <h3 className="break-words font-playfair text-xl">{title}</h3>
+        <p className="text-sm">{formatStoryDate(source.date)}</p>
+      </div>
+    </div> : <header className="space-y-1">
+      <p className="text-sm text-movenotes-muted">{formatStoryDate(source.date)}</p>
+      <h3 className="break-words font-playfair text-xl">{title}</h3>
+    </header>}
+    {route && <ActivityRouteMap activityId={activity.id} source={activity.source ?? "manual"}
       polyline={activity.route_polyline} checkedAt={activity.route_checked_at} />}
+    {!feature && photos.length > 0 && <div className={photos.length > 1 ? "grid grid-cols-2 items-start gap-2 sm:gap-4" : ""}>
+      {photos.map(photo => renderPhoto(photo))}
+    </div>}
+    {note && <p className="whitespace-pre-wrap break-words leading-relaxed">{note}</p>}
+    {!presentation?.hideMetrics && source.activity && !!metrics.length && <p className="text-sm text-movenotes-muted">{metrics.join(" · ")}</p>}
+    {presentation?.commentary && <p className="whitespace-pre-wrap break-words font-playfair italic leading-relaxed">{presentation.commentary}</p>}
   </article>;
 }
 
@@ -65,8 +87,8 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
   owner: string;
   canEdit: boolean;
   onClose: () => void;
-  onEdit: (sources: Map<string, StorySource>) => void;
-  onDelete: () => void;
+  onEdit?: (sources: Map<string, StorySource>) => void;
+  onDelete?: () => void;
 }) {
   const [value, setValue] = useState<{ sources: Map<string, StorySource>; urls: Record<string, string>; preferences: ActivityPreference[] }>();
   const [error, setError] = useState(false);
@@ -76,10 +98,10 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
     let current = true;
     setError(false);
     void Promise.all([
-      resolveStorySources(owner, story.items),
+      resolveStorySources(owner, [...story.items, ...(story.cover ? [story.cover] : [])]),
       supabase.from("activity_preferences").select("activity_type,default_metric").eq("user_id", owner),
     ]).then(async ([sources, preferences]) => {
-      const paths = [...sources.values()].flatMap(source => source.image ? [source.image] : []);
+      const paths = [...sources.values()].flatMap(source => [source, ...(source.photos ?? [])].flatMap(photo => photo.image ? [photo.image] : []));
       const urls = await signStorageValues(paths).catch(() => ({} as Record<string, string>));
       if (current) setValue({
         sources, urls, preferences: (preferences.data ?? []).filter((row): row is ActivityPreference =>
@@ -90,39 +112,43 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
   }, [owner, story, retry]);
 
   const cover = story.cover && value?.sources.get(storyKey(story.cover))?.image;
-  const ordered = story.items.flatMap(item => {
-    const source = value?.sources.get(storyKey(item));
-    return source ? [source] : [];
-  });
-  const photos = ordered.flatMap(source => source.image ? [{
-    key: storyKey(source.reference), imagePath: source.image, thumbPath: source.thumb ?? source.image,
-    photoId: source.reference.source_id, activity: null,
-  }] : []);
+  const ordered = albumMemories(story.items, value?.sources ?? new Map());
+  const pictures = ordered.flatMap(({source, photos}) => source.image ? [source] : photos);
+  const galleryPhotos = [...new Map(pictures.map(source => [storyKey(source.reference), source])).values()].map(source => ({
+    key: storyKey(source.reference), imagePath: source.image ?? null, thumbPath: source.thumb ?? source.image ?? null,
+    photoId: source.reference.kind === "legacy_photo" ? `legacy-${source.reference.source_id}` : source.reference.source_id, activity: source.parent,
+  }));
+  function renderPhoto(source: StorySource) {
+    const key = storyKey(source.reference);
+    return <ReaderPhoto key={key} source={source} url={source.image ? value?.urls[source.image] : undefined}
+      onOpen={() => gallery.openGallery(galleryPhotos, galleryPhotos.findIndex(photo => photo.key === key))} />;
+  }
 
-  return <ModalSheet title="Story" presentation="fullscreen" sheetClassName="w-full" onClose={onClose}>
+  return <ModalSheet title={onDelete ? "Story" : "Story preview"} presentation="fullscreen" sheetClassName="w-full" onClose={onClose}>
     <div className="mx-auto max-w-3xl space-y-6 pb-4">
       <StoryCover story={story} image={cover ? value?.urls[cover] : undefined} reader />
       {story.introduction && <p className="whitespace-pre-wrap break-words text-base leading-relaxed sm:text-lg">{story.introduction}</p>}
       {!value && !error && <p role="status">Opening Story…</p>}
       {error && <p role="alert">Couldn't open the memories in this Story. <button className="min-h-11 underline" onClick={() => setRetry(number => number + 1)}>Retry</button></p>}
       <div className="space-y-7">
-        {ordered.map(source => {
-          const key = storyKey(source.reference);
-          if (source.activity) return <StoryActivity key={key} source={source}
-            preference={value?.preferences.find(pref => pref.activity_type === source.activity?.type)} />;
-          if (source.image) return <ReaderPhoto key={key} source={source} url={value?.urls[source.image]}
-            onOpen={() => gallery.openGallery(photos, photos.findIndex(photo => photo.key === key))} />;
+        {ordered.map(({source, reference, photos}) => {
+          const key = storyKey(reference);
+          const type = (source.activity ?? source.parent)?.type;
+          if (type) return <StoryActivity key={key} source={source} photos={source.image ? [source] : photos}
+            renderPhoto={renderPhoto} presentation={reference.presentation}
+            preference={value?.preferences.find(pref => pref.activity_type === type)} />;
           return <article key={key} className="space-y-2">
             <p className="text-sm text-movenotes-muted">Journal entry · {formatStoryDate(source.date)}</p>
             <p className="whitespace-pre-wrap break-words">{source.text}</p>
+            {reference.presentation?.commentary && <p className="whitespace-pre-wrap font-playfair italic">{reference.presentation.commentary}</p>}
           </article>;
         })}
       </div>
-      {value && ordered.length < story.items.length && <p className="text-sm text-movenotes-muted">Some items are no longer available.</p>}
-      <div className="flex flex-wrap gap-4 border-t border-movenotes-border pt-3">
-        {canEdit && value && <button className="min-h-11 text-sm font-medium underline" type="button" onClick={() => onEdit(value.sources)}>Edit Story</button>}
+      {value && story.items.some(item => !value.sources.has(storyKey(item))) && <p className="text-sm text-movenotes-muted">Some items are no longer available.</p>}
+      {onDelete && <div className="flex flex-wrap gap-4 border-t border-movenotes-border pt-3">
+        {canEdit && value && onEdit && <button className="min-h-11 text-sm font-medium underline" type="button" onClick={() => onEdit(value.sources)}>Edit Story</button>}
         <button className="min-h-11 text-sm text-movenotes-muted underline" type="button" onClick={onDelete}>Delete Story</button>
-      </div>
+      </div>}
     </div>
     <GalleryLightbox open={gallery.open} items={gallery.items} activeIndex={gallery.activeIndex}
       onActiveIndexChange={gallery.setActiveIndex} onClose={gallery.closeGallery} signedImages={gallery.signedImages} signedThumbs={gallery.signedThumbs} />

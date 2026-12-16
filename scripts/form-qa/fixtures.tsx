@@ -1,3 +1,5 @@
+import StoryActionsProvider from "../../src/features/stories/StoryActionsProvider";
+import JournalEntryCard from "../../src/components/JournalEntryCard";
 import StoriesPage from "../../src/pages/StoriesPage";
 import { PlusContext } from "../../src/plus/context";
 import DeleteAccountPage from "../../src/pages/DeleteAccountPage";
@@ -283,7 +285,12 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
 };
 (supabase as any).rpc = async (name: string, args: any) => {
   if (name === "memory_story_list") return { data: qa.stories ?? [], error: null };
-  if (name === "save_memory_story") {
+  if (name === "append_memory_story_item") {
+    const target = qa.stories.find((story: { id: string }) => story.id === args.p_story);
+    target.items.push(args.p_item);
+    return { data: true, error: null };
+  }
+  if ((name === "save_memory_story" || name === "save_memory_album")) {
     const { p_id: id, p_title: title, p_introduction: introduction, p_starts_on: starts_on, p_ends_on: ends_on, p_cover: cover, p_items: items } = args;
     qa.stories = [{ id, title, introduction, starts_on, ends_on, cover, items }, ...(qa.stories ?? []).filter((row: { id: string }) => row.id !== id)];
     return { data: null, error: null };
@@ -616,6 +623,14 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     case "onboarding":
     case "welcome": return <Welcome userId={`fictional-welcome-${name}-${Date.now()}`} newAccount onStart={() => saved()} />;
     case "empty-journal": return <EmptyJournal userId={user.id} onStart={() => saved()} />;
+    case "album-context": return <PlusContext.Provider value={{ status: {
+      user: user.id, enabled: true, active: true, count: 1, dismissed: false,
+      sandbox: true, checked: null, until: null, store: null, renewing: false,
+    }, refresh: () => {} }}>
+      <StoryActionsProvider userId={user.id}>
+        <JournalEntryCard entry={{ id: "fictional-journal", entry_type: "journal_note", text: "The woods were quiet." }} onClick={() => {}} />
+      </StoryActionsProvider>
+    </PlusContext.Provider>;
     case "first-memory": return <DiscoveryHint id="first_activity_memory" onExplore={saved} />;
     case "add-choice": return <AddBottomSheet open onClose={close} onSelectActivity={saved} onSelectJournalEntry={saved} />;
     case "type-choice": return <SelectActivityTypeModal open onClose={close} onSelect={saved} />;

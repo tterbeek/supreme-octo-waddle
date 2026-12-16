@@ -1,3 +1,4 @@
+import { useStoryActions } from "../stories/storyActions";
 import { PhotoAllowance } from "../../plus/PlusSheet";
 import FormTextarea from "../../components/forms/FormTextarea";
 import { useState } from "react";
@@ -85,6 +86,7 @@ export default function EditActivityModal({
     onDeleted,
   });
   const [showEquipmentDialog, setShowEquipmentDialog] = useState(false);
+  const addToStory = useStoryActions();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const supportsDistanceField =
     defaultFields.includes("distance_km") || optionalFields.includes("distance_km");
@@ -117,6 +119,11 @@ export default function EditActivityModal({
       <ModalSheet title={reflectionOnly ? "Add reflection" : "Edit activity"} onClose={onClose} busy={saving || deleting || uploading} ready={ready}
         draft={{ title, date, distanceDisplay, duration, feelingDuring, feelingAfter, effort, selectedEquipmentIds, note, selectedFiles, removeExistingPhotos, saveAsPreset, presetName: saveAsPreset ? presetName : null }}>
         <div className="space-y-5">
+          {!reflectionOnly && ready && addToStory && <details className="text-sm">
+            <summary className="cursor-pointer">Activity actions</summary>
+            <button type="button" disabled={saving || deleting || uploading} className="min-h-11 underline"
+              onClick={() => addToStory({ kind: "activity", source_id: activity.id })}>Add to Story</button>
+          </details>}
           {!reflectionOnly && (
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0 flex-1">

@@ -1,9 +1,12 @@
+import { MoreHorizontal } from "lucide-react";
+import { useStoryActions } from "../features/stories/storyActions";
 type JournalEntryCardProps = {
   entry: any;
   onClick?: () => void;
 };
 
 export default function JournalEntryCard({ entry, onClick }: JournalEntryCardProps) {
+  const addToStory = useStoryActions();
   const isTinyTweakReflection = entry.entry_type === "tiny_tweak_reflection";
   const isJournalNote = entry.entry_type === "journal_note";
   const label = isTinyTweakReflection ? "Tiny tweak" : "Journal entry";
@@ -59,9 +62,23 @@ export default function JournalEntryCard({ entry, onClick }: JournalEntryCardPro
 
   if (isJournalNote && onClick) {
     return (
-      <button type="button" onClick={onClick} className={`${cardClassName} block text-left`}>
-        {content}
-      </button>
+      <div className="relative">
+        <button type="button" onClick={onClick} className={`${cardClassName} block text-left ${addToStory ? "pr-14" : ""}`}>
+          {content}
+        </button>
+        {addToStory && typeof entry.id === "string" && <details className="absolute right-2 top-2">
+          <summary className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full" aria-label="Journal entry actions">
+            <MoreHorizontal size={18} aria-hidden />
+          </summary>
+          <button type="button" className="absolute right-0 z-10 min-h-11 whitespace-nowrap rounded-lg border border-movenotes-border bg-movenotes-surface px-3 text-sm shadow"
+            onClick={event => {
+              const menu = event.currentTarget.closest("details");
+              menu?.removeAttribute("open");
+              menu?.querySelector("summary")?.focus();
+              addToStory({ kind: "journal", source_id: entry.id });
+            }}>Add to Story</button>
+        </details>}
+      </div>
     );
   }
 

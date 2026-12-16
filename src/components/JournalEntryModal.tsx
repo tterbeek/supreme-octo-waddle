@@ -1,3 +1,4 @@
+import { useStoryActions } from "../features/stories/storyActions";
 import FormTextarea from "./forms/FormTextarea";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
@@ -81,6 +82,7 @@ export default function JournalEntryModal({
     onClose();
   };
 
+  const addToStory = useStoryActions();
   if (!open) return null;
 
   return (
@@ -121,6 +123,9 @@ export default function JournalEntryModal({
       >
         {saving ? "Saving..." : "Save"}
       </button></FormActions>
+
+      {isEditMode && entry?.id && addToStory && <button type="button" disabled={saving || deleting} className="min-h-11 text-sm underline"
+        onClick={() => addToStory({ kind: "journal", source_id: entry.id })}>Add to Story</button>}
 
       {isEditMode && (
         <button

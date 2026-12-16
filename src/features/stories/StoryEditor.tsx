@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Camera, MapPin, X } from "lucide-react";
+import { ACTIVITY_TYPES } from "../../config/activityTypes";
+import StoryReader from "./StoryReader";
 import ModalSheet from "../../components/ModalSheet";
 import { signStorageValues } from "../../services/storage.service";
 import {
-  formatStoryDate, isStoryPhoto, PICKER_PAGE_SIZE, saveStory, storyChoices, storyKey,
-  type Story, type StorySource,
+  albumMemories, formatStoryDate, isStoryPhoto, photoIdentity, PICKER_PAGE_SIZE, saveStory, storyChoices, storyKey,
+  type MemoryPresentation, type Story, type StorySource,
 } from "./storyService";
 
 const itemButton = "flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-movenotes-primary/10 disabled:opacity-30";
@@ -27,6 +29,9 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
   });
   const [known, setKnown] = useState(sources);
   const [kind, setKind] = useState<"activity" | "journal">("activity");
+  const [filters, setFilters] = useState({ from: "", to: "", type: "" });
+  const [preview, setPreview] = useState(false);
+  const [dragged, setDragged] = useState<number>();
   const [choices, setChoices] = useState<StorySource[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [more, setMore] = useState(false);
@@ -42,20 +47,22 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
     const current = ++ticket.current;
     setLoading(true);
     setLoadError(false);
+    if (!page) { setMore(false); setChoices([]); }
     try {
-      const result = await storyChoices(owner, kind, page);
+      const result = await storyChoices(owner, kind, page, filters);
       if (current !== ticket.current) return;
       offset.current = page;
       setMore(result.more);
       setChoices(previous => page ? [...previous, ...result.choices] : result.choices);
-      const signed = await signStorageValues(result.choices.flatMap(choice => choice.thumb ? [choice.thumb] : [])).catch(() => ({}));
+      const signed = await signStorageValues([...result.choices, ...sources.values()]
+        .flatMap(choice => [choice, ...(choice.photos ?? [])].flatMap(photo => photo.thumb ? [photo.thumb] : []))).catch(() => ({}));
       if (current === ticket.current) setUrls(previous => ({ ...previous, ...signed }));
     } catch {
       if (current === ticket.current) setLoadError(true);
     } finally {
       if (current === ticket.current) setLoading(false);
     }
-  }, [kind, owner]);
+  }, [kind, owner, filters, sources]);
 
   useEffect(() => {
     void load(0);
@@ -69,21 +76,32 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
   }
   function remove(index: number) {
     setDraft(previous => {
-      const removed = storyKey(previous.items[index]);
       return {
         ...previous,
         items: previous.items.filter((_, position) => position !== index),
-        cover: previous.cover && storyKey(previous.cover) === removed ? null : previous.cover,
       };
     });
   }
-  function move(index: number, step: number) {
+  function reorder(from: number, to: number) {
+    if (from === to) return;
     setDraft(previous => {
       const items = [...previous.items];
-      [items[index], items[index + step]] = [items[index + step], items[index]];
+      const [item] = items.splice(from, 1);
+      items.splice(to, 0, item);
       return { ...previous, items };
     });
   }
+  function customise(index: number, update: Partial<MemoryPresentation>) {
+    setDraft(previous => ({
+      ...previous,
+      items: previous.items.map((item, position) => position === index
+        ? { ...item, presentation: { ...item.presentation, ...update } }
+        : item),
+    }));
+  }
+  const coverPhotos = new Map([...known.values(), ...choices].flatMap(source =>
+    (source.image ? [source] : source.photos ?? []).map(photo => [storyKey(photo.reference), photo] as const)));
+  const visible = new Set(albumMemories(draft.items, known).map(({reference}) => storyKey(reference)));
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!canSave || savingRef.current || !draft.title.trim()) return;
@@ -101,14 +119,16 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
       const code = failure && typeof failure === "object" && "code" in failure ? failure.code : null;
       setError(code === "42501"
         ? "An active MoveNotes Plus membership is required to save this Story."
-        : "Couldn't save the Story. If an item was deleted, remove it and try again.");
+        : code === "40001"
+          ? "This Story changed while you were editing. Reopen it before saving so new memories are kept."
+          : "Couldn't save the Story. If a cover or item was deleted, remove it and try again.");
     } finally {
       savingRef.current = false;
       setSaving(false);
     }
   }
 
-  return <ModalSheet title={original ? "Edit Story" : "New Story"} draft={draft} busy={saving} onClose={onClose}
+  return <><ModalSheet title={original ? "Edit Story" : "New Story"} draft={draft} busy={saving} onClose={onClose}
     footer={<button className="mn-primary w-full" form="story-editor" type="submit" disabled={!canSave || saving || !draft.title.trim()}>
       {saving ? "Saving…" : "Save Story"}
     </button>}>
@@ -134,26 +154,73 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
         </label>
         {draft.items.length > 0 && <section className="space-y-2">
           <h3 className="font-semibold">In your Story</h3>
-          <ol className="divide-y divide-movenotes-border">
+          <ol className="space-y-3">
             {draft.items.map((item, index) => {
               const key = storyKey(item);
-              const name = known.get(key)?.title ?? "Unavailable item";
-              return <li key={key} className="flex items-center gap-1">
-                <span className="line-clamp-2 min-w-0 flex-1 text-sm">{name}</span>
-                <button type="button" className={itemButton} aria-label={`Move ${name} up`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp size={16} aria-hidden /></button>
-                <button type="button" className={itemButton} aria-label={`Move ${name} down`} disabled={index === draft.items.length - 1} onClick={() => move(index, 1)}><ArrowDown size={16} aria-hidden /></button>
-                <button type="button" className={itemButton} aria-label={`Remove ${name}`} onClick={() => remove(index)}><X size={16} aria-hidden /></button>
+              const source = known.get(key);
+              const photo = source?.photos?.[0] ?? source;
+              const name = source?.title ?? "Unavailable item";
+              const options = item.presentation ?? {};
+              return <li key={key} className="rounded-xl border border-movenotes-border p-3"
+                onDragOver={event => event.preventDefault()} onDrop={event => {
+                  event.preventDefault();
+                  if (dragged !== undefined) reorder(dragged, index);
+                  setDragged(undefined);
+                }}>
+                <div className="flex flex-wrap items-center gap-1">
+                  {photo?.thumb && urls[photo.thumb] && <img src={urls[photo.thumb]} className="size-12 rounded-lg object-cover" alt="" loading="lazy" />}
+                  <span draggable onDragStart={event => { event.dataTransfer.setData("text/plain", key); setDragged(index); }}
+                    onDragEnd={() => setDragged(undefined)} className="min-w-[7rem] flex-1 cursor-grab text-sm font-medium">{name}</span>
+                  <button type="button" className={itemButton} aria-label={`Move ${name} up`} disabled={index === 0} onClick={() => reorder(index, index - 1)}><ArrowUp size={16} aria-hidden /></button>
+                  <button type="button" className={itemButton} aria-label={`Move ${name} down`} disabled={index === draft.items.length - 1} onClick={() => reorder(index, index + 1)}><ArrowDown size={16} aria-hidden /></button>
+                  <button type="button" className={itemButton} aria-label={`Remove ${name}`} onClick={() => remove(index)}><X size={16} aria-hidden /></button>
+                </div>
+                {!visible.has(key) && source && <p className="text-xs text-movenotes-muted">Already shown with its activity.</p>}
+                {source && <details className="mt-1 text-sm">
+                  <summary className="cursor-pointer py-2">Customise memory</summary>
+                  {(source.activity || source.parent) && <div className="flex flex-wrap gap-x-4 gap-y-2 pb-2">
+                    {(["hideNote", "hideRoute", "hideMetrics"] as const).map((field, position) => (source.activity || position === 0) && <label key={field} className="flex items-center gap-2">
+                      <input type="checkbox" checked={!options[field]} onChange={event => customise(index, { [field]: !event.target.checked })} />
+                      {["Original note", "Route", "Preferred metrics"][position]}
+                    </label>)}
+                  </div>}
+                  {!!source.photos?.length && <div className="flex flex-wrap gap-2 pb-2">
+                    {source.photos.map(photo => {
+                      const identity = photoIdentity(photo.reference);
+                      const excluded = options.excludedPhotos ?? [];
+                      return <label key={identity} className="flex items-center gap-1 rounded-lg border border-movenotes-border p-2">
+                        <input type="checkbox" aria-label={`Include ${photo.title}`} checked={!excluded.includes(identity)}
+                          onChange={event => customise(index, { excludedPhotos: event.target.checked
+                            ? excluded.filter(id => id !== identity) : [...excluded, identity] })} />
+                        {photo.thumb && urls[photo.thumb] ? <img src={urls[photo.thumb]} className="size-12 rounded object-cover" alt="" /> : <Camera size={20} aria-hidden />}
+                      </label>;
+                    })}
+                  </div>}
+                  <label className="block space-y-1">Story commentary (optional)
+                    <textarea className={inputClass} rows={2} maxLength={4000} value={options.commentary ?? ""}
+                      onChange={event => customise(index, { commentary: event.target.value })} />
+                  </label>
+                </details>}
               </li>;
             })}
           </ol>
-          {draft.items.some(isStoryPhoto) && <label className="block space-y-1">Cover photo (optional)
-            <select className={inputClass} value={draft.cover ? storyKey(draft.cover) : ""}
-              onChange={event => setDraft({ ...draft, cover: draft.items.find(item => storyKey(item) === event.target.value) ?? null })}>
-              <option value="">No cover photo</option>
-              {draft.items.filter(isStoryPhoto).map(item => <option key={storyKey(item)} value={storyKey(item)}>{known.get(storyKey(item))?.title}</option>)}
-            </select>
-          </label>}
         </section>}
+        <section className="space-y-2">
+          <h3 className="font-semibold">Cover photograph</h3>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="min-h-11 rounded-lg border border-movenotes-border px-2 text-sm" aria-pressed={!draft.cover} onClick={() => setDraft({ ...draft, cover: null })}>No cover</button>
+            {[...coverPhotos.values()].map(photo => <button key={storyKey(photo.reference)} type="button"
+              aria-label={`Use ${photo.title} as cover`} aria-pressed={!!draft.cover && storyKey(draft.cover) === storyKey(photo.reference)}
+              className={`min-h-11 min-w-11 rounded-lg border p-1 ${draft.cover && storyKey(draft.cover) === storyKey(photo.reference) ? "border-movenotes-primary ring-2 ring-movenotes-primary" : "border-movenotes-border"}`}
+              onClick={() => {
+                setKnown(previous => new Map(previous).set(storyKey(photo.reference), photo));
+                setDraft({ ...draft, cover: photo.reference });
+              }}>
+              {photo.thumb && urls[photo.thumb] ? <img src={urls[photo.thumb]} alt="" loading="lazy" className="size-12 rounded object-cover" /> : <Camera size={20} aria-hidden />}
+            </button>)}
+          </div>
+        </section>
+        <button type="button" className="min-h-11 font-medium underline" onClick={() => setPreview(true)}>Preview Story</button>
         <section className="space-y-2">
           <h3 className="font-semibold">Add memories</h3>
           <div className="flex gap-2" role="group" aria-label="Memory type">
@@ -163,19 +230,51 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
               {option === "activity" ? "Activities & photos" : "Journal entries"}
             </button>)}
           </div>
-          <ul className="divide-y divide-movenotes-border">
-            {choices.map(choice => {
+          <div className="grid gap-2 sm:grid-cols-3">
+            <label>From <input type="date" className={inputClass} value={filters.from}
+              onChange={event => setFilters({ ...filters, from: event.target.value })} /></label>
+            <label>To <input type="date" className={inputClass} value={filters.to}
+              onChange={event => setFilters({ ...filters, to: event.target.value })} /></label>
+            {kind === "activity" && <label>Activity type <select className={inputClass} value={filters.type}
+              onChange={event => setFilters({ ...filters, type: event.target.value })}>
+              <option value="">All activities</option>
+              {Object.entries(ACTIVITY_TYPES).map(([type, config]) => <option key={type} value={type}>{config.label}</option>)}
+            </select></label>}
+          </div>
+          <ul className="space-y-2">
+            {choices.filter(choice => !isStoryPhoto(choice.reference)).map(choice => {
               const key = storyKey(choice.reference);
-              return <li key={key} className="flex items-center gap-2 py-1">
-                {choice.thumb && urls[choice.thumb] && <img src={urls[choice.thumb]} className="size-10 rounded-md object-cover" alt="" loading="lazy" />}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{choice.title}</p>
-                  <p className="text-xs text-movenotes-muted">{formatStoryDate(choice.date)}</p>
+              const photo = choice.photos?.[0];
+              const type = choice.activity && ACTIVITY_TYPES[choice.activity.type];
+              return <li key={key} className="rounded-xl border border-movenotes-border p-2">
+                <div className="flex items-center gap-2">
+                  {photo?.thumb && urls[photo.thumb]
+                    ? <img src={urls[photo.thumb]} className="size-14 rounded-lg object-cover" alt="" loading="lazy" />
+                    : type && <type.Icon size={25} aria-hidden />}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{choice.title}</p>
+                    <p className="text-xs text-movenotes-muted">{type && `${type.label} · `}{formatStoryDate(choice.date)}</p>
+                    {choice.activity?.notes && <p className="line-clamp-2 text-xs">{choice.activity.notes}</p>}
+                    {choice.activity?.route_polyline && <span className="inline-flex items-center gap-1 text-xs"><MapPin size={13} aria-hidden />Route</span>}
+                  </div>
+                  <button type="button" className="min-h-11 px-2 text-sm font-medium" aria-pressed={selected.has(key)}
+                    aria-label={`${selected.has(key) ? "Remove" : "Add"} ${choice.title}`}
+                    onClick={() => selected.has(key) ? remove(draft.items.findIndex(item => storyKey(item) === key)) : add(choice)}>
+                    {selected.has(key) ? "Selected" : "Add"}
+                  </button>
                 </div>
-                <button type="button" className="min-h-11 px-2 text-sm font-medium disabled:opacity-60"
-                  aria-label={`Add ${choice.title}`} disabled={selected.has(key)} onClick={() => add(choice)}>
-                  {selected.has(key) ? "Added" : "Add"}
-                </button>
+                {!!choice.photos?.length && <details className="mt-1 text-xs">
+                  <summary className="cursor-pointer p-2">Select individual photos</summary>
+                  <div className="flex flex-wrap gap-2">{choice.photos.map(photo => {
+                    const photoKey = storyKey(photo.reference);
+                    const included = draft.items.find(item => storyKey(item) === key);
+                    const bundled = included && !included.presentation?.excludedPhotos?.includes(photoIdentity(photo.reference));
+                    return <button key={photoKey} type="button" className="min-h-11 min-w-11 rounded-lg border border-movenotes-border p-1 disabled:opacity-60"
+                      aria-label={`Add ${photo.title}`} aria-pressed={!!bundled || selected.has(photoKey)} disabled={!!bundled || selected.has(photoKey)} onClick={() => add(photo)}>
+                      {photo.thumb && urls[photo.thumb] ? <img src={urls[photo.thumb]} alt="" loading="lazy" className="size-12 rounded object-cover" /> : <Camera size={20} aria-hidden />}
+                    </button>;
+                  })}</div>
+                </details>}
               </li>;
             })}
           </ul>
@@ -188,5 +287,6 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
       {!canSave && <p role="status">Editing is available with MoveNotes Plus.</p>}
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
     </form>
-  </ModalSheet>;
+    {preview && <StoryReader story={draft} owner={owner} canEdit={false} onClose={() => setPreview(false)} />}
+  </ModalSheet></>;
 }

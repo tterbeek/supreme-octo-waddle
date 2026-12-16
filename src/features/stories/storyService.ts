@@ -6,15 +6,25 @@ import { supabase } from "../../supabaseClient";
 const activitySelection = "id,date,created_at,type,title,notes,distance_km,duration_min,source,route_polyline,route_checked_at,note_image_url,note_thumb_image_url,photos:activity_photos(id,image_path,thumb_path,sort_order,created_at)";
 const journalSelection = "id,text,created_at";
 
+export type MemoryPresentation = {
+  excludedPhotos?: string[];
+  hideNote?: boolean;
+  hideRoute?: boolean;
+  hideMetrics?: boolean;
+  commentary?: string;
+};
+
 export type StoryReference = {
   kind: "activity" | "photo" | "legacy_photo" | "journal";
   source_id: string;
   legacy_path?: string;
+  presentation?: MemoryPresentation;
 };
 export type Story = {
   id: string;
   title: string;
   introduction: string;
+  updated_at?: string;
   starts_on: string | null;
   ends_on: string | null;
   cover: StoryReference | null;
@@ -29,6 +39,8 @@ export type StorySource = {
   thumb?: string;
   text?: string;
   activity?: Activity;
+  parent?: Activity;
+  photos?: StorySource[];
 };
 
 export const storyKey = ({ kind, source_id, legacy_path }: StoryReference) => JSON.stringify([kind, source_id, legacy_path ?? null]);
@@ -41,16 +53,17 @@ type ActivityWithPhotos = Activity & { note_image_url: string | null; note_thumb
 function activitySources(activity: ActivityWithPhotos): StorySource[] {
   const title = activity.title || ACTIVITY_TYPES[activity.type]?.label || "Activity";
   const photos = getActivityPhotos(activity);
+  const albumPhotos = photos.flatMap((photo, index): StorySource[] => {
+    const path = photo.image_path || photo.thumb_path;
+    if (!path) return [];
+    const reference: StoryReference = activity.photos.length
+      ? { kind: "photo", source_id: photo.id }
+      : { kind: "legacy_photo", source_id: activity.id, legacy_path: path };
+    return [{ reference, parent: activity, title: `Photo ${index + 1} · ${title}`, date: activity.date, image: path, thumb: photo.thumb_path || path }];
+  });
   return [
-    { reference: { kind: "activity", source_id: activity.id }, title, date: activity.date, activity },
-    ...photos.flatMap((photo, index): StorySource[] => {
-      const path = photo.image_path || photo.thumb_path;
-      if (!path) return [];
-      const reference: StoryReference = activity.photos.length
-        ? { kind: "photo", source_id: photo.id }
-        : { kind: "legacy_photo", source_id: activity.id, legacy_path: path };
-      return [{ reference, title: `Photo ${index + 1} · ${title}`, date: activity.date, image: path, thumb: photo.thumb_path || path }];
-    }),
+    { reference: { kind: "activity", source_id: activity.id }, title, date: activity.date, activity, photos: albumPhotos },
+    ...albumPhotos,
   ];
 }
 
@@ -68,7 +81,7 @@ export async function listStories(offset: number) {
 }
 
 export async function saveStory(story: Story) {
-  const { error } = await supabase.rpc("save_memory_story", {
+  const { error } = await supabase.rpc("save_memory_album", {
     p_id: story.id,
     p_title: story.title,
     p_introduction: story.introduction,
@@ -76,6 +89,7 @@ export async function saveStory(story: Story) {
     p_ends_on: story.ends_on,
     p_cover: story.cover as Json,
     p_items: story.items as Json,
+    p_expected_updated_at: story.updated_at ?? null,
   });
   if (error) throw error;
 }
@@ -85,17 +99,46 @@ export async function deleteStory(id: string) {
   if (error) throw error;
 }
 
-export async function storyChoices(owner: string, kind: "activity" | "journal", offset: number) {
+export async function appendStoryItem(story: string, reference: StoryReference) {
+  const { data, error } = await supabase.rpc("append_memory_story_item", { p_story: story, p_item: reference as Json });
+  if (error) throw error;
+  return data;
+}
+
+export const photoIdentity = (reference: StoryReference) => reference.legacy_path ?? reference.source_id;
+
+export function albumMemories(items: StoryReference[], sources: Map<string, StorySource>) {
+  const activities = new Map(items.filter(item => item.kind === "activity").map(item => [item.source_id, item]));
+  return items.flatMap(reference => {
+    const source = sources.get(storyKey(reference));
+    if (!source) return [];
+    const parent = source.parent && activities.get(source.parent.id);
+    // Standalone selections already included in a full memory only appear once.
+    if (parent) {
+      const currentPhoto = sources.get(storyKey(parent))?.photos?.find(photo => photo.image === source.image);
+      if (currentPhoto && !parent.presentation?.excludedPhotos?.includes(photoIdentity(currentPhoto.reference))) return [];
+    }
+    const photos = (source.photos ?? []).filter(photo => !reference.presentation?.excludedPhotos?.includes(photoIdentity(photo.reference)));
+    return [{ reference, source, photos }];
+  });
+}
+
+export async function storyChoices(owner: string, kind: "activity" | "journal", offset: number,
+  filters?: { from: string; to: string; type: string }) {
   const end = offset + PICKER_PAGE_SIZE - 1;
   if (kind === "journal") {
-    const { data, error } = await supabase.from("journal_entries").select(journalSelection)
-      .eq("user_id", owner).eq("entry_type", "journal_note")
-      .order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, end);
+    let query = supabase.from("journal_entries").select(journalSelection).eq("user_id", owner).eq("entry_type", "journal_note");
+    if (filters?.from) query = query.gte("created_at", `${filters.from}T00:00:00`);
+    if (filters?.to) query = query.lte("created_at", `${filters.to}T23:59:59.999999`);
+    const { data, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, end);
     if (error) throw error;
     return { choices: data.map(journalSource), more: data.length === PICKER_PAGE_SIZE };
   }
-  const { data, error } = await supabase.from("activities").select(activitySelection).eq("user_id", owner)
-    .order("date", { ascending: false }).order("id", { ascending: false }).range(offset, end);
+  let query = supabase.from("activities").select(activitySelection).eq("user_id", owner);
+  if (filters?.from) query = query.gte("date", filters.from);
+  if (filters?.to) query = query.lte("date", filters.to);
+  if (filters?.type) query = query.eq("type", filters.type);
+  const { data, error } = await query.order("date", { ascending: false }).order("id", { ascending: false }).range(offset, end);
   if (error) throw error;
   return { choices: data.flatMap(activitySources), more: data.length === PICKER_PAGE_SIZE };
 }

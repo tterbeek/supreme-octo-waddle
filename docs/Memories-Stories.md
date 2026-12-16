@@ -1,10 +1,10 @@
 # Memories Stories
 
-Open **Stories +** beside **Timeline** in the Memories navigation in the PWA or Capacitor app. Stories are private collections of existing activities, photos and standalone Journal entries. Plus members can create and edit them. A title is enough to start. Existing Stories remain readable and deletable after membership expires.
+Open **Stories +** beside **Timeline** in the Memories navigation in the PWA or Capacitor app. Stories are private collections of existing activities, photos and standalone Journal entries. Plus members can create and edit them. A title is enough to start. Add complete activities or individual photos from the browsing menus, then customise and preview the album in its editor. Existing Stories remain readable and deletable after membership expires.
 
 ## Data and access
 
-- Apply the `20261216010000_memory_stories.sql` migration before rolling out the UI. Story saves update the header and ordered references in one transaction. Repeating a save with the same ID updates the same Story.
+- Apply the `20261216010000_memory_stories.sql` and `20261216020000_story_albums.sql` migrations before rolling out the UI. Story saves update the header and ordered references in one transaction. Repeating a save with the same ID updates the same Story.
 - The RPCs derive ownership from the signed-in user. Creation and editing use the existing server-side Plus check. Account deletion cascades from Auth to Stories and their item references.
 - The reader resolves existing private records and storage objects. Replaced legacy photos are matched by the stored source path. A missing source is omitted, and a missing cover falls back to a text cover. A Story does not upload photos or change an activity's sharing configuration.
 
