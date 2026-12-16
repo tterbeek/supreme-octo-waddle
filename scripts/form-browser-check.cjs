@@ -45,6 +45,35 @@ const exceptions = [];
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:(process.env.FORM_QA_URL||'http://127.0.0.1:5182')+'/scripts/form-qa/index.html'});
   await waitFor('!!window.formQA');
+  if(process.env.STORIES_ONLY==='1'){
+    await choose('stories');await click('Stories');await waitFor("document.body.innerText.includes('New Story')");await click('New Story');
+    await type('#story-editor input[type=text], #story-editor input:not([type])','A quiet weekend');
+    await type('#story-editor textarea','A walk worth remembering.');
+    await click('Add A gentle morning walk');
+    await click('Add Photo 1 · A gentle morning walk');
+    await click('Journal entries');await waitFor("document.body.innerText.includes('The woods were quiet.')");
+    await click('Add The woods were quiet.');await click('Move The woods were quiet. up');
+    await evaluate(`(()=>{const el=document.querySelector('#story-editor select');el.value=el.options[1].value;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await layout('Story editor');await snapshot('story-editor-mobile');
+    await click('Save Story');
+    await waitFor("window.formQA.stories?.[0]?.items?.[1]?.kind==='journal'&&window.formQA.stories[0].cover?.kind==='legacy_photo'");
+    await click('A quiet weekend');
+    await waitFor("document.body.innerText.includes('The woods were quiet.')&&!!document.querySelector('[role=dialog] img')");
+    await layout('Story reader');await snapshot('story-reader-mobile');
+    await send('Emulation.setDeviceMetricsOverride',{width:1280,height:850,deviceScaleFactor:1,mobile:false});
+    await layout('Story reader desktop');await snapshot('story-reader-desktop');
+    await click('Edit Story');await waitFor("document.querySelector('#story-editor input')?.value==='A quiet weekend'");
+    await type('#story-editor input[type=text], #story-editor input:not([type])','A quieter weekend');
+    await click('Save Story');await waitFor("window.formQA.stories?.length===1&&window.formQA.stories[0].title==='A quieter weekend'");
+    await evaluate("window.formQA.storyPhotoReplaced=true");
+    await choose('stories-expired');await click('Stories');await waitFor("document.body.innerText.includes('A quieter weekend')");await click('A quieter weekend');
+    await waitFor("document.body.innerText.includes('The woods were quiet.')&&document.body.innerText.includes('Some items are no longer available.')&&!document.querySelector('[role=dialog] img')&&!document.body.innerText.includes('Edit Story')&&!document.body.innerText.includes('New Story')");
+    await click('Delete Story');await waitFor("document.body.innerText.includes('Your original activities')");
+    await click('Delete Story');await waitFor("window.formQA.stories?.length===0&&!document.querySelector('[role=dialog]')");
+    if(exceptions.length)throw Error(JSON.stringify(exceptions));
+    console.log('Passed Story creation, ordering, cover selection, reading, editing, missing sources and expiry deletion.');
+    return;
+  }
   if(process.env.ONBOARDING_ONLY==='1'){
     for(const mode of ['light','dark'])for(const width of [340,390,1280]){
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:mode}]});

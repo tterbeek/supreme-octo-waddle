@@ -183,7 +183,7 @@ export default function App() {
                     path="/memories"
                     element={
                       <Layout menuOpen={menuOpen} setMenuOpen={setMenuOpen}>
-                        <MemoriesPage />
+                        <MemoriesPage userId={user.id} />
                       </Layout>
                     }
                   />

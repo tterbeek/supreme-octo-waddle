@@ -1,3 +1,4 @@
+import { PlusContext } from "../../src/plus/context";
 import DeleteAccountPage from "../../src/pages/DeleteAccountPage";
 import SocialTermsPrompt from "../../src/components/social/SocialTerms";
 import AdminSocialReports from "../../src/components/social/AdminSocialReports";
@@ -242,6 +243,10 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
       route_checked_at:qa.case==='share-map-legacy'?null:new Date().toISOString()}];
     if(qa.case.startsWith('share-map') && table==='activities')qa.shareSourceRoute=data[0].route_polyline;
     if(qa.case.startsWith('share-map') && table==='activity_photos') data=[{id:'share-photo',image_path:'share-photo.jpg',thumb_path:'share-photo-thumb.jpg',sort_order:0,created_at:'2026-10-28'}];
+    if (qa.case.startsWith("stories")) {
+      if (table === "activities") data = [{ ...activity, photos: [], note_image_url: qa.storyPhotoReplaced ? "memory-story-replacement.jpg" : "memory-story-1.jpg" }];
+      if (table === "journal_entries") data = [{ id: "fictional-journal", text: "The woods were quiet.", created_at: "2026-10-17T10:00:00Z" }];
+    }
     if(qa.case.startsWith('memor')&&table==='activities') {
       data=[...memoryRows,olderMemory].filter(row=>filters.every(([key,value])=>row[key as keyof typeof row]===value)&&ranges.every(([op,key,value])=>op==='gte'?String(row[key as keyof typeof row])>=String(value):op==='lt'?String(row[key as keyof typeof row])<String(value):true));
       if(qa.case==='memories-missing')data=[];
@@ -276,6 +281,16 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
   return q;
 };
 (supabase as any).rpc = async (name: string, args: any) => {
+  if (name === "memory_story_list") return { data: qa.stories ?? [], error: null };
+  if (name === "save_memory_story") {
+    const { p_id: id, p_title: title, p_introduction: introduction, p_starts_on: starts_on, p_ends_on: ends_on, p_cover: cover, p_items: items } = args;
+    qa.stories = [{ id, title, introduction, starts_on, ends_on, cover, items }, ...(qa.stories ?? []).filter((row: { id: string }) => row.id !== id)];
+    return { data: null, error: null };
+  }
+  if (name === "delete_memory_story") {
+    qa.stories = (qa.stories ?? []).filter((row: { id: string }) => row.id !== args.p_id);
+    return { data: null, error: null };
+  }
   if(feedFixture()){
     if(name==='get_journal_feed_page_v2'){
       const second=qa.secondFeedUser;
@@ -554,7 +569,12 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     case 'social-page': return <SocialPage/>;
     case 'social-sharing': return <ActivitySharingSheet activityId="social-owned-activity" onClose={close} onSaved={saved}/>;
     case 'community-join': return <CommunityJoinPage/>;
-    case 'memories': case 'memories-empty': case 'memories-recent': return <MemoriesPage/>;
+    case "stories": case "stories-expired":
+      return <PlusContext.Provider value={{ status: {
+        user: user.id, enabled: true, active: name === "stories", count: 1, dismissed: false,
+        sandbox: true, checked: null, until: null, store: null, renewing: false,
+      }, refresh: () => {} }}><MemoriesPage userId={user.id} /></PlusContext.Provider>;
+    case 'memories': case 'memories-empty': case 'memories-recent': return <MemoriesPage userId={user.id}/>;
     case 'memories-reader': case 'memories-missing': case 'memories-error': return <MemoryReader id="memory-0" context={memoryContext} onClose={close} onChange={()=>{}} onUpdated={saved}/>;
     case 'challenge-edit': return <ChallengeForm community='community-one' challenge={fixtureChallenges[0]} onClose={close} onSaved={saved}/>;
     case 'curated-detail': return <CuratedScenario close={close}/>;
@@ -611,7 +631,7 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
 }
 function MemoryNavigationFixture() {
   const location=useLocation();
-  return <Layout menuOpen={false} setMenuOpen={()=>{}}>{location.pathname==='/calendar'?<CalendarPage/>:location.pathname==='/photos'?<PhotosPage/>:<MemoriesPage/>}</Layout>;
+  return <Layout menuOpen={false} setMenuOpen={()=>{}}>{location.pathname==='/calendar'?<CalendarPage/>:location.pathname==='/photos'?<PhotosPage/>:<MemoriesPage userId={user.id}/>}</Layout>;
 }
 function Harness() {
   const [name, setName] = useState(""); const [key, setKey] = useState(0); const [open, setOpen] = useState(false);
