@@ -1,13 +1,15 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { IconMap2, IconMaximize } from '@tabler/icons-react';
 import { mapboxToken, routeMapUrl } from '../lib/mapbox';
 import { loadPolarRoute } from '../services/activityRoute.service';
+import { storyRoutePreview } from '../lib/storyRoutePreview';
+import RouteMapTrace from './RouteMapTrace';
 import ModalSheet from './ModalSheet';
 
 const InteractiveRouteMap = lazy(() => import('./InteractiveRouteMap'));
 
-export default function ActivityRouteMap({ activityId, source, polyline, checkedAt, preview = true }: {
-  activityId: string; source: string; polyline?: string | null; checkedAt?: string | null; preview?: boolean;
+export default function ActivityRouteMap({ activityId, source, polyline, checkedAt, preview = true, animatePreview = false }: {
+  activityId: string; source: string; polyline?: string | null; checkedAt?: string | null; preview?: boolean; animatePreview?: boolean;
 }) {
   const target = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -18,6 +20,8 @@ export default function ActivityRouteMap({ activityId, source, polyline, checked
   const [retry, setRetry] = useState(0);
   const [checked, setChecked] = useState(!!checkedAt && Date.now() - Date.parse(checkedAt) < 86400_000);
   const [failedPreview, setFailedPreview] = useState('');
+  const [failedBasemap, setFailedBasemap] = useState('');
+  const [loadedBasemap, setLoadedBasemap] = useState('');
   const configured = mapboxToken.startsWith('pk.');
 
   useEffect(() => {
@@ -45,15 +49,21 @@ export default function ActivityRouteMap({ activityId, source, polyline, checked
     return () => { cancelled = true; };
   }, [activityId, source, configured, route, checked, open, preview, visible, retry]);
 
+  const trace = useMemo(() => preview && animatePreview ? storyRoutePreview(route) : null, [preview, animatePreview, route]);
   if (!configured || (!route && source !== 'polar')) return null;
-  const image = routeMapUrl(route);
+  const animated = trace && failedBasemap !== trace.image ? trace : null;
+  const image = animated?.image ?? routeMapUrl(route);
+
   const mapFrameClass = 'rounded-xl border border-movenotes-primary/15 bg-movenotes-map shadow-[0_1px_5px_rgba(28,30,33,0.065)]';
-  const retryButton = <button type="button" className="min-h-11 underline text-sm" onClick={event => { event.stopPropagation(); setFailedPreview(''); setRetry(value => value + 1); }}>Retry map</button>;
+  const retryButton = <button type="button" className="min-h-11 underline text-sm" onClick={event => { event.stopPropagation(); setFailedPreview(''); setFailedBasemap(''); setLoadedBasemap(''); setRetry(value => value + 1); }}>Retry map</button>;
   return <div ref={target} className="mt-3" data-swipe-ignore="true" onClick={event => event.stopPropagation()}>
     {preview ? image ? <div data-route-preview className={`relative aspect-video w-full overflow-hidden ${mapFrameClass}`}>
       {visible && failedPreview !== image && <img src={image} alt="Map of your activity route"
         draggable={false} loading="lazy" decoding="async" referrerPolicy="strict-origin-when-cross-origin"
-        className="absolute inset-0 h-full w-full object-contain" onError={() => setFailedPreview(image)} />}
+        className="absolute inset-0 h-full w-full object-contain"
+        onLoad={animated ? () => setLoadedBasemap(image) : undefined}
+        onError={() => animated ? setFailedBasemap(image) : setFailedPreview(image)} />}
+      {animated && loadedBasemap === image && <RouteMapTrace key={animated.path} path={animated.path} />}
       {failedPreview === image && <div className="absolute inset-0 overflow-auto p-3 pr-16 text-sm text-movenotes-muted">
         <p>Map preview unavailable.</p>{retryButton}
       </div>}

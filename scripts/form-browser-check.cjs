@@ -47,8 +47,15 @@ const exceptions = [];
   await waitFor('!!window.formQA');
   if(process.env.STORIES_ONLY==='1'){
     if(process.env.STORIES_MAP==='1'){
-      await send('Network.enable');
-      await send('Network.setBlockedURLs',{urls:['https://api.mapbox.com/*']});
+      const basemap=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#dbe1cd"/></svg>').toString('base64');
+      ws.on('message', raw => {
+        const message=JSON.parse(String(raw));
+        if(message.method==='Fetch.requestPaused')void send('Fetch.fulfillRequest',{
+          requestId:message.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'image/svg+xml'}],body:basemap,
+        });
+      });
+      await send('Fetch.enable',{patterns:[{urlPattern:'https://api.mapbox.com/styles/*'}]});
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
     }
     await choose('stories');await click('Stories+ (MoveNotes Plus)');await waitFor("document.body.innerText.includes('New Story')");await waitFor("location.pathname==='/stories'&&document.querySelector('[aria-label=\"Memories navigation\"] [aria-current=page]')?.getAttribute('href')==='/stories'&&!document.querySelector('[aria-label=\"Memories views\"]')");
     await click('New Story');
@@ -68,7 +75,13 @@ const exceptions = [];
     await waitFor("window.formQA.stories?.[0]?.items?.[0]?.kind==='journal'&&window.formQA.stories[0].cover?.kind==='legacy_photo'");
     await click('A quiet weekend');
     await waitFor("document.body.innerText.includes('The woods were quiet.')&&!!document.querySelector('[role=dialog] img')");
-    if(process.env.STORIES_MAP==='1') await waitFor("!!document.querySelector('article [data-route-preview]')&&!!document.querySelector('article [aria-label=\"Open Photo 1 · A gentle morning walk\"]')");
+    if(process.env.STORIES_MAP==='1'){
+      await waitFor("!!document.querySelector('article [data-route-preview]')&&!!document.querySelector('article [aria-label=\"Open Photo 1 · A gentle morning walk\"]')");
+      await evaluate("document.querySelector('[data-route-preview]').scrollIntoView()");
+      await waitFor("!!document.querySelector('.mn-route-trace[data-started=true]')&&getComputedStyle(document.querySelector('.mn-route-trace')).animationDuration==='3s'");
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      await waitFor("getComputedStyle(document.querySelector('.mn-route-trace')).animationName==='none'&&getComputedStyle(document.querySelector('.mn-route-trace')).strokeDashoffset==='0px'");
+    }
     await layout('Story reader');await snapshot('story-reader-mobile');
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:850,deviceScaleFactor:1,mobile:false});
     await layout('Story reader desktop');await snapshot('story-reader-desktop');

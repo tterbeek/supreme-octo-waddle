@@ -100,3 +100,18 @@ body::-webkit-scrollbar {
 .mn-interactive-route .mapboxgl-ctrl-group button { width: 44px; height: 44px; }
 .mn-interactive-route .mapboxgl-ctrl-bottom-left,
 .mn-interactive-route .mapboxgl-ctrl-bottom-right { padding-bottom: env(safe-area-inset-bottom); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mn-route-trace {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .mn-route-trace[data-started="true"] {
+    animation: mn-draw-route 3s ease-in-out forwards;
+  }
+}
+
+@keyframes mn-draw-route {
+  to { stroke-dashoffset: 0; }
+}

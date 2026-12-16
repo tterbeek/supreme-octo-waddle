@@ -65,7 +65,7 @@ function StoryActivity({ source, preference, presentation, photos, renderPhoto, 
       <p className="text-sm text-movenotes-muted">{formatStoryDate(source.date)}</p>
       <h3 className="break-words font-playfair text-xl">{title}</h3>
     </header>}
-    {route && <ActivityRouteMap activityId={activity.id} source={provider}
+    {route && <ActivityRouteMap activityId={activity.id} source={provider} animatePreview
       polyline={activity.route_polyline} checkedAt={activity.route_checked_at} />}
     {!feature && photos.length > 0 && <div className={photos.length > 1 ? "grid grid-cols-2 items-start gap-2 sm:gap-4" : ""}>
       {photos.map(photo => renderPhoto(photo))}
