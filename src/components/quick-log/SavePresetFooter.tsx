@@ -1,16 +1,12 @@
-import { useId, type ReactNode } from "react";
-import TooltipBubble from "../TooltipBubble";
+import { useId } from "react";
 
 type SavePresetFooterProps = {
   saveAsPreset: boolean;
   presetName: string;
-  showMetricTooltip?: boolean;
-  metricTooltip?: ReactNode;
   onToggleSaveAsPreset: () => void;
   onPresetNameChange: (value: string) => void;
   onPresetNameTouched?: () => void;
   onSave?: () => void;
-  onCloseMetricTooltip?: () => void;
   className?: string;
   hideSave?: boolean;
 };
@@ -18,13 +14,10 @@ type SavePresetFooterProps = {
 export default function SavePresetFooter({
   saveAsPreset,
   presetName,
-  showMetricTooltip,
-  metricTooltip,
   onToggleSaveAsPreset,
   onPresetNameChange,
   onPresetNameTouched,
   onSave,
-  onCloseMetricTooltip,
   className = "mt-6 mb-5 space-y-3",
   hideSave = false,
 }: SavePresetFooterProps) {
@@ -72,14 +65,6 @@ export default function SavePresetFooter({
           Save
         </button>
 
-        {showMetricTooltip && (
-          <TooltipBubble
-            position="top"
-            onClose={() => onCloseMetricTooltip?.()}
-          >
-            {metricTooltip}
-          </TooltipBubble>
-        )}
       </div>}
     </>
   );

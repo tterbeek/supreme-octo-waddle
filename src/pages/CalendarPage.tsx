@@ -857,8 +857,6 @@ export default function CalendarPage() {
                     signedNoteThumbs={signedNoteThumbs}
                     onEdit={(activity) => openMemory(activity.id, { ...dayRange(selectedDate!), ids: selectedDayActivities.map(item=>item.id) })}
                     unitSystem={unitSystem}
-                    tooltipVisible={false}
-                    onTooltipClose={() => {}}
                     onOpenGallery={(activity) => {
                       openMemory(activity.id, { ...dayRange(selectedDate!), ids: selectedDayActivities.map(item=>item.id) });
                     }}

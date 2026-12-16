@@ -1,13 +1,12 @@
+import { DiscoveryHint } from "../onboarding/DiscoveryHint";
 import EquipmentSuggestions from "../../components/EquipmentSuggestions";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ModalSheet from "../../components/ModalSheet";
 import ActivityRouteMap from "../../components/ActivityRouteMap";
 import { FormActions } from "../../components/forms/FormLayout";
-import TooltipBubble from "../../components/TooltipBubble";
 import PresetsBar from "../../components/quick-log/PresetsBar";
 import SavePresetFooter from "../../components/quick-log/SavePresetFooter";
-import { useTooltipManager } from "../../hooks/useTooltipManager";
 import { useUnitSystem } from "../../contexts/UnitContext";
 import { formatDistance, formatDurationMinutes } from "../../lib/units";
 import { useQuickLogForm } from "../../hooks/useQuickLogForm";
@@ -36,10 +35,6 @@ export default function AddActivityForm({
   existingActivity,
 }: QuickLogFormProps) {
   const navigate = useNavigate();
-  const { showTooltip } = useTooltipManager();
-  const onboardingDone =
-    typeof window !== "undefined" &&
-    localStorage.getItem("movenotes_onboarding_done") === "true";
   const { unitSystem } = useUnitSystem();
   const ding = new Audio("/sounds/ding.mp3");
   const [showMorePresets, setShowMorePresets] = useState(false);
@@ -58,9 +53,6 @@ export default function AddActivityForm({
     presetNameTouched,
     showOptionalDistance,
     showOptionalDuration,
-    showMetricTooltip,
-    metricTooltip,
-    tooltipSeenKey,
     activityType,
     defaultFields,
     optionalFields,
@@ -82,8 +74,6 @@ export default function AddActivityForm({
     setPresetNameTouched,
     setShowOptionalDistance,
     setShowOptionalDuration,
-    setShowMetricTooltip,
-    setMetricTooltipAcknowledged,
     usePreset: applyPreset,
     useCustom: resetToCustom,
     save,
@@ -98,8 +88,6 @@ export default function AddActivityForm({
     unitSystem,
     onClose,
     onLogged,
-    onboardingDone,
-    showTooltip,
     navigate,
     ding,
     existingActivity,
@@ -213,12 +201,12 @@ export default function AddActivityForm({
         </div>
 
         <div>
+          {ready && !saving && !showEquipmentDialog && equipment.length === 0 &&
+            <DiscoveryHint id="equipment_discovery" allowInDialog onExplore={() => setShowEquipmentDialog(true)} />}
           <SavePresetFooter
             className="mb-4 space-y-3"
             saveAsPreset={saveAsPreset}
             presetName={presetName}
-            showMetricTooltip={showMetricTooltip}
-            metricTooltip={metricTooltip}
             onToggleSaveAsPreset={() => {
               const next = !saveAsPreset;
               setSaveAsPreset(next);
@@ -230,11 +218,6 @@ export default function AddActivityForm({
             onPresetNameTouched={() => setPresetNameTouched(true)}
             onSave={save}
             hideSave
-            onCloseMetricTooltip={() => {
-              setShowMetricTooltip(false);
-              setMetricTooltipAcknowledged(true);
-              localStorage.setItem(tooltipSeenKey, "true");
-            }}
           />
           {existingActivity && !saveAsPreset && (
             <div className="space-y-2 pb-3">
@@ -242,7 +225,6 @@ export default function AddActivityForm({
             </div>
           )}
           {saveError && <p role="alert" className="mn-error">{saveError}</p>}
-          {showMetricTooltip && <TooltipBubble position="top" onClose={() => { setShowMetricTooltip(false); setMetricTooltipAcknowledged(true); localStorage.setItem(tooltipSeenKey, "true"); }}>{metricTooltip}</TooltipBubble>}
           <FormActions><button type="button" onClick={save} disabled={saving || !ready}>{saving ? "Saving…" : existingActivity ? "Save details" : "Save activity"}</button></FormActions>
         </div>
       </ModalSheet>

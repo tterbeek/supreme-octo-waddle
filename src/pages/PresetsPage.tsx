@@ -8,8 +8,6 @@ import {
   isCreatableActivityType,
   supportsEffort,
 } from "../config/activityTypes";
-import TooltipBubble from "../components/TooltipBubble";
-import { useTooltipManager } from "../hooks/useTooltipManager";
 import { useUnitSystem } from "../contexts/UnitContext";
 import { formatDurationMinutes, kmToMiles } from "../lib/units";
 import EditPresetModal from "../features/presets/EditPresetModal";
@@ -25,12 +23,8 @@ export default function PresetsPage() {
   const [selectedType, setSelectedType] = useState<
     keyof typeof ACTIVITY_TYPES
   >("run");
-  const { visible, showTooltip, hideTooltip, hasSeen } = useTooltipManager();
   const headerRef = useRef<HTMLDivElement | null>(null);
   const { unitSystem } = useUnitSystem();
-  const hasDoneOnboarding =
-    typeof window !== "undefined" &&
-    localStorage.getItem("movenotes_onboarding_done") === "true";
 
 
   // Load presets
@@ -48,12 +42,6 @@ export default function PresetsPage() {
     load();
   }, []);
 
-  useEffect(() => {
-    if (!hasDoneOnboarding) return;
-    if (!hasSeen("presets_info")) {
-      showTooltip("presets_info");
-    }
-  }, [hasDoneOnboarding, hasSeen, showTooltip]);
 
   const filteredPresets = presets.filter((p) => p.type === selectedType);
   const visibleTypes = Object.values(ACTIVITY_TYPES).filter((type) => {
@@ -91,11 +79,6 @@ export default function PresetsPage() {
     <h1 className="text-lg font-bold text-gray-600 text-center">
       Presets
     </h1>
-    {visible === "presets_info" && (
-      <TooltipBubble position="bottom" onClose={hideTooltip}>
-        Create a preset to make logging your regular activities one tap faster.
-      </TooltipBubble>
-    )}
   </div>
 
 {/* Activity type selector */}

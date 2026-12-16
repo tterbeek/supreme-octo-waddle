@@ -1,3 +1,6 @@
+import { DiscoveryHint } from "../features/onboarding/DiscoveryHint";
+import { useNavigate } from "react-router-dom";
+import { ESTABLISHED_ACTIVITY_COUNT, restartWelcome } from "../features/onboarding/onboardingState";
 import { PlusRow, PlusMark } from "../plus/PlusBrand";
 import { PlusSheet } from "../plus/PlusSheet";
 import { usePlus } from "../plus/context";
@@ -198,6 +201,25 @@ function UnitOption({
 }
 
 export default function SettingsPage() {
+  const navigate = useNavigate();
+  const [canDiscoverPreferences, setCanDiscoverPreferences] = useState(false);
+  useEffect(() => {
+    let current = true;
+    void supabase.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return;
+      const owner = data.user.id;
+      const state = await Promise.all([
+        supabase.from("user_activity_types").select("activity_type", { count: "exact", head: true }).eq("user_id", owner),
+        supabase.from("activity_preferences").select("activity_type", { count: "exact", head: true }).eq("user_id", owner),
+        supabase.from("activities").select("id", { count: "exact", head: true }).eq("user_id", owner),
+      ]);
+      if (current && state.every(result => !result.error)) {
+        const [types, prefs, activities] = state;
+        setCanDiscoverPreferences(types.count === 0 && prefs.count === 0 && (activities.count ?? Infinity) < ESTABLISHED_ACTIVITY_COUNT);
+      }
+    });
+    return () => { current = false; };
+  }, []);
   const [exporting, setExporting] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [savingUnit, setSavingUnit] = useState(false);
@@ -308,12 +330,6 @@ export default function SettingsPage() {
     window.location.href = "/";
   };
 
-  const handleRestartOnboarding = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("movenotes_onboarding_done");
-    }
-    window.location.href = "/";
-  };
 
   return (
     <>
@@ -329,6 +345,7 @@ export default function SettingsPage() {
               to="/settings/activity-preferences"
               icon={IconAdjustmentsAlt}
             />
+            {canDiscoverPreferences && !showPlus && <DiscoveryHint id="activity_preferences" onExplore={() => navigate("/settings/activity-preferences")} />}
             <NavigationRow label="Presets" to="/presets" icon={IconTemplate} />
             {showPlus && <PlusSheet close={() => setShowPlus(false)} />}
             <ActionRow
@@ -368,7 +385,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <ActionRow label="Restart onboarding" icon={IconReload} onClick={handleRestartOnboarding} />
+            <ActionRow label="Restart onboarding" icon={IconReload} onClick={() => void restartWelcome()} />
           </div>
 
           <div className="space-y-1.5">

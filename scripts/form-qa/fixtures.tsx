@@ -55,8 +55,8 @@ import PolarCallbackPage from "../../src/pages/PolarCallbackPage";
 import StravaCallbackPage from "../../src/pages/StravaCallbackPage";
 import Login from "../../src/pages/Login";
 import Signup from "../../src/pages/Signup";
-import OnboardingWizard from "../../src/components/OnboardingWizard";
-import OnboardingCarousel from "../../src/components/OnboardingCarousel";
+import { EmptyJournal, Welcome } from "../../src/features/onboarding/StartMovement";
+import { DiscoveryHint } from "../../src/features/onboarding/DiscoveryHint";
 import AddBottomSheet from "../../src/components/AddBottomSheet";
 import { SelectActivityTypeModal } from "../../src/components/SelectActivityTypeModal";
 import Sidebar from "../../src/components/Sidebar";
@@ -195,7 +195,7 @@ auth.getUser = async () => feedFixture() ? (await feedWait('auth'), {data:{user:
 auth.getSession = async () => feedFixture() ? (await feedWait('auth'), {data:{session:{user:fixtureUser()}},error:null}) : ({ data: { session: qa.signedOut ? null : { user:qa.case==="profile-email"?qa.emailUser:user, access_token: "fictional-not-a-token" } }, error: null });
 auth.onAuthStateChange = (callback:(event:string,session:any)=>void) => {emailAuthListeners.add(callback);return {data:{subscription:{unsubscribe(){emailAuthListeners.delete(callback);}}}};};
 qa.switchFeedUser=()=>{qa.secondFeedUser=true;emailAuthListeners.forEach(fn=>fn("SIGNED_IN",{user:fixtureUser()}));};
-auth.updateUser=async(attributes:any,options:any)=>{qa.emailRequests.push({attributes,options});await wait();if(qa.emailFail)return {data:{user:null},error:{message:'Email change could not be requested'}};qa.emailUser={...qa.emailUser,new_email:attributes.email};emailAuthListeners.forEach(callback=>callback('USER_UPDATED',{user:qa.emailUser}));return {data:{user:qa.emailUser},error:null};};
+auth.updateUser=async(attributes:any,options:any)=>{if(attributes.data)return {data:{user:qa.emailUser},error:null};qa.emailRequests.push({attributes,options});await wait();if(qa.emailFail)return {data:{user:null},error:{message:'Email change could not be requested'}};qa.emailUser={...qa.emailUser,new_email:attributes.email};emailAuthListeners.forEach(callback=>callback('USER_UPDATED',{user:qa.emailUser}));return {data:{user:qa.emailUser},error:null};};
 auth.resend=async(options:any)=>{qa.emailResends.push(options);await wait();return {error:qa.emailFail?{message:'Please wait before requesting another email'}:null};};
 auth.signInWithOtp = async (options:any) => { qa.authRequests=(qa.authRequests||[]).concat([options]);await wait(); return { error: qa.authError ? {message:qa.authError} : qa.fail ? { message: "Simulated auth error" } : null }; };
 auth.signOut = async () => { qa.signedOut = true; return { error: null }; };
@@ -509,7 +509,7 @@ function ImportScenario({ name }: { name: string }) {
     <h2>Previously logged activities</h2>
     {feed.filter(row=>!imports.blockedIds.has(row.id)&&row.import_status==='ready').map(row=><RecentActivityCard key={row.id}
       activity={row} signedNoteThumbs={{}}
-      onEdit={()=>{qa.edited=(qa.edited??0)+1;}} onDeleted={()=>{}} unitSystem="metric" tooltipVisible={false} onTooltipClose={()=>{}} onOpenGallery={()=>{}}/>)}
+      onEdit={()=>{qa.edited=(qa.edited??0)+1;}} onDeleted={()=>{}} unitSystem="metric" onOpenGallery={()=>{}}/>)}
     <p>A previously logged manual activity</p>
   </div>;
 }
@@ -529,7 +529,7 @@ function MapScenario({ name }: { name: string }) {
   return <div className="mx-auto max-w-xl px-4" style={name==='map-offscreen'?{paddingTop:2000}:undefined}><RecentActivityCard
     activity={{...activity,id,title:'A fictional park loop',notes:'',source,external_source:source,user_enrichment_status:'completed',route_polyline:route,route_checked_at:route?new Date().toISOString():null,photos:photo?[{id:'one',image_path:'fake.jpg',thumb_path:'fake-thumb.jpg'}]:[]}}
     signedNoteThumbs={photo?{[JSON.stringify(["fake-thumb.jpg","fake.jpg"])]:image}:{}}
-    onEdit={()=>{qa.mapEdits=(qa.mapEdits??0)+1;}} unitSystem="metric" tooltipVisible={false} onTooltipClose={()=>{}} onOpenGallery={()=>{}}/>
+    onEdit={()=>{qa.mapEdits=(qa.mapEdits??0)+1;}} unitSystem="metric" onOpenGallery={()=>{}}/>
   </div>;
 }
 
@@ -597,8 +597,10 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     case "strava-callback": return <StravaCallbackPage />;
     case "login": return <Login />;
     case "signup": return <Signup />;
-    case "onboarding": return <OnboardingWizard onSkip={close} onComplete={close} />;
-    case "welcome": return <OnboardingCarousel onSkip={close} onComplete={close} />;
+    case "onboarding":
+    case "welcome": return <Welcome userId={`fictional-welcome-${name}-${Date.now()}`} newAccount onStart={() => saved()} />;
+    case "empty-journal": return <EmptyJournal userId={user.id} onStart={() => saved()} />;
+    case "first-memory": return <DiscoveryHint id="first_activity_memory" onExplore={saved} />;
     case "add-choice": return <AddBottomSheet open onClose={close} onSelectActivity={saved} onSelectJournalEntry={saved} />;
     case "type-choice": return <SelectActivityTypeModal open onClose={close} onSelect={saved} />;
     case "drawer": return <Sidebar open onClose={close} />;

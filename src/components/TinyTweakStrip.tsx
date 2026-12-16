@@ -5,12 +5,9 @@ import MicroAdjustmentCreateModal from "./MicroAdjustmentCreateModal";
 import ModalSheet from "./ModalSheet";
 import { FormActions } from "./forms/FormLayout";
 import { useTinyTweak, type TinyTweakState } from "../hooks/useTinyTweak";
-import TooltipBubble from "./TooltipBubble";
 
 type TinyTweakStripProps = {
   userId: string | null;
-  tooltipVisible?: boolean;
-  onTooltipClose?: () => void;
 };
 
 export default function TinyTweakStrip(props: TinyTweakStripProps) {
@@ -20,8 +17,6 @@ export default function TinyTweakStrip(props: TinyTweakStripProps) {
 
 export function TinyTweakView({
   userId,
-  tooltipVisible = false,
-  onTooltipClose,
   state,
   onReflectionSaved,
   onChanged,
@@ -35,35 +30,17 @@ export function TinyTweakView({
   const [renewingFromTweakId, setRenewingFromTweakId] = useState<string | null>(null);
 
   useEffect(() => {
-    if ((activeTweak || endFlowTweak) && tooltipVisible) {
-      onTooltipClose?.();
-    }
-  }, [activeTweak, endFlowTweak, tooltipVisible, onTooltipClose]);
-
-  useEffect(() => {
     if (endFlowTweak) {
       setReflectionText("");
       setReflectionError(null);
     }
   }, [endFlowTweak?.id]);
 
-  const handleTooltipClose = () => {
-    onTooltipClose?.();
-  };
-
-  const handleAddTinyTweak = () => {
-    handleTooltipClose();
-    setRenewingFromTweakId(null);
-    setModalMode("create");
-  };
-
   const showReflectionPrompt = endFlowTweak?.end_flow_state === "prompt_reflection";
   const showRenewPrompt = endFlowTweak?.end_flow_state === "prompt_renew";
-  const shouldShowTooltip = tooltipVisible && !activeTweak && !endFlowTweak;
   const shouldRenderStrip =
     !!activeTweak ||
     !!endFlowTweak ||
-    shouldShowTooltip ||
     modalMode !== null ||
     reflectionModalOpen;
   const cardClassName =
@@ -76,40 +53,6 @@ export function TinyTweakView({
   return (
     <>
       <div className="relative">
-        {shouldShowTooltip && (
-          <TooltipBubble
-            position="bottom"
-            onClose={handleTooltipClose}
-            className="w-[calc(100vw-3rem-30px)] max-w-md sm:max-w-lg md:max-w-xl lg:max-w-2xl"
-            wrapperClassName="mt-0"
-          >
-            <div className="space-y-2">
-              <p className="text-sm font-semibold text-gray-900">
-                Curious to try something new?
-              </p>
-              <p className="text-sm text-gray-700">
-                Tiny Tweaks are small ideas you can experiment with next time you move.
-              </p>
-              <div className="flex flex-col gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={handleAddTinyTweak}
-                  className="text-movenotes-primary text-sm font-semibold underline text-left"
-                >
-                  Add Tiny Tweak
-                </button>
-                <button
-                  type="button"
-                  onClick={handleTooltipClose}
-                  className="text-sm text-gray-500 underline text-left"
-                >
-                  Not now
-                </button>
-              </div>
-            </div>
-          </TooltipBubble>
-        )}
-
         {activeTweak ? (
           <button
             type="button"

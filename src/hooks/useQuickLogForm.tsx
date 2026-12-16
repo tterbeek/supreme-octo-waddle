@@ -1,5 +1,5 @@
 import type { EquipmentClassificationValue } from "../components/EquipmentClassification";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { allowFormNavigation } from "../lib/formLifecycle";
 import { ACTIVITY_TYPES, supportsEffort } from "../config/activityTypes";
 import {
@@ -8,7 +8,6 @@ import {
 } from "../lib/resolveActivityFields";
 import { kmToMiles, milesToKm, roundDurationMinutes } from "../lib/units";
 import type { FeelingAfter, FeelingDuring } from "../lib/feelings";
-import type { TooltipKey } from "./useTooltipManager";
 import { getCurrentUser } from "../services/auth.service";
 import {
   createPresetFromActivity,
@@ -31,8 +30,6 @@ type UseQuickLogFormArgs = {
   unitSystem: string;
   onClose: () => void;
   onLogged: (activityId: string) => void;
-  onboardingDone: boolean;
-  showTooltip: (key: TooltipKey) => void;
   navigate: (path: string) => void;
   ding: HTMLAudioElement;
   existingActivity?: ImportedActivity;
@@ -45,8 +42,6 @@ export function useQuickLogForm({
   unitSystem,
   onClose,
   onLogged,
-  onboardingDone,
-  showTooltip,
   navigate,
   ding,
   existingActivity,
@@ -68,16 +63,6 @@ export function useQuickLogForm({
   const [presetNameTouched, setPresetNameTouched] = useState(false);
   const [showOptionalDistance, setShowOptionalDistance] = useState(existingActivity?.distance_km != null);
   const [showOptionalDuration, setShowOptionalDuration] = useState(existingActivity?.duration_min != null);
-  const [showMetricTooltip, setShowMetricTooltip] = useState(false);
-  const [metricTooltip, setMetricTooltip] = useState<ReactNode>("");
-  const [metricTooltipAcknowledged, setMetricTooltipAcknowledged] = useState(false);
-  const [tooltipAlreadySeen] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const key = `metric_tooltip_seen_${initialType}`;
-    return localStorage.getItem(key) === "true";
-  });
-  const tooltipSeenKey = `metric_tooltip_seen_${initialType}`;
-
   const [activityType] = useState(initialType);
   const typeConfig = ACTIVITY_TYPES[activityType];
   const [preference, setPreference] = useState<ActivityPreference | undefined>();
@@ -235,62 +220,6 @@ export function useQuickLogForm({
 
   const performSave = async () => {
     setSaveError(null);
-    const needsDistance = defaultFields.includes("distance_km");
-    const needsDuration = defaultFields.includes("duration_min");
-    const defaultMetricLabel = needsDistance ? "distance" : "duration";
-    const altMetricLabel = needsDistance ? "duration" : "distance";
-
-    if (
-      needsDistance &&
-      distanceKm == null &&
-      !metricTooltipAcknowledged &&
-      !tooltipAlreadySeen && !existingActivity
-    ) {
-      setMetricTooltip(
-        <>
-          <p className="text-sm text-gray-800">
-            {typeConfig.label} tracks {defaultMetricLabel} by default. You’re logging only{" "}
-            {altMetricLabel}. If you prefer using {altMetricLabel} for this activity,
-            change the default metric in Settings → Activity Preferences.
-          </p>
-          <a
-            href="/settings/activity-preferences"
-            className="text-sm text-movenotes-primary underline block mt-2"
-          >
-            Go to Activity Preferences
-          </a>
-          <p className="text-xs text-gray-600 mt-2">
-            Close to save anyway without {defaultMetricLabel}.
-          </p>
-        </>
-      );
-      setShowMetricTooltip(true);
-      return;
-    }
-
-    if (needsDuration && !duration && !metricTooltipAcknowledged && !tooltipAlreadySeen && !existingActivity) {
-      setMetricTooltip(
-        <>
-          <p className="text-sm text-gray-800">
-            {typeConfig.label} tracks {defaultMetricLabel} by default. You’re logging only{" "}
-            {altMetricLabel}. If you prefer using {altMetricLabel} for this activity,
-            change the default metric in Settings → Activity Preferences.
-          </p>
-          <a
-            href="/settings/activity-preferences"
-            className="text-sm text-movenotes-primary underline block mt-2"
-          >
-            Go to Activity Preferences
-          </a>
-          <p className="text-xs text-gray-600 mt-2">
-            Close to save anyway without {defaultMetricLabel}.
-          </p>
-        </>
-      );
-      setShowMetricTooltip(true);
-      return;
-    }
-
     const currentUserId = await ensureUserId();
     if (!currentUserId) return;
 
@@ -345,9 +274,6 @@ export function useQuickLogForm({
       await updatePresetLastUsed(activePreset.id);
     }
 
-    if (onboardingDone) {
-      showTooltip("after_first_log");
-    }
     ding.play();
     allowFormNavigation(() => {
       onClose();
@@ -410,14 +336,6 @@ export function useQuickLogForm({
     setShowOptionalDistance,
     showOptionalDuration,
     setShowOptionalDuration,
-    showMetricTooltip,
-    setShowMetricTooltip,
-    metricTooltip,
-    setMetricTooltip,
-    metricTooltipAcknowledged,
-    setMetricTooltipAcknowledged,
-    tooltipAlreadySeen,
-    tooltipSeenKey,
     activityType,
     typeConfig,
     preference,

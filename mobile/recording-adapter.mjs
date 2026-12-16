@@ -42,8 +42,8 @@ export function adaptRecording(code, file, imports) {
         setLoading(false);`);
     replace("  }, [activityTypes.length, open]);", "  }, [open, ownerId]);");
     replace("  const enabledActivities = useMemo(", `  useEffect(() => {
-    if (!open) setChoice(null);
-  }, [open]);
+    setChoice(open ? initialChoice ?? null : null);
+  }, [open, initialChoice]);
 
   const enabledActivities = useMemo(`);
     const menuStart = code.indexOf('    <ModalSheet title="Add to your journal"');
@@ -110,7 +110,6 @@ import { IconNotebook, IconPlus, IconPlayerRecord, IconArrowLeft, IconChevronRig
       replace(`setShowOptional${field}(existingActivity?.${property} != null)`,
         `setShowOptional${field}(recordingDraft?.${field.toLowerCase()} != null || existingActivity?.${property} != null)`);
     }
-    replace("      distanceKm == null &&", "      distanceKm == null &&\n      recordingDraft?.distance !== null &&");
     replace("      if (!existingActivity && initialPresets.length > 0)", "      if (!recordingDraft && !existingActivity && initialPresets.length > 0)");
     replace('    const { id: newActivityId, error } = existingActivity', '    const { id: newActivityId, error } = recordingDraft\n      ? await saveRecording(recordingDraft, saveInput)\n      : existingActivity');
     return imports.draft + code;

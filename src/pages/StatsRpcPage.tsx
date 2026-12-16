@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { DISCOVERY_ACTIVITY_MINIMUM } from "../features/onboarding/onboardingState";
+import { DiscoveryHint } from "../features/onboarding/DiscoveryHint";
+import MicroAdjustmentCreateModal from "../components/MicroAdjustmentCreateModal";
+import { supabase } from "../supabaseClient";
+import { useEffect, useState } from "react";
 import HeaderLogo from "../components/HeaderLogo";
-import TooltipBubble from "../components/TooltipBubble";
 import AddGoalModal from "../components/AddGoalModal";
 import EditGoalModal from "../components/EditGoalModal";
 import GoalTrackingTab from "../components/stats/GoalTrackingTab";
 import TrendsTab from "../components/stats/TrendsTab";
-import { useTooltipManager } from "../hooks/useTooltipManager";
 import { useGoalTrackingStats, type GoalStat } from "../hooks/useGoalTrackingStats";
 import { useActivityTrends, type TrendPeriod } from "../hooks/useActivityTrends";
 import type { Goal } from "../types";
@@ -25,12 +27,9 @@ export default function StatsRpcPage() {
 
   const [trendPeriod, setTrendPeriod] = useState<TrendPeriod>("week");
 
-  const statsHeaderRef = useRef<HTMLDivElement | null>(null);
+  const [openTweak, setOpenTweak] = useState(false);
+  const [discovery, setDiscovery] = useState<{ owner: string; tweakUnused: boolean } | null>(null);
   const { unitSystem } = useUnitSystem();
-  const { visible, showTooltip, hideTooltip, hasSeen } = useTooltipManager();
-  const hasDoneOnboarding =
-    typeof window !== "undefined" &&
-    localStorage.getItem("movenotes_onboarding_done") === "true";
 
   const {
     userId,
@@ -61,12 +60,20 @@ export default function StatsRpcPage() {
     localStorage.setItem(TAB_STORAGE_KEY, activeTab);
   }, [activeTab]);
 
+
   useEffect(() => {
-    if (!hasDoneOnboarding) return;
-    if (!hasSeen("stats_trends_info")) {
-      showTooltip("stats_trends_info");
-    }
-  }, [hasDoneOnboarding, hasSeen, showTooltip]);
+    if (!userId) return;
+    let cancelled = false;
+    void Promise.all([
+      supabase.from("activities").select("id", { count: "exact", head: true }).eq("user_id", userId),
+      supabase.from("micro_adjustments").select("id", { count: "exact", head: true }).eq("user_id", userId),
+    ]).then(([movement, tweaks]) => {
+      if (!cancelled && !movement.error && !tweaks.error && (movement.count ?? 0) >= DISCOVERY_ACTIVITY_MINIMUM) {
+        setDiscovery({ owner: userId, tweakUnused: tweaks.count === 0 });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
 
   const handleEditGoal = (goalStat: GoalStat) => {
     setEditingGoal(buildGoalForEditing(goalStat));
@@ -74,13 +81,6 @@ export default function StatsRpcPage() {
 
   return (
     <div className="min-h-screen bg-movenotes-bg">
-      <div className="relative h-0" ref={statsHeaderRef}>
-        {visible === "stats_trends_info" && (
-          <TooltipBubble position="bottom" onClose={hideTooltip}>
-            Your stats update automatically as you log activities.
-          </TooltipBubble>
-        )}
-      </div>
 
       <div className="sticky top-0 z-40 -mt-2 bg-movenotes-bg/95 backdrop-blur border-b border-movenotes-border/60 mb-6">
         <div className="flex items-center gap-2 px-0 py-2">
@@ -111,6 +111,13 @@ export default function StatsRpcPage() {
           })}
         </div>
       </div>
+
+      {discovery?.owner === userId && !goalLoading && !goalError && !showAddGoal && !editingGoal && !openTweak &&
+        (activeTab === "goalTracking" && goals.length === 0
+          ? <DiscoveryHint id="direction_discovery" onExplore={() => setShowAddGoal(true)} />
+          : discovery?.tweakUnused && <DiscoveryHint id="tiny_tweak_discovery" onExplore={() => setOpenTweak(true)} />)}
+
+      {openTweak && <MicroAdjustmentCreateModal open onClose={() => setOpenTweak(false)} />}
 
       {activeTab === "goalTracking" && (
           <GoalTrackingTab

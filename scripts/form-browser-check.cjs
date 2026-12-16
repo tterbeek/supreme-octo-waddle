@@ -45,6 +45,24 @@ const exceptions = [];
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:(process.env.FORM_QA_URL||'http://127.0.0.1:5182')+'/scripts/form-qa/index.html'});
   await waitFor('!!window.formQA');
+  if(process.env.ONBOARDING_ONLY==='1'){
+    for(const mode of ['light','dark'])for(const width of [340,390,1280]){
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:mode}]});
+      await send('Emulation.setDeviceMetricsOverride',{width,height:width===340?620:850,deviceScaleFactor:1,mobile:width<600});
+      const label=mode+'-'+width;
+      await choose('onboarding');await layout('welcome '+label);await snapshot('welcome-'+label);
+      await click('Get started');await layout('start choices '+label);await snapshot('start-options-'+label);
+      await click('Back');await waitFor("document.body.innerText.includes('Movement is more than numbers.')");
+      await click('Skip');await waitFor("!document.querySelector('[role=dialog]')");
+      await choose('empty-journal');await waitFor("document.body.innerText.includes('Every journal starts somewhere.')");await snapshot('empty-journal-'+label);
+      await choose('first-memory');await waitFor("document.body.innerText.includes('Beyond the numbers.')");await snapshot('first-memory-'+label);
+    }
+    await click('Dismiss tip: Beyond the numbers.');await choose('first-memory');
+    await waitFor("!document.body.innerText.includes('Beyond the numbers.')");
+    if (exceptions.length) throw Error(JSON.stringify(exceptions));
+    console.log(`Passed ${results.length} onboarding layout checks, Back, Skip and durable hint dismissal.`);
+    return;
+  }
   if(process.env.ACCOUNT_DELETE_ONLY==='1'){
     await choose('settings');await click('Delete account');
     await waitFor("location.pathname==='/delete-account'&&document.querySelector('#deletion-email')?.readOnly");
@@ -207,7 +225,8 @@ const exceptions = [];
   results.push('weekly deletion cancel/retry/identity and owner-only manual run confirmation/retry');
   await choose('tweak-review');await click('Add reflection');await type('textarea','A small change');await views('tweak review');await escape();await click('Discard changes');
   await choose('log');await click('More…');await views('all presets');await escape();
-  await choose('onboarding');await click('Next');await views('onboarding equipment');await click('Next');await views('onboarding tiny tweak');await click('Next');await views('onboarding Direction');await click('Next');await views('onboarding finish');await escape();
+  await choose('onboarding');await click('Get started');await views('onboarding choices');await click('Back');
+  await waitFor("document.body.innerText.includes('Movement is more than numbers.')");await click('Skip');
   // Page Back and real history navigation are guarded by the data router.
   await choose('preset-page');await type('input[aria-label=Name]','Page draft');await click('Back from Add preset');await waitFor("document.body.innerText.includes('Keep editing')");await click('Keep editing');
   await choose('preset-page');await evaluate('window.formQA.checkpoint()');await delay(100);await type('input[aria-label=Name]','History draft');

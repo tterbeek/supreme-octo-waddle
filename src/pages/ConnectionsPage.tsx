@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import FormPage from "../components/forms/FormPage";
 import { IconLinkOff, IconRefresh } from "@tabler/icons-react";
@@ -24,6 +25,11 @@ export default function ConnectionsPage() {
     useState<UserStravaConnection | null>(null);
   const [stravaError, setStravaError] = useState<string | null>(null);
   const [stravaImportResult, setStravaImportResult] = useState<string | null>(null);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === "#polar" || hash === "#strava") document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   const [polarConnection, setPolarConnection] = useState<PolarConnection | null>(null);
   const [polarLoading, setPolarLoading] = useState(true);
   const [polarBusy, setPolarBusy] = useState(false);
@@ -147,7 +153,7 @@ export default function ConnectionsPage() {
   return (
     <FormPage title="Manage connections" busy={polarBusy || connectingStrava || disconnectingStrava || importingStrava}>
 
-      <section className="w-full bg-warm-100 border border-warm-200 px-4 py-3 rounded-xl mb-4">
+      <section id="polar" className="w-full bg-warm-100 border border-warm-200 px-4 py-3 rounded-xl mb-4">
         <h2 className="font-semibold text-movenotes-text">Polar Flow</h2>
         <p className="mt-1 text-sm text-gray-600">Connecting imports completed workouts from the last 90 days into your Journal. New workouts sync when you use MoveNotes. You can add details and reflections later.</p>
         {polarLoading ? <p className="mt-3 text-xs text-gray-500">Checking connection...</p> : (
@@ -166,7 +172,7 @@ export default function ConnectionsPage() {
         {polarMessage && <p role="status" className="mt-2 text-xs text-gray-700">{polarMessage}</p>}
       </section>
 
-      <div className="w-full bg-warm-100 border border-warm-200 px-4 py-3 rounded-xl mb-4">
+      <div id="strava" className="w-full bg-warm-100 border border-warm-200 px-4 py-3 rounded-xl mb-4">
         <p className="text-sm text-gray-600">New Strava activities can arrive automatically. Sync checks for missed activities. Disconnecting or removing a workout from Strava removes its imported workout data; your MoveNotes notes, feelings and uploaded photos stay private.</p>
         {STRAVA_INTEGRATION_PAUSED && (
           <div role="status" className="rounded-lg border border-warm-300 bg-movenotes-surface p-3 text-sm text-gray-700">

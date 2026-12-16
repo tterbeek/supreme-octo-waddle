@@ -15,6 +15,7 @@ import {
 
 interface AddBottomSheetProps {
   open: boolean;
+  initialChoice?: "log" | "record" | null;
   onClose: () => void;
   onSelectActivity: (typeId: string) => void;
   onSelectJournalEntry: () => void;
@@ -22,10 +23,12 @@ interface AddBottomSheetProps {
 
 export default function AddBottomSheet({
   open,
+  initialChoice,
   onClose,
   onSelectActivity,
   onSelectJournalEntry,
 }: AddBottomSheetProps) {
+  const logDirectly = initialChoice === "log";
   const [activityTypes, setActivityTypes] = useState<UserActivityTypeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showHidden, setShowHidden] = useState(false);
@@ -165,7 +168,7 @@ export default function AddBottomSheet({
   return (
     <ModalSheet title="Add to your journal" onClose={onClose}>
 
-      <button
+      {!logDirectly && <><button
         type="button"
         onClick={onSelectJournalEntry}
         className="w-full text-left rounded-xl border border-warm-200 bg-warm-100 px-4 py-4 shadow-sm text-gray-900 transition active:scale-[0.99]"
@@ -174,7 +177,7 @@ export default function AddBottomSheet({
         <div className="text-xs text-gray-600 mt-1">Write a free-form note</div>
       </button>
 
-      <div className="my-5 border-t border-warm-200" />
+      <div className="my-5 border-t border-warm-200" /></>}
       <div className="text-xs uppercase tracking-[0.16em] text-gray-500 mb-3 text-center">
         Choose activity
       </div>

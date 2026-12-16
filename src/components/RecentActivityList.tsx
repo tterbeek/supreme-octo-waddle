@@ -6,8 +6,6 @@ type RecentActivityListProps = {
   signedNoteThumbs: Record<string, string>;
   unitSystem: UnitSystem;
   lightboxOpen: boolean;
-  tooltipVisibleIndex: number | null;
-  onTooltipClose: () => void;
   onEdit: (activity: any) => void;
   onOpenGallery: (activity: any) => void;
 };
@@ -17,15 +15,12 @@ export default function RecentActivityList({
   signedNoteThumbs,
   unitSystem,
   lightboxOpen,
-  tooltipVisibleIndex,
-  onTooltipClose,
   onEdit,
   onOpenGallery,
 }: RecentActivityListProps) {
   return (
     <div className="flex flex-col gap-3 mt-2">
-      {activities.map((a, idx) => {
-        const showAfterLogTooltip = tooltipVisibleIndex === idx;
+      {activities.map((a) => {
         return (
           <RecentActivityCard
             key={a.id}
@@ -33,8 +28,6 @@ export default function RecentActivityList({
             signedNoteThumbs={signedNoteThumbs}
             onEdit={(activity) => onEdit(activity)}
             unitSystem={unitSystem}
-            tooltipVisible={showAfterLogTooltip}
-            onTooltipClose={onTooltipClose}
             onOpenGallery={onOpenGallery}
             disableSwipe={lightboxOpen}
           />

@@ -17,8 +17,6 @@ import type { User } from "@supabase/supabase-js";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import Layout from "./components/Layout";
-import OnboardingWizard from "./components/OnboardingWizard";
-import OnboardingCarousel from "./components/OnboardingCarousel";
 import SettingsPage from "./pages/SettingsPage";
 import AboutPage from "./pages/AboutPage";
 import SupportPage from "./pages/Support";
@@ -46,14 +44,6 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showCarousel, setShowCarousel] = useState(
-    () => !localStorage.getItem("movenotes_carousel_done")
-  );
-  const [showOnboarding, setShowOnboarding] = useState(
-    () => !localStorage.getItem("movenotes_onboarding_done")
-  );
-
-
   // 🌅 Splash logic
   useEffect(() => {
     const today = new Date().toDateString();
@@ -126,35 +116,11 @@ export default function App() {
 
   console.log("[Render] Rendering main app routes");
 
-  const completeOnboarding = () => {
-    localStorage.setItem("movenotes_onboarding_done", "true");
-    setShowOnboarding(false);
-  };
-
-  const completeCarousel = () => {
-    localStorage.setItem("movenotes_carousel_done", "true");
-    setShowCarousel(false);
-  };
-
   return (
     <UnitProvider>
       <PlusProvider user={user?.id}>
         <FormNavigationGuard />
         {user && <SocialTermsPrompt key={user.id} />}
-        {showCarousel && user && (
-          <OnboardingCarousel
-            onComplete={completeCarousel}
-            onSkip={completeCarousel}
-          />
-        )}
-
-        {!showCarousel && showOnboarding && user && (
-          <OnboardingWizard
-            onComplete={completeOnboarding}
-            onSkip={completeOnboarding}
-          />
-        )}
-
         <AnimatePresence mode="wait">
           <motion.div
             key="content"
@@ -190,7 +156,7 @@ export default function App() {
                     path="/"
                     element={
                       <Layout menuOpen={menuOpen} setMenuOpen={setMenuOpen}>
-                        <Home userId={user.id} />
+                        <Home userId={user.id} welcomePending={user.user_metadata.movenotes_welcome_pending === true} />
                       </Layout>
                     }
                   />

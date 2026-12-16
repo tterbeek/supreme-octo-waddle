@@ -1,3 +1,7 @@
+import { ESTABLISHED_ACTIVITY_COUNT, type StartMode } from "../features/onboarding/onboardingState";
+import { EmptyJournal, Welcome } from "../features/onboarding/StartMovement";
+import { DiscoveryHint } from "../features/onboarding/DiscoveryHint";
+import { useNavigate } from "react-router-dom";
 import FloatingAddButton from '../components/FloatingAddButton';
 import PullToRefresh from '../components/PullToRefresh';
 import { useActivityImports } from '../hooks/useActivityImports';
@@ -11,7 +15,6 @@ import AddNoteModal from "../components/AddNoteModal";
 import EditActivityModal from "../features/activities/EditActivityModal";
 import RecentActivityCard from "../components/RecentActivityCard";
 import SearchBar from "../components/SearchBar";
-import LogCTA from "../components/LogCTA";
 import PostLogNoteFlow from "../components/PostLogNoteFlow";
 import { TinyTweakView } from "../components/TinyTweakStrip";
 import WeeklyCompanionCard from "../components/WeeklyCompanionCard";
@@ -19,7 +22,6 @@ import { useTinyTweak } from "../hooks/useTinyTweak";
 import { useWeeklyCompanion } from "../hooks/useWeeklyCompanion";
 import JournalEntryCard from "../components/JournalEntryCard";
 import JournalEntryModal from "../components/JournalEntryModal";
-import { useTooltipManager } from "../hooks/useTooltipManager";
 import { useUnitSystem } from "../contexts/UnitContext";
 import { useFeedUserId } from "../hooks/useFeedUserId";
 import { journalRowKey } from "../lib/journalPagination";
@@ -35,13 +37,12 @@ import { refreshJournalWithImports } from "../services/journalRefresh.service";
 import { STRAVA_SYNC_COMPLETED_EVENT } from "../services/strava.service";
 import { POLAR_SYNC_COMPLETED_EVENT, syncPolarIfStale } from "../services/polar.service";
 import { NOTE_STORAGE_BUCKET } from "../services/storage.service";
-import { useCircleAccessState } from "../hooks/useCircleAccessState";
 import { needsImportedEnrichment, type ImportedActivity } from "../lib/importedActivity";
 
 const ActivityImageSheet = lazy(() => import("../components/ActivityImageSheet"));
 
-export default function Home({ userId }: { userId?: string } = {}) {
-  if (userId) return <Journal key={userId} userId={userId} />;
+export default function Home({ userId, welcomePending }: { userId?: string; welcomePending?: boolean } = {}) {
+  if (userId) return <Journal key={userId} userId={userId} welcomePending={welcomePending} />;
   return <SessionJournal />;
 }
 
@@ -50,15 +51,16 @@ function SessionJournal() {
   return <Journal key={userId} userId={userId} />;
 }
 
-function Journal({ userId }: { userId: string | null }) {
+function Journal({ userId, welcomePending }: { userId: string | null; welcomePending?: boolean }) {
   const { unitSystem } = useUnitSystem();
 
   // --------------------------------------------------
   // STATE
   // --------------------------------------------------
+  const navigate = useNavigate();
+  const [startMode, setStartMode] = useState<StartMode | null>(null);
   const [imageActivityId, setImageActivityId] = useState<string | null>(null);
 
-  const { visible, hideTooltip, showTooltip, hasSeen } = useTooltipManager();
   const gallery = useGalleryLightbox(NOTE_STORAGE_BUCKET);
 
   // Quick log / edit modals
@@ -201,8 +203,13 @@ function Journal({ userId }: { userId: string | null }) {
   };
 
   const openQuickLog = () => {
-    hideTooltip();
+    setStartMode(null);
     setSelectedType(null);
+    setShowAddSheet(true);
+  };
+
+  const startActivity = (mode: StartMode) => {
+    setStartMode(mode);
     setShowAddSheet(true);
   };
 
@@ -223,16 +230,6 @@ function Journal({ userId }: { userId: string | null }) {
       await refreshJournalWithImports(() => reload("rebuild"), () => reload("changed"));
     } finally { pulling.current = false; }
   }
-
-  const shareableActivityIds = useMemo(
-    () =>
-      activities
-        .filter((item) => item?.entry_kind !== "journal_entry")
-        .map((item) => String(item.id)),
-    [activities]
-  );
-  const { hasAcceptedCircleConnections } = useCircleAccessState(userId);
-
 
   // --------------------------------------------------
   // SIGNED URLS FOR NOTE IMAGES (feeds)
@@ -263,51 +260,12 @@ function Journal({ userId }: { userId: string | null }) {
     return () => window.clearInterval(timer);
   }, [userId]);
 
-  const hasDoneOnboarding =
-    typeof window !== "undefined" &&
-    localStorage.getItem("movenotes_onboarding_done") === "true";
-  const showFirstLogPrompt = openingReady && !search && !hasJournalRows && importing.loaded &&
-    visibleImports.length === 0 && companion.settled && !companion.message && !eligibleThoughts.length;
-
-  useEffect(() => {
-    if (!hasDoneOnboarding || !openingReady || !tweak.settled || hasTweak) return;
-    if (
-      hasAcceptedCircleConnections &&
-      shareableActivityIds.length > 0 &&
-      !hasSeen("circle_share_onboarding")
-    ) {
-      return;
-    }
-    if (activities.length >= 3) {
-      showTooltip("tiny_tweak_prompt");
-    }
-  }, [
-    activities.length,
-    hasAcceptedCircleConnections,
-    hasDoneOnboarding,
-    hasSeen,
-    openingReady,
-    tweak.settled,
-    hasTweak,
-    shareableActivityIds.length,
-    showTooltip,
-  ]);
-
-  useEffect(() => {
-    if (!hasDoneOnboarding) return;
-    if (!hasAcceptedCircleConnections) return;
-    if (shareableActivityIds.length === 0) return;
-    if (hasSeen("circle_share_onboarding")) return;
-    if (visible !== null) return;
-    showTooltip("circle_share_onboarding");
-  }, [
-    hasDoneOnboarding,
-    hasAcceptedCircleConnections,
-    hasSeen,
-    shareableActivityIds.length,
-    showTooltip,
-    visible,
-  ]);
+  const showFirstLogPrompt = openingReady && !feedError && !searchOpen && !search && !hasJournalRows && importing.loaded && visibleImports.length === 0;
+  const activityRows = activities.filter(row => row.entry_kind !== "journal_entry");
+  const firstActivity = !hasMoreFeed && activityRows.length === 1 ? activityRows[0] : null;
+  const hasMemory = (row: typeof activities[number]) => Boolean(row.notes?.trim() || (row.photos?.length ?? 0) > 0 || row.note_image_url);
+  const offerMemory = firstActivity && !needsImportedEnrichment(firstActivity) && !hasMemory(firstActivity) && firstActivity.id !== noteFlow.lastActivityId;
+  const showJournalDiscovery = openingReady && !feedError && !searchOpen && !search && !noteFlow.showLogToast && !noteFlow.showNotePrompt;
 
   // --------------------------------------------------
   // DELETE / UNDO
@@ -455,18 +413,14 @@ function Journal({ userId }: { userId: string | null }) {
             <TinyTweakView
               userId={userId}
               state={showTweak ? tweak : { ...tweak, activeTweak: null, endFlowTweak: null }}
-              tooltipVisible={!hasTweak && visible === "tiny_tweak_prompt"}
-              onTooltipClose={hideTooltip}
               onChanged={() => setShowTweak(true)}
               onReflectionSaved={() => void refreshActivities()}
             />
           </div>}
           {search && openingReady && !monthGroups.length && <p className="px-3 text-sm text-movenotes-muted">No matches in the loaded Journal.</p>}
-          {showFirstLogPrompt && (
-            <LogCTA
-              showFirstLogPrompt={showFirstLogPrompt}
-            />
-          )}
+          {showFirstLogPrompt && <EmptyJournal userId={userId} onStart={startActivity} />}
+          {showJournalDiscovery && !offerMemory && activityRows.some(hasMemory) && activityRows.length < ESTABLISHED_ACTIVITY_COUNT && !hasMoreFeed &&
+            <DiscoveryHint id="memories_discovery" onExplore={() => navigate("/memories")} />}
 
           {monthGroups.map((month, idx) => {
             const isFirstMonth = idx === 0;
@@ -506,12 +460,6 @@ function Journal({ userId }: { userId: string | null }) {
 
                           const currentActivityIndex = activityRenderIndex;
                           activityRenderIndex += 1;
-                          const showAfterLogTooltip =
-                            visible === "after_first_log" && currentActivityIndex === 0;
-                          const showCircleShareOnboardingTooltip =
-                            hasDoneOnboarding &&
-                            visible === "circle_share_onboarding" &&
-                            currentActivityIndex === 0;
                           return (
                             <div key={journalRowKey(a)} data-journal-row={journalRowKey(a)} data-journal-day={day.key} data-journal-time={a.within_day_ts ?? ""}><RecentActivityCard
                               activity={a}
@@ -519,41 +467,10 @@ function Journal({ userId }: { userId: string | null }) {
                               onDeleted={userId ? () => { removeRow("activity", a.id); setToastMessage("Activity deleted"); void refreshActivities(true); } : undefined}
                               signedNoteThumbs={signedNoteThumbs}
                               onEdit={(activity) => {
-                                hideTooltip();
                                 if (needsImportedEnrichment(activity)) setImportedActivity(activity);
                                 else setEditActivity(activity);
                               }}
                               unitSystem={unitSystem}
-                              tooltipVisible={
-                                showAfterLogTooltip ||
-                                showCircleShareOnboardingTooltip
-                              }
-                              tooltipAnchor={
-                                showCircleShareOnboardingTooltip ? "share" : "card"
-                              }
-                              tooltipContent={
-                                showCircleShareOnboardingTooltip ? (
-                                  <div>
-                                    <div className="font-semibold text-gray-900">
-                                      Share your way
-                                    </div>
-                                    <p className="mt-2 text-sm leading-5 text-gray-700">
-                                      Share an activity with your Circle or a Community,
-                                      or send an image with a photo or map. Your personal
-                                      notes stay private. You can change or stop sharing
-                                      with Circle and Communities at any time.
-                                    </p>
-                                    <button
-                                      type="button"
-                                      className="mt-3 inline-flex rounded-full bg-movenotes-primary px-3 py-1.5 text-sm font-medium text-primary-text"
-                                      onClick={hideTooltip}
-                                    >
-                                      Got it
-                                    </button>
-                                  </div>
-                                ) : undefined
-                              }
-                              onTooltipClose={hideTooltip}
                               onOpenGallery={(activity) => {
                                 const items = buildGalleryItemsForActivity(activity);
                                 gallery.openGallery(items, 0);
@@ -564,7 +481,8 @@ function Journal({ userId }: { userId: string | null }) {
                               imageLoading={
                                 currentActivityIndex < 4 ? "eager" : "lazy"
                               }
-                            /></div>
+                            />{showJournalDiscovery && offerMemory && a.id === firstActivity?.id &&
+                                <DiscoveryHint id="first_activity_memory" onExplore={() => setReflectionActivity(a)} />}</div>
                           );
                         })}
                       </div>
@@ -589,8 +507,10 @@ function Journal({ userId }: { userId: string | null }) {
         {/* -------------------------------------------------- */}
         {/* MODALS & TOASTS                                    */}
         {/* -------------------------------------------------- */}
+        {userId && <Welcome key={userId} userId={userId} newAccount={Boolean(welcomePending)} onStart={startActivity} />}
         <AddBottomSheet
           open={showAddSheet}
+          initialChoice={startMode}
           onClose={() => setShowAddSheet(false)}
           onSelectJournalEntry={() => {
             setShowAddSheet(false);
@@ -646,9 +566,6 @@ function Journal({ userId }: { userId: string | null }) {
               setShowQuickLog(false);
             }}
             onLogged={async (activityId) => {
-              if (hasDoneOnboarding) {
-                showTooltip("after_first_log");
-              }
               noteFlow.handleLogged(activityId);
               await refreshActivities();
             }}

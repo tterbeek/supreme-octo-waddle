@@ -1,7 +1,7 @@
 import ImportingActivityCard from './ImportingActivityCard';
 import ActivityPhotoPreview from './ActivityPhotoPreview';
 import ActivityRouteMap from './ActivityRouteMap';
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Zap } from "lucide-react";
 import ActivitySharingSheet from './social/ActivitySharingSheet';
 import {
@@ -16,7 +16,6 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import SwipeActions from "./SwipeActions";
-import TooltipBubble from "./TooltipBubble";
 import { ACTIVITY_TYPES } from "../config/activityTypes";
 import { resolveFeelingState, type FeelingAfter, type FeelingDuring } from "../lib/feelings";
 import { type UnitSystem } from "../lib/units";
@@ -35,10 +34,6 @@ type RecentActivityCardProps = {
   onShareImage?: (activity: any) => void;
   onDeleted?: () => void;
   unitSystem: UnitSystem;
-  tooltipVisible: boolean;
-  tooltipContent?: ReactNode;
-  tooltipAnchor?: "card" | "share";
-  onTooltipClose: () => void;
   onOpenGallery: (activity: any) => void;
   onAddReflection?: (activity: any) => void;
   onAddNoteOnly?: (activity: any) => void;
@@ -71,9 +66,6 @@ function ReadyActivityCard({
   onShareImage,
   onDeleted,
   unitSystem,
-  tooltipVisible,
-  tooltipContent,
-  onTooltipClose,
   onOpenGallery,
   onAddReflection,
   onAddNoteOnly,
@@ -187,11 +179,6 @@ function ReadyActivityCard({
           onEdit(activity);
         }}
       >
-        {tooltipVisible && (
-          <TooltipBubble position="top" onClose={onTooltipClose}>
-            {tooltipContent ?? "Create a preset to make logging this activity faster next time."}
-          </TooltipBubble>
-        )}
 
         {(onShareImage || onDeleted) && <div ref={actionsRef} className="absolute right-1 top-1" onClick={event => event.stopPropagation()} data-swipe-ignore="true"
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false); }}

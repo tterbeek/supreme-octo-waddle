@@ -49,7 +49,7 @@ export default function Signup({ onSignup }: SignupProps) {
     setLoading(true);
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: true },
+      options: { shouldCreateUser: true, data: { movenotes_welcome_pending: true } },
     });
     setLoading(false);
 
