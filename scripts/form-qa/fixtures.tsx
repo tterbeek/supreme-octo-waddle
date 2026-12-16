@@ -247,7 +247,19 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
     if(qa.case.startsWith('share-map') && table==='activities')qa.shareSourceRoute=data[0].route_polyline;
     if(qa.case.startsWith('share-map') && table==='activity_photos') data=[{id:'share-photo',image_path:'share-photo.jpg',thumb_path:'share-photo-thumb.jpg',sort_order:0,created_at:'2026-10-28'}];
     if (qa.case.startsWith("stories")) {
-      if (table === "activities") data = [{ ...activity, photos: [], route_polyline: encodeRoute([[50.83, 4.43], [50.85, 4.45]]), note_image_url: qa.storyPhotoReplaced ? "memory-story-replacement.jpg" : "memory-story-1.jpg" }];
+      const fixtureRoute = encodeRoute([[50.83, 4.43], [50.85, 4.45]]);
+      const albumPhoto = (id: string, suffix: string) => ({ id, image_path: `memory-editorial-${suffix}.jpg`, thumb_path: `memory-editorial-${suffix}.jpg` });
+      const albumActivities = [
+        { ...activity, id: "portrait", title: "In the woods", photos: [albumPhoto("portrait-a", "2")], notes: "The path was quiet after the rain." },
+        { ...activity, id: "landscape", title: "Over the fields", photos: [albumPhoto("landscape-a", "1")], route_polyline: fixtureRoute },
+        { ...activity, id: "collage", title: "An afternoon by the river", photos: [albumPhoto("collage-a", "11"), albumPhoto("collage-b", "22"), albumPhoto("collage-c", "12")] },
+        { ...activity, id: "route-only", title: "Back roads", photos: [], route_polyline: fixtureRoute },
+        { ...activity, id: "note-only", title: "A quiet return", photos: [], notes: "I stopped a moment to listen to the rain on the leaves." },
+        { ...activity, id: "bare", title: "A short walk home", photos: [], notes: null },
+      ];
+      if (qa.storyEditorial && table === "activity_photos") data = albumActivities.flatMap(entry => entry.photos.map(photo => ({ ...photo, activity_id: entry.id })));
+      if (table === "activities" && qa.storyEditorial) data = albumActivities;
+      else if (table === "activities") data = [{ ...activity, photos: [], route_polyline: encodeRoute([[50.83, 4.43], [50.85, 4.45]]), note_image_url: qa.storyPhotoReplaced ? "memory-story-replacement.jpg" : "memory-story-1.jpg" }];
       if (table === "journal_entries") data = [{ id: "fictional-journal", text: "The woods were quiet.", created_at: "2026-10-17T10:00:00Z" }];
     }
     if(qa.case.startsWith('memor')&&table==='activities') {
@@ -478,6 +490,13 @@ Object.defineProperty(supabase, "functions", { value: { invoke: async (name: str
     qa.signedFeedPaths.push(...paths);
     return {data:paths.filter(path=>!path.includes('media-fallback-thumbnail')).map(path=>({path,signedUrl:location.origin+'/fixture-feed-media/'+path})),error:null};
   }
+  if (qa.storyEditorial) return { data: paths.filter(path => path.includes("memory-editorial-")).map(path => {
+    const landscape = path.includes("1");
+    const width = landscape ? 600 : 450;
+    const height = landscape ? 450 : 600;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${landscape ? "#b4c9b8" : "#e4c9ad"}"/><circle cx="${width / 2}" cy="${height / 2}" r="95" fill="#f3ede4"/><text x="${width / 2}" y="${height - 50}" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374d44">Fictional ${landscape ? "landscape" : "portrait"}</text></svg>`;
+    return { path, signedUrl: "data:image/svg+xml," + encodeURIComponent(svg) };
+  }), error: null };
   qa.gridSigning?.push(...paths.filter(p=>p.includes('memory-grid-')));
   return { data: paths.filter(p=>p!==qa.missingPhotoThumb&&(p.includes('memory-')||p.includes('circle-profile'))).map(path=>({path,signedUrl:'data:image/svg+xml,'+encodeURIComponent(`<svg data-fixture-path="${path}" xmlns="http://www.w3.org/2000/svg" width="${path.includes('1')?600:450}" height="${path.includes('1')?450:600}" viewBox="0 0 600 450"><rect width="600" height="450" fill="${path.includes('1')?'#b4c9b8':'#e4c9ad'}"/><circle cx="300" cy="210" r="110" fill="#f3ede4"/><text x="300" y="380" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374d44">Fictional activity photo ${path.includes('1')?'1':'2'}</text></svg>`)})), error: null };
 }, download: async () => qa.case.startsWith('share-map') ? ({data:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#b7c9ac"/><text x="25" y="300">Fictional portrait photo</text></svg>'],{type:'image/svg+xml'}),error:null}) : ({ data: null, error: { message: "Fictional missing photo" } }), upload: async () => ({ data: {}, error: null }), remove: async () => ({ error: null }) });

@@ -179,8 +179,8 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
                 {source && <details className="mt-1 text-sm">
                   <summary className="cursor-pointer py-2">Customise memory</summary>
                   {(source.activity || source.parent) && <div className="flex flex-wrap gap-x-4 gap-y-2 pb-2">
-                    {(["hideNote", "hideRoute", "hideMetrics"] as const).map((field, position) => (source.activity || position < 2) && <label key={field} className="flex items-center gap-2">
-                      <input type="checkbox" checked={!options[field]} onChange={event => customise(index, { [field]: !event.target.checked })} />
+                    {(["hideNote", "hideRoute", "hideMetrics"] as const).map((field, position) => <label key={field} className="flex items-center gap-2">
+                      <input type="checkbox" checked={!(options[field] ?? (field === "hideMetrics" && !source.activity))} onChange={event => customise(index, { [field]: !event.target.checked })} />
                       {["Original note", "Route", "Preferred metrics"][position]}
                     </label>)}
                   </div>}
@@ -221,8 +221,8 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
           </div>
         </section>
         <button type="button" className="min-h-11 font-medium underline" onClick={() => setPreview(true)}>Preview Story</button>
-        <section className="space-y-2">
-          <h3 className="font-semibold">Add memories</h3>
+        <details open={!original} className="space-y-2">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold">Add memories</summary>
           <div className="flex gap-2" role="group" aria-label="Memory type">
             {(["activity", "journal"] as const).map(option => <button key={option} type="button"
               aria-pressed={kind === option} className={`min-h-11 rounded-full border border-movenotes-border px-3 text-sm ${kind === option ? "bg-movenotes-primary/15" : ""}`}
@@ -282,7 +282,7 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
           {loadError && <p role="alert">Couldn't load memories. <button type="button" className="min-h-11 underline" onClick={() => void load(choices.length ? offset.current + PICKER_PAGE_SIZE : 0)}>Retry</button></p>}
           {!loading && !loadError && !choices.length && <p className="text-sm text-movenotes-muted">There are no memories of this type yet.</p>}
           {more && !loadError && <button type="button" disabled={loading} className="min-h-11 underline" onClick={() => void load(offset.current + PICKER_PAGE_SIZE)}>More memories</button>}
-        </section>
+        </details>
       </fieldset>
       {!canSave && <p role="status">Editing is available with MoveNotes Plus.</p>}
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}

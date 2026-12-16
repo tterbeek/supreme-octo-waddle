@@ -115,3 +115,20 @@ body::-webkit-scrollbar {
 @keyframes mn-draw-route {
   to { stroke-dashoffset: 0; }
 }
+
+.mn-story-media,
+.mn-story-map [data-route-preview] {
+  @apply rounded-2xl;
+}
+
+.mn-story-map > [data-swipe-ignore] {
+  margin-top: 0;
+}
+
+.mn-story-reader > .mn-form-header {
+  @apply border-b-0 bg-transparent;
+}
+
+.mn-story-reader > .mn-form-header h2 {
+  @apply text-sm font-medium text-movenotes-muted;
+}

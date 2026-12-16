@@ -100,7 +100,44 @@ const exceptions = [];
       await waitFor("!!document.querySelector('article [data-route-preview]')&&!!document.querySelector('article [aria-label=\"Open Photo 1 · A gentle morning walk\"]')");
       await escape();
     }
-    await evaluate(`window.formQA.stories=[{id:'one',title:'Quiet moments',items:[],cover:null},{id:'two',title:'My season',items:[],cover:null}]`);
+    if(process.env.STORIES_MAP==='1'){
+      await evaluate(`window.formQA.storyEditorial=true;
+        window.formQA.stories=[{id:'editorial',title:'A season outside',introduction:'A few afternoons I wanted to keep.',cover:null,
+          items:[{kind:'photo',source_id:'portrait-a'},{kind:'activity',source_id:'landscape'},
+            {kind:'photo',source_id:'collage-a'},{kind:'photo',source_id:'collage-b'},{kind:'photo',source_id:'collage-c'},
+            ...['route-only','note-only','bare'].map(source_id=>({kind:'activity',source_id}))]}]`);
+      await choose('stories');await click('Stories+ (MoveNotes Plus)');
+      await waitFor("document.body.innerText.includes('A season outside')");
+      await click('A season outside');
+      await waitFor("document.querySelectorAll('[data-story-composition]').length===6");
+      await evaluate(`(() => {
+        for(const layout of ['photo','photo-route','collage','route','reflection','minimal'])
+          if(document.querySelectorAll('[data-story-composition='+layout+']').length!==1)throw Error('Missing layout '+layout);
+        if(document.querySelectorAll('[data-story-composition=collage] img').length!==3)throw Error('Photos did not merge into one collage');
+      })()`);
+      for(const width of [390,1280]){
+        await send('Emulation.setDeviceMetricsOverride',{width,height:850,deviceScaleFactor:1,mobile:width<600});
+        await layout('Editorial Story '+width);
+        for(const kind of ['photo','photo-route','collage','route','reflection']){
+          await evaluate(`document.querySelector('[data-story-composition=${kind}]').scrollIntoView({block:'start'})`);
+          await delay(120);
+          if(kind==='photo'||kind==='photo-route'||kind==='collage'){
+            const query=`[data-story-composition=${kind}] img[alt^=Photo]`;
+            await waitFor(`!!document.querySelector(${JSON.stringify(query)})?.naturalWidth`);
+            await evaluate(`[...document.querySelectorAll(${JSON.stringify(query)})].filter(img=>img.naturalWidth).forEach(img=>{
+              const rect=img.getBoundingClientRect();
+              if(Math.abs(rect.width/rect.height-img.naturalWidth/img.naturalHeight)>0.03)throw Error('Photo ratio changed');
+              if(getComputedStyle(img).borderTopLeftRadius==='0px')throw Error('Square photo corners');
+            })`);
+          }
+          await snapshot('editorial-'+kind+'-'+width);
+        }
+      }
+      await click('Open Photo 1 · In the woods');
+      await waitFor("!!document.querySelector('[aria-label=\"Activity photos\"]')");
+      await click('Close photos');await escape();
+    }
+    await evaluate(`window.formQA.storyEditorial=false;window.formQA.stories=[{id:'one',title:'Quiet moments',items:[],cover:null},{id:'two',title:'My season',items:[],cover:null}]`);
     await choose('album-context');
     await evaluate("document.querySelector('[aria-label=\"Journal entry actions\"]').click()");
     await click('Add to Story');

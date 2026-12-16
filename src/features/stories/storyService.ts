@@ -123,6 +123,51 @@ export function albumMemories(items: StoryReference[], sources: Map<string, Stor
   });
 }
 
+export type StoryComposition = {
+  source: StorySource;
+  photos: StorySource[];
+  presentation: MemoryPresentation;
+  commentary: string[];
+};
+
+export function storyCompositions(items: StoryReference[], sources: Map<string, StorySource>) {
+  const result = new Map<string, StoryComposition>();
+  for (const reference of items) {
+    const source = sources.get(storyKey(reference));
+    if (!source) continue;
+    const photos = (source.photos ?? []).filter(photo => !reference.presentation?.excludedPhotos?.includes(photoIdentity(photo.reference)));
+    const activity = source.activity ?? source.parent;
+    const key = activity ? `activity:${activity.id}` : storyKey(reference);
+    const existing = result.get(key);
+    const options = reference.presentation ?? {};
+    const included = source.image ? [source] : photos;
+    const commentary = options.commentary?.trim() ? [options.commentary] : [];
+    if (!existing) {
+      result.set(key, {
+        source, photos: [...included],
+        presentation: { ...options, hideMetrics: options.hideMetrics ?? !source.activity },
+        commentary,
+      });
+      continue;
+    }
+    for (const photo of included) {
+      if (!existing.photos.some(item => item.image === photo.image)) existing.photos.push(photo);
+    }
+    if (source.activity) {
+      existing.source = source;
+      existing.presentation = options;
+    } else if (!existing.source.activity) {
+      existing.presentation = {
+        hideNote: existing.presentation.hideNote && options.hideNote,
+        hideRoute: existing.presentation.hideRoute && options.hideRoute,
+        hideMetrics: existing.presentation.hideMetrics && options.hideMetrics !== false,
+      };
+    }
+    existing.commentary.push(...commentary);
+  }
+  return [...result.entries()];
+}
+
 export async function storyChoices(owner: string, kind: "activity" | "journal", offset: number,
   filters?: { from: string; to: string; type: string }) {
   const end = offset + PICKER_PAGE_SIZE - 1;
