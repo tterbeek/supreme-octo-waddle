@@ -1,0 +1,290 @@
+# MoveNotes — Memories V2: Stories
+
+## 1. Objective
+
+Evolve Memories into a meaningful place to revisit movement experiences, rather than simply a gallery of past activities and photographs.
+
+Introduce **Stories** as a MoveNotes Plus feature.
+
+Stories should bring together photographs, activities, routes and personal reflections into small, beautifully presented collections of memories.
+
+The experience should reinforce the central philosophy of MoveNotes:
+
+**Movement is more than numbers.**
+
+## 2. Product philosophy
+
+Memories should focus on what movement has brought into someone's life, rather than what they have achieved statistically.
+
+Avoid:
+- Performance summaries.
+- Achievement rankings.
+- Streaks and competitive comparisons.
+- Celebrating distance or speed as the primary measure of success.
+- Pressure to create or complete stories.
+- Invented emotional interpretations.
+
+A short walk with a meaningful photograph should be just as worthy of remembering as a long cycling adventure.
+
+## 3. Free versus Plus
+
+### Free
+
+Existing memory functionality remains available:
+- Journal history.
+- Calendar.
+- Photo gallery, subject to existing photo limits.
+- Activity details.
+- Personal notes and reflections.
+
+Do not restrict existing functionality as part of this implementation.
+
+### MoveNotes Plus
+
+Plus introduces:
+- Creating Stories.
+- Combining multiple activities, photographs and journal entries.
+- Editing story titles, descriptions and presentation.
+- Revisiting Stories in a dedicated visual reading experience.
+
+Stories should complement the existing Plus benefits of increased photo capacity, higher-quality photo storage and the optional weekly Companion.
+
+Do not introduce a separate subscription or entitlement.
+
+## 4. Memories V2 navigation
+
+Evolve the existing Memories or Photos experience rather than creating another unrelated top-level destination.
+
+Suggested structure:
+
+- **Memories:** existing photographs and moments.
+- **Stories:** curated collections of movement experiences.
+
+The Memories experience should remain useful and complete for free users.
+
+Stories should be discoverable without dominating the screen.
+
+## 5. Story creation
+
+A Plus user can create a Story manually.
+
+The creation flow should support:
+
+1. Entering a title.
+2. Selecting an optional date or date range.
+3. Selecting existing activities, photographs and journal entries.
+4. Choosing a cover photograph.
+5. Adding an optional introductory reflection.
+6. Reordering the selected content.
+7. Saving the Story.
+
+Stories may contain one activity or many activities.
+
+Examples:
+- A weekend in the Ardennes.
+- Autumn walks.
+- A cycling holiday.
+- Rediscovering the forest.
+- Little moments from December.
+- My first year of MoveNotes.
+
+Do not require a minimum number of activities, photographs or words.
+
+Use the existing form-sheet patterns and ensure the creation flow is consistent with the rest of MoveNotes.
+
+## 6. Story presentation
+
+Stories should feel like small personal photo essays or journal chapters.
+
+### Story collection
+
+Display Stories using:
+- Large cover photographs.
+- Quiet typography.
+- Story title.
+- Optional date or date range.
+- A subtle Plus indicator where appropriate.
+
+Avoid displaying activity counts, total distance or total duration prominently on Story cards.
+
+### Story detail
+
+The Story reading experience should include:
+- An immersive cover photograph.
+- Title and optional introduction.
+- Photographs presented with generous spacing.
+- Activity titles and dates.
+- Original personal reflections.
+- Route maps where available and relevant.
+- Relevant activity metrics only when appropriate.
+
+Respect existing activity metric preferences.
+
+The photographs and written memories should lead the experience. Metrics should support the story rather than define it.
+
+The presentation should work equally well for a single afternoon and a multi-day adventure.
+
+## 7. Visual direction
+
+Use the existing MoveNotes design language:
+- Sage green.
+- Warm cream backgrounds.
+- Terracotta accents.
+- Existing typography and wordmark.
+- Natural photography.
+- Generous whitespace.
+- Subtle transitions.
+
+The experience should feel closer to opening a personal journal than viewing a fitness dashboard.
+
+Reuse existing components and design tokens wherever possible.
+
+Do not introduce a separate visual identity for Stories.
+
+## 8. Suggested Stories — future extension
+
+Design the architecture so that optional suggested Stories can be introduced later.
+
+Potential suggestions:
+- A collection of activities from a holiday.
+- Movement memories from a season.
+- Repeated visits to a meaningful location.
+- Photographs from a particular month.
+- A collection of related activities.
+
+Suggestions should be based on existing records and should never assume that an experience was meaningful simply because it involved more movement.
+
+Suggestions must remain optional and editable.
+
+Do not automatically create permanent Stories or use AI-generated narrative in the initial implementation.
+
+## 9. Plus integration
+
+Use the existing MoveNotes Plus entitlement.
+
+Do not introduce new platform-specific subscription products.
+
+The feature must work consistently across:
+- PWA.
+- Android.
+- Future iOS application.
+
+Use the existing entitlement resolution mechanism rather than implementing a separate client-side subscription check.
+
+Enforce restricted Story creation and editing server-side where appropriate.
+
+### Free-user experience
+
+Free users can discover Stories through a restrained introduction.
+
+Suggested copy:
+
+**Some memories belong together.**
+
+Bring your photographs, activities and reflections together into personal Stories with MoveNotes Plus.
+
+Use the existing Plus popup and subscription flow.
+
+Avoid repeated upgrade prompts or interrupting ordinary journal use.
+
+### Subscription expiry
+
+If a user loses Plus access:
+- Preserve all existing Stories.
+- Allow existing Stories to be viewed.
+- Prevent creation of new Stories.
+- Disable Story editing until Plus is restored.
+- Allow users to delete their own Stories.
+
+Never delete or hide someone's personal memories because their subscription has expired.
+
+## 10. Data architecture
+
+Inspect the existing database schema before implementing migrations.
+
+Prefer referencing existing activities, journal entries and photographs rather than duplicating their contents.
+
+A possible structure:
+
+### Stories
+- ID.
+- Owner ID.
+- Title.
+- Optional introduction.
+- Optional start and end dates.
+- Optional cover photograph reference.
+- Created timestamp.
+- Updated timestamp.
+
+### Story items
+- ID.
+- Story ID.
+- Item type.
+- Reference to existing content.
+- Display order.
+
+Adapt this structure to the existing MoveNotes architecture.
+
+Ensure:
+- Appropriate Supabase row-level security.
+- Ownership validation.
+- Private-by-default Stories.
+- No access to another user's private content.
+- Graceful handling of deleted source activities or photographs.
+- No accidental deletion of original journal content when deleting a Story.
+- No duplicate photo uploads or unnecessary storage consumption.
+
+Stories must not bypass existing photo limits or storage policies.
+
+## 11. Privacy and sharing
+
+Stories are private by default.
+
+Adding an activity to a Story must not change its Circle or Community sharing settings.
+
+Do not automatically publish Stories.
+
+Story sharing, public links and exportable Story cards can be considered separately in a future implementation.
+
+## 12. Implementation approach
+
+Before making changes:
+- Inspect the existing Memories, Photos, Journal and activity detail implementations.
+- Review existing Plus entitlement handling.
+- Review shared PWA and Capacitor architecture.
+- Identify reusable photo, map and journal components.
+- Review current database policies and photo storage behaviour.
+
+Implement the smallest complete version of Stories first.
+
+Do not unnecessarily refactor unrelated functionality.
+
+Do not modify RevenueCat products, Stripe configuration, billing integrations or subscription prices.
+
+Do not deploy production migrations or publish native releases without approval.
+
+## 13. Acceptance criteria
+
+The implementation is complete when:
+
+- Free users retain their existing memory functionality.
+- Plus users can create, edit, view and delete Stories.
+- Stories can reference existing activities, photographs and journal entries.
+- Story content can be reordered.
+- Stories have a coherent visual reading experience.
+- Existing Stories remain readable after Plus expires.
+- Story deletion does not delete original content.
+- Deleted source content is handled gracefully.
+- Stories remain private.
+- Entitlements and ownership are enforced appropriately.
+- The experience works on mobile and desktop.
+- Android and PWA use the same underlying Story functionality.
+- Existing journal, photo, sync and billing functionality remains unaffected.
+
+## 14. Definition of success
+
+Stories should give people another reason to return to MoveNotes beyond recording their next activity.
+
+Not to check how much they have achieved, but to remember what they have experienced.
+
+MoveNotes should increasingly become a personal record of a life in movement.
