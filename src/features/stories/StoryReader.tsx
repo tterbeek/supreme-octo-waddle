@@ -34,12 +34,13 @@ export function StoryCover({ story, image, reader = false }: { story: Story; ima
   </div>;
 }
 
-function StoryActivity({ source, preference, presentation, photos, renderPhoto }: {
+function StoryActivity({ source, preference, presentation, photos, renderPhoto, includeRoute }: {
   source: StorySource;
   preference?: ActivityPreference;
   presentation?: MemoryPresentation;
   photos: StorySource[];
-  renderPhoto: (photo: StorySource, feature?: boolean) => React.ReactNode;
+  renderPhoto: (photo: StorySource) => React.ReactNode;
+  includeRoute: boolean;
 }) {
   const { unitSystem } = useUnitSystem();
   const activity = source.activity ?? source.parent!;
@@ -49,12 +50,13 @@ function StoryActivity({ source, preference, presentation, photos, renderPhoto }
     fields.includes("duration_min") && activity.duration_min != null ? formatDurationMinutes(activity.duration_min) : null,
   ].filter(Boolean);
   const title = source.activity ? source.title : activity.title || source.title.replace(/^Photo \d+ · /, "");
-  const route = source.activity && !presentation?.hideRoute && activity.route_polyline;
+  const provider = activity.external_source || activity.source || "manual";
+  const route = includeRoute && !presentation?.hideRoute && (activity.route_polyline || provider === "polar");
   const note = !presentation?.hideNote && activity.notes;
   const feature = photos.length === 1 && !route;
   return <article className="space-y-3">
     {feature ? <div className="relative isolate overflow-hidden rounded-2xl bg-movenotes-primary/10">
-      {renderPhoto(photos[0], true)}
+      {renderPhoto(photos[0])}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-4 pb-4 pt-12 text-white">
         <h3 className="break-words font-playfair text-xl">{title}</h3>
         <p className="text-sm">{formatStoryDate(source.date)}</p>
@@ -63,7 +65,7 @@ function StoryActivity({ source, preference, presentation, photos, renderPhoto }
       <p className="text-sm text-movenotes-muted">{formatStoryDate(source.date)}</p>
       <h3 className="break-words font-playfair text-xl">{title}</h3>
     </header>}
-    {route && <ActivityRouteMap activityId={activity.id} source={activity.source ?? "manual"}
+    {route && <ActivityRouteMap activityId={activity.id} source={provider}
       polyline={activity.route_polyline} checkedAt={activity.route_checked_at} />}
     {!feature && photos.length > 0 && <div className={photos.length > 1 ? "grid grid-cols-2 items-start gap-2 sm:gap-4" : ""}>
       {photos.map(photo => renderPhoto(photo))}
@@ -113,6 +115,13 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
 
   const cover = story.cover && value?.sources.get(storyKey(story.cover))?.image;
   const ordered = albumMemories(story.items, value?.sources ?? new Map());
+  // A full activity owns its route. If only its photos were added, show it once.
+  const routeOwners = new Map(ordered.flatMap(({source, reference}) =>
+    source.activity ? [[source.activity.id, storyKey(reference)] as const] : []));
+  for (const { source, reference } of ordered) {
+    if (source.parent && !reference.presentation?.hideRoute && !routeOwners.has(source.parent.id))
+      routeOwners.set(source.parent.id, storyKey(reference));
+  }
   const pictures = ordered.flatMap(({source, photos}) => source.image ? [source] : photos);
   const galleryPhotos = [...new Map(pictures.map(source => [storyKey(source.reference), source])).values()].map(source => ({
     key: storyKey(source.reference), imagePath: source.image ?? null, thumbPath: source.thumb ?? source.image ?? null,
@@ -133,10 +142,10 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
       <div className="space-y-7">
         {ordered.map(({source, reference, photos}) => {
           const key = storyKey(reference);
-          const type = (source.activity ?? source.parent)?.type;
-          if (type) return <StoryActivity key={key} source={source} photos={source.image ? [source] : photos}
-            renderPhoto={renderPhoto} presentation={reference.presentation}
-            preference={value?.preferences.find(pref => pref.activity_type === type)} />;
+          const activity = source.activity ?? source.parent;
+          if (activity) return <StoryActivity key={key} source={source} photos={source.image ? [source] : photos}
+            renderPhoto={renderPhoto} presentation={reference.presentation} includeRoute={routeOwners.get(activity.id) === key}
+            preference={value?.preferences.find(pref => pref.activity_type === activity.type)} />;
           return <article key={key} className="space-y-2">
             <p className="text-sm text-movenotes-muted">Journal entry · {formatStoryDate(source.date)}</p>
             <p className="whitespace-pre-wrap break-words">{source.text}</p>

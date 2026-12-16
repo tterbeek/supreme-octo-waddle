@@ -3,7 +3,7 @@ import type { Json } from "../../database.types";
 import { getActivityPhotos } from "../../lib/photos";
 import { supabase } from "../../supabaseClient";
 
-const activitySelection = "id,date,created_at,type,title,notes,distance_km,duration_min,source,route_polyline,route_checked_at,note_image_url,note_thumb_image_url,photos:activity_photos(id,image_path,thumb_path,sort_order,created_at)";
+const activitySelection = "id,date,created_at,type,title,notes,distance_km,duration_min,source,external_source,route_polyline,route_checked_at,note_image_url,note_thumb_image_url,photos:activity_photos(id,image_path,thumb_path,sort_order,created_at)";
 const journalSelection = "id,text,created_at";
 
 export type MemoryPresentation = {
@@ -30,7 +30,7 @@ export type Story = {
   cover: StoryReference | null;
   items: StoryReference[];
 };
-type Activity = { id: string; date: string; type: string; title: string | null; notes: string | null; distance_km: number | null; duration_min: number | null; source: string | null; route_polyline: string | null; route_checked_at: string | null };
+type Activity = { id: string; date: string; type: string; title: string | null; notes: string | null; distance_km: number | null; duration_min: number | null; source: string | null; external_source: string | null; route_polyline: string | null; route_checked_at: string | null };
 export type StorySource = {
   reference: StoryReference;
   title: string;

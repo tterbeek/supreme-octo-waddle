@@ -179,7 +179,7 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
                 {source && <details className="mt-1 text-sm">
                   <summary className="cursor-pointer py-2">Customise memory</summary>
                   {(source.activity || source.parent) && <div className="flex flex-wrap gap-x-4 gap-y-2 pb-2">
-                    {(["hideNote", "hideRoute", "hideMetrics"] as const).map((field, position) => (source.activity || position === 0) && <label key={field} className="flex items-center gap-2">
+                    {(["hideNote", "hideRoute", "hideMetrics"] as const).map((field, position) => (source.activity || position < 2) && <label key={field} className="flex items-center gap-2">
                       <input type="checkbox" checked={!options[field]} onChange={event => customise(index, { [field]: !event.target.checked })} />
                       {["Original note", "Route", "Preferred metrics"][position]}
                     </label>)}

@@ -46,6 +46,10 @@ const exceptions = [];
   await send('Page.navigate',{url:(process.env.FORM_QA_URL||'http://127.0.0.1:5182')+'/scripts/form-qa/index.html'});
   await waitFor('!!window.formQA');
   if(process.env.STORIES_ONLY==='1'){
+    if(process.env.STORIES_MAP==='1'){
+      await send('Network.enable');
+      await send('Network.setBlockedURLs',{urls:['https://api.mapbox.com/*']});
+    }
     await choose('stories');await click('Stories+ (MoveNotes Plus)');await waitFor("document.body.innerText.includes('New Story')");await waitFor("location.pathname==='/stories'&&document.querySelector('[aria-label=\"Memories navigation\"] [aria-current=page]')?.getAttribute('href')==='/stories'&&!document.querySelector('[aria-label=\"Memories views\"]')");
     await click('New Story');
     await type('#story-editor input[type=text], #story-editor input:not([type])','A quiet weekend');
@@ -64,6 +68,7 @@ const exceptions = [];
     await waitFor("window.formQA.stories?.[0]?.items?.[0]?.kind==='journal'&&window.formQA.stories[0].cover?.kind==='legacy_photo'");
     await click('A quiet weekend');
     await waitFor("document.body.innerText.includes('The woods were quiet.')&&!!document.querySelector('[role=dialog] img')");
+    if(process.env.STORIES_MAP==='1') await waitFor("!!document.querySelector('article [data-route-preview]')&&!!document.querySelector('article [aria-label=\"Open Photo 1 · A gentle morning walk\"]')");
     await layout('Story reader');await snapshot('story-reader-mobile');
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:850,deviceScaleFactor:1,mobile:false});
     await layout('Story reader desktop');await snapshot('story-reader-desktop');
@@ -75,6 +80,13 @@ const exceptions = [];
     await waitFor("document.body.innerText.includes('The woods were quiet.')&&!document.querySelector('[role=dialog] img[src*=memory-story-1]')&&!document.body.innerText.includes('Edit Story')&&!document.body.innerText.includes('New Story')");
     await click('Delete Story');await waitFor("document.body.innerText.includes('Your original activities')");
     await click('Delete Story');await waitFor("window.formQA.stories?.length===0&&!document.querySelector('[role=dialog]')");
+    if(process.env.STORIES_MAP==='1'){
+      await evaluate(`window.formQA.storyPhotoReplaced=false;window.formQA.stories=[{id:'photo-story',title:'One photo',cover:null,items:[{kind:'legacy_photo',source_id:'fictional-activity',legacy_path:'memory-story-1.jpg'}]}]`);
+      await choose('stories');await click('Stories+ (MoveNotes Plus)');
+      await waitFor("document.body.innerText.includes('One photo')");await click('One photo');
+      await waitFor("!!document.querySelector('article [data-route-preview]')&&!!document.querySelector('article [aria-label=\"Open Photo 1 · A gentle morning walk\"]')");
+      await escape();
+    }
     await evaluate(`window.formQA.stories=[{id:'one',title:'Quiet moments',items:[],cover:null},{id:'two',title:'My season',items:[],cover:null}]`);
     await choose('album-context');
     await evaluate("document.querySelector('[aria-label=\"Journal entry actions\"]').click()");
