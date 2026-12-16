@@ -21,6 +21,11 @@ export type StoryReference = {
   legacy_path?: string;
   presentation?: MemoryPresentation;
 };
+export type CoverPosition = { x: number; y: number };
+export type StoryCoverReference = StoryReference & { position?: CoverPosition };
+
+export const centeredCover: CoverPosition = { x: 50, y: 50 };
+
 export type Story = {
   id: string;
   title: string;
@@ -28,7 +33,7 @@ export type Story = {
   updated_at?: string;
   starts_on: string | null;
   ends_on: string | null;
-  cover: StoryReference | null;
+  cover: StoryCoverReference | null;
   items: StoryReference[];
 };
 type Activity = { id: string; date: string; type: string; title: string | null; notes: string | null; distance_km: number | null; duration_min: number | null; source: string | null; external_source: string | null; route_polyline: string | null; route_checked_at: string | null };

@@ -155,12 +155,23 @@ const exceptions = [];
     await click('Activities & photos');
     await waitFor("!!document.querySelector('[aria-label=\"Use Photo 1 · A gentle morning walk as cover\"]')");
     await click('Use Photo 1 · A gentle morning walk as cover');
+    await waitFor("document.body.innerText.includes('Reposition cover')");
+    await evaluate("Array.from(document.querySelectorAll('summary')).find(el=>el.textContent==='Reposition cover').click()");
+    await evaluate(`(() => {
+      const slider=document.querySelector('#story-editor input[type=range]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(slider,'25');
+      slider.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await waitFor("document.querySelector('#story-editor img[style*=object-position]')?.style.objectPosition==='25% 50%'");
     await click('Preview Story');
     await waitFor("document.body.innerText.includes('Story preview')&&!!document.querySelector('[aria-label=\"Open cover photograph\"]')");
     await escape();
     await layout('Story editor');await snapshot('story-editor-mobile');
     await click('Save Story');
     await waitFor("window.formQA.stories?.[0]?.items?.[0]?.kind==='journal'&&window.formQA.stories[0].cover?.kind==='legacy_photo'");
+    await waitFor("window.formQA.stories?.[0]?.cover?.position?.x===25&&!!document.querySelector('button img[style*=object-position]')");
+    await waitFor("Array.from(document.querySelectorAll('button img')).some(img=>img.style.objectPosition==='25% 50%')");
+    await snapshot('story-cover-card-mobile');
     await click('A quiet weekend');
     await waitFor("document.body.innerText.includes('The woods were quiet.')&&!!document.querySelector('[role=dialog] img')");
     if(process.env.STORIES_MAP==='1'){

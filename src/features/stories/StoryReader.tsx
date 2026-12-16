@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BookOpen, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import GalleryLightbox from "../../components/GalleryLightbox";
 import ModalSheet from "../../components/ModalSheet";
 import { useGalleryLightbox } from "../../hooks/useGalleryLightbox";
@@ -14,17 +14,6 @@ export function StoryDates({ story }: { story: Story }) {
   return <p className="text-sm">{formatStoryDate(story.starts_on)}
     {story.ends_on && story.ends_on !== story.starts_on && ` – ${formatStoryDate(story.ends_on)}`}
   </p>;
-}
-
-export function StoryCover({ story, image }: { story: Story; image?: string }) {
-  return <div className="mn-story-media overflow-hidden bg-movenotes-primary/10">
-    {image && <div className="flex justify-center"><StoryPhoto url={image} alt="" /></div>}
-    <div className="space-y-2 px-5 py-4">
-      {!image && <BookOpen size={23} strokeWidth={1.5} aria-hidden />}
-      <h2 className="break-words font-playfair text-2xl font-medium leading-tight">{story.title}</h2>
-      <StoryDates story={story} />
-    </div>
-  </div>;
 }
 
 export default function StoryReader({ story, owner, canEdit, onClose, onEdit, onDelete }: {

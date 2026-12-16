@@ -5,7 +5,8 @@ import { usePlus } from "../../plus/context";
 import { PlusSheet } from "../../plus/PlusSheet";
 import { signStorageValues } from "../../services/storage.service";
 import StoryEditor from "./StoryEditor";
-import StoryReader, { StoryCover } from "./StoryReader";
+import StoryReader from "./StoryReader";
+import StoryCover from "./StoryCover";
 import { deleteStory, listStories, resolveStorySources, STORY_PAGE_SIZE, storyKey, type Story, type StorySource } from "./storyService";
 
 export default function StoriesCollection({ owner }: { owner: string }) {
@@ -96,7 +97,7 @@ export default function StoriesCollection({ owner }: { owner: string }) {
     {!status && !loading && <button className="min-h-11 text-sm underline" onClick={refresh}>Refresh membership status</button>}
     {!!stories.length && <ul className="grid gap-4 sm:grid-cols-2">
       {stories.map(story => <li key={story.id} className="min-w-0">
-        <button type="button" className="block h-full w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-offset-2"
+        <button type="button" className="block w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-offset-2"
           onClick={() => setReader(story)}>
           <StoryCover story={story} image={covers[story.id]} />
         </button>

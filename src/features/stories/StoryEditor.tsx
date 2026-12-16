@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowDown, ArrowUp, Camera, MapPin, X } from "lucide-react";
 import { ACTIVITY_TYPES } from "../../config/activityTypes";
 import StoryReader from "./StoryReader";
+import StoryCover from "./StoryCover";
 import ModalSheet from "../../components/ModalSheet";
 import { signStorageValues } from "../../services/storage.service";
 import {
-  albumMemories, formatStoryDate, isStoryPhoto, photoIdentity, selectedStoryPhotos, PICKER_PAGE_SIZE, saveStory, storyChoices, storyKey,
+  albumMemories, centeredCover, formatStoryDate, isStoryPhoto, photoIdentity, selectedStoryPhotos, PICKER_PAGE_SIZE, saveStory, storyChoices, storyKey,
   type MemoryPresentation, type Story, type StorySource,
 } from "./storyService";
 
@@ -110,6 +111,8 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
   }
   const coverPhotos = new Map([...known.values(), ...choices].flatMap(source =>
     (source.image ? [source] : source.photos ?? []).map(photo => [storyKey(photo.reference), photo] as const)));
+  const coverPhoto = draft.cover && coverPhotos.get(storyKey(draft.cover));
+  const coverPreview = coverPhoto?.thumb ? urls[coverPhoto.thumb] : undefined;
   const visible = new Set(albumMemories(draft.items, known).map(({reference}) => storyKey(reference)));
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -226,11 +229,28 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
               className={`min-h-11 min-w-11 rounded-lg border p-1 ${draft.cover && storyKey(draft.cover) === storyKey(photo.reference) ? "border-movenotes-primary ring-2 ring-movenotes-primary" : "border-movenotes-border"}`}
               onClick={() => {
                 setKnown(previous => new Map(previous).set(storyKey(photo.reference), photo));
-                setDraft({ ...draft, cover: photo.reference });
+                setDraft(previous => ({ ...previous, cover: previous.cover && storyKey(previous.cover) === storyKey(photo.reference) ? previous.cover : photo.reference }));
               }}>
               {photo.thumb && urls[photo.thumb] ? <img src={urls[photo.thumb]} alt="" loading="lazy" className="size-12 rounded object-cover" /> : <Camera size={20} aria-hidden />}
             </button>)}
           </div>
+          {draft.cover && coverPreview && <details className="rounded-xl border border-movenotes-border p-3">
+            <summary className="cursor-pointer py-2 text-sm font-medium">Reposition cover</summary>
+            <div className="space-y-3">
+              <div className="mx-auto max-w-56" aria-hidden="true"><StoryCover story={draft} image={coverPreview} /></div>
+              {(["x", "y"] as const).map(axis => <label key={axis} className="block text-sm">
+                {axis === "x" ? "Horizontal position" : "Vertical position"}
+                <input type="range" min={0} max={100} value={(draft.cover?.position ?? centeredCover)[axis]}
+                  className="block min-h-11 w-full accent-movenotes-primary"
+                  onChange={event => {
+                    const value = Number(event.currentTarget.value);
+                    setDraft(previous => previous.cover ? { ...previous, cover: {
+                      ...previous.cover, position: { ...(previous.cover.position ?? centeredCover), [axis]: value },
+                    } } : previous);
+                  }} />
+              </label>)}
+            </div>
+          </details>}
         </section>
         <button type="button" className="min-h-11 font-medium underline" onClick={() => setPreview(true)}>Preview Story</button>
         <details open={!original} className="space-y-2">
