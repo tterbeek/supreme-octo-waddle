@@ -1,3 +1,4 @@
+import StoriesPage from "../../src/pages/StoriesPage";
 import { PlusContext } from "../../src/plus/context";
 import DeleteAccountPage from "../../src/pages/DeleteAccountPage";
 import SocialTermsPrompt from "../../src/components/social/SocialTerms";
@@ -569,11 +570,6 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     case 'social-page': return <SocialPage/>;
     case 'social-sharing': return <ActivitySharingSheet activityId="social-owned-activity" onClose={close} onSaved={saved}/>;
     case 'community-join': return <CommunityJoinPage/>;
-    case "stories": case "stories-expired":
-      return <PlusContext.Provider value={{ status: {
-        user: user.id, enabled: true, active: name === "stories", count: 1, dismissed: false,
-        sandbox: true, checked: null, until: null, store: null, renewing: false,
-      }, refresh: () => {} }}><MemoriesPage userId={user.id} /></PlusContext.Provider>;
     case 'memories': case 'memories-empty': case 'memories-recent': return <MemoriesPage userId={user.id}/>;
     case 'memories-reader': case 'memories-missing': case 'memories-error': return <MemoryReader id="memory-0" context={memoryContext} onClose={close} onChange={()=>{}} onUpdated={saved}/>;
     case 'challenge-edit': return <ChallengeForm community='community-one' challenge={fixtureChallenges[0]} onClose={close} onSaved={saved}/>;
@@ -629,15 +625,23 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     default: return null;
   }
 }
-function MemoryNavigationFixture() {
+function MemoryNavigationFixture({ plusActive }: { plusActive?: boolean }) {
   const location=useLocation();
-  return <Layout menuOpen={false} setMenuOpen={()=>{}}>{location.pathname==='/calendar'?<CalendarPage/>:location.pathname==='/photos'?<PhotosPage/>:<MemoriesPage userId={user.id}/>}</Layout>;
+  return <PlusContext.Provider value={{ status: {
+    user: user.id, enabled: true, active: !!plusActive, count: 1, dismissed: false,
+    sandbox: true, checked: null, until: null, store: null, renewing: false,
+  }, refresh: () => {} }}>
+    <Layout menuOpen={false} setMenuOpen={()=>{}}>
+      {location.pathname==='/calendar'?<CalendarPage/>:location.pathname==='/photos'?<PhotosPage/>:
+        location.pathname==='/stories'?<StoriesPage userId={user.id}/>:<MemoriesPage userId={user.id}/>}
+    </Layout>
+  </PlusContext.Provider>;
 }
 function Harness() {
   const [name, setName] = useState(""); const [key, setKey] = useState(0); const [open, setOpen] = useState(false);
   const [unitSystem, setUnitSystem] = useState<"metric" | "imperial">("metric");
   const navigate = useNavigate(); const location = useLocation();
-  qa.select = (value: string) => { allowFormNavigation(() => navigate(value === "circle-invite" ? "/circle/invite/fictional" : value==='community-join'?'/community/join/'+'a'.repeat(64):value==='memories-nav'?'/memories':value==='delete-account'?'/delete-account':"/forms", { replace: true })); qa.case = value; qa.fail = false; qa.delay = 0; setName(value); setKey(n => n + 1); setOpen(true); };
+  qa.select = (value: string) => { allowFormNavigation(() => navigate(value === "circle-invite" ? "/circle/invite/fictional" : value==='community-join'?'/community/join/'+'a'.repeat(64):(value==='memories-nav'||value.startsWith('stories'))?'/memories':value==='delete-account'?'/delete-account':"/forms", { replace: true })); qa.case = value; qa.fail = false; qa.delay = 0; setName(value); setKey(n => n + 1); setOpen(true); };
   qa.changeCompanionPreference = () => {
     qa.companionFixtureEnabled = false;
     window.dispatchEvent(new Event("movenotes:companion-preferences-changed"));
@@ -649,7 +653,7 @@ function Harness() {
   return <UnitContext.Provider value={{ unitSystem, setUnitSystem }}><FormNavigationGuard /><SocialTermsPrompt />
     <main className="p-4" style={{ minHeight: 1800 }}><button type="button" onClick={() => setOpen(true)}>Open form</button><p>Fictional form QA only</p>
       {location.pathname==='/delete-account'&&<DeleteAccountPage account={qa.signedOut?undefined:user}/>}
-      {name==='memories-nav'?<MemoryNavigationFixture key={key}/>:(["/forms","/settings","/settings/profile","/settings/circle","/circle","/signup","/login","/auth/email-change"].includes(location.pathname) || location.pathname.startsWith("/circle/invite/") || location.pathname.startsWith('/community/join/')) && open && <Scenario key={key+location.pathname} name={location.pathname==="/auth/email-change"?"email-change-callback":location.pathname==="/signup"?"signup":location.pathname==="/login"?"login":location.pathname==="/settings/profile"?"profile-settings":location.pathname==="/settings"?"settings":location.pathname==="/settings/circle"?"circle-connections":name} close={close} saved={() => qa.saved++} />}
+      {(name==='memories-nav'||name.startsWith('stories'))?<MemoryNavigationFixture key={key} plusActive={name==='stories'}/>:(["/forms","/settings","/settings/profile","/settings/circle","/circle","/signup","/login","/auth/email-change"].includes(location.pathname) || location.pathname.startsWith("/circle/invite/") || location.pathname.startsWith('/community/join/')) && open && <Scenario key={key+location.pathname} name={location.pathname==="/auth/email-change"?"email-change-callback":location.pathname==="/signup"?"signup":location.pathname==="/login"?"login":location.pathname==="/settings/profile"?"profile-settings":location.pathname==="/settings"?"settings":location.pathname==="/settings/circle"?"circle-connections":name} close={close} saved={() => qa.saved++} />}
     </main>
   </UnitContext.Provider>;
 }

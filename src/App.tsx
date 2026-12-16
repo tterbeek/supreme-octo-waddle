@@ -37,6 +37,7 @@ import CalendarPage from "./pages/CalendarPage";
 import PhotosPage from "./pages/PhotosPage";
 import CommunityJoinPage from './pages/CommunityJoinPage';
 import MemoriesPage from "./pages/MemoriesPage";
+import StoriesPage from "./pages/StoriesPage";
 import CirclePage from "./pages/CirclePage";
 
 export default function App() {
@@ -184,6 +185,14 @@ export default function App() {
                     element={
                       <Layout menuOpen={menuOpen} setMenuOpen={setMenuOpen}>
                         <MemoriesPage userId={user.id} />
+                      </Layout>
+                    }
+                  />
+                  <Route
+                    path="/stories"
+                    element={
+                      <Layout menuOpen={menuOpen} setMenuOpen={setMenuOpen}>
+                        <StoriesPage userId={user.id} />
                       </Layout>
                     }
                   />

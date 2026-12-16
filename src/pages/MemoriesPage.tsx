@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { memoryArchive, memoryFeature, memoryFeatureAction, memoryPage, loadMemory, type ArchiveMonth, type MemoryActivity } from '../services/memories.service';
 import { useMemoryReader } from '../hooks/useMemoryReader';
 import { monthRange,featureLabels } from '../lib/memories';
@@ -12,28 +12,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MemoryActivityPreview from '../components/MemoryActivityPreview';
 import MemoryMonthCard from '../components/MemoryMonthCard';
 
-const StoriesCollection = lazy(() => import("../features/stories/StoriesCollection"));
-
 export default function MemoriesPage({ userId }: { userId: string }) {
-  const [params, setParams] = useSearchParams();
-  const stories = params.get("tab") === "stories";
-  function selectTab(openStories: boolean) {
-    const next = new URLSearchParams(params);
-    if (openStories) next.set("tab", "stories");
-    else next.delete("tab");
-    setParams(next);
-  }
-  return <div className="pt-3">
-    <nav aria-label="Memories views" className="mb-4 flex border-b border-movenotes-border">
-      <button type="button" aria-current={!stories ? "page" : undefined} onClick={() => selectTab(false)}
-        className={`min-h-11 border-b-2 px-4 text-sm ${!stories ? "border-movenotes-primary font-semibold" : "border-transparent text-movenotes-muted"}`}>Memories</button>
-      <button type="button" aria-current={stories ? "page" : undefined} onClick={() => selectTab(true)}
-        className={`min-h-11 border-b-2 px-4 text-sm ${stories ? "border-movenotes-primary font-semibold" : "border-transparent text-movenotes-muted"}`}>Stories</button>
-    </nav>
-    {stories ? <Suspense fallback={<p role="status">Opening Stories…</p>}>
-      <StoriesCollection key={userId} owner={userId} />
-    </Suspense> : <MemoryArchive key={userId} />}
-  </div>;
+  const [params] = useSearchParams();
+  if (params.get("tab") === "stories") return <Navigate to="/stories" replace />;
+  return <MemoryArchive key={userId} />;
 }
 
 function MemoryArchive() {

@@ -46,7 +46,8 @@ const exceptions = [];
   await send('Page.navigate',{url:(process.env.FORM_QA_URL||'http://127.0.0.1:5182')+'/scripts/form-qa/index.html'});
   await waitFor('!!window.formQA');
   if(process.env.STORIES_ONLY==='1'){
-    await choose('stories');await click('Stories');await waitFor("document.body.innerText.includes('New Story')");await click('New Story');
+    await choose('stories');await click('Stories+ (MoveNotes Plus)');await waitFor("document.body.innerText.includes('New Story')");await waitFor("location.pathname==='/stories'&&document.querySelector('[aria-label=\"Memories navigation\"] [aria-current=page]')?.getAttribute('href')==='/stories'&&!document.querySelector('[aria-label=\"Memories views\"]')");
+    await click('New Story');
     await type('#story-editor input[type=text], #story-editor input:not([type])','A quiet weekend');
     await type('#story-editor textarea','A walk worth remembering.');
     await click('Add A gentle morning walk');
@@ -66,7 +67,7 @@ const exceptions = [];
     await type('#story-editor input[type=text], #story-editor input:not([type])','A quieter weekend');
     await click('Save Story');await waitFor("window.formQA.stories?.length===1&&window.formQA.stories[0].title==='A quieter weekend'");
     await evaluate("window.formQA.storyPhotoReplaced=true");
-    await choose('stories-expired');await click('Stories');await waitFor("document.body.innerText.includes('A quieter weekend')");await click('A quieter weekend');
+    await choose('stories-expired');await click('Stories+ (MoveNotes Plus)');await waitFor("document.body.innerText.includes('A quieter weekend')");await click('A quieter weekend');
     await waitFor("document.body.innerText.includes('The woods were quiet.')&&document.body.innerText.includes('Some items are no longer available.')&&!document.querySelector('[role=dialog] img')&&!document.body.innerText.includes('Edit Story')&&!document.body.innerText.includes('New Story')");
     await click('Delete Story');await waitFor("document.body.innerText.includes('Your original activities')");
     await click('Delete Story');await waitFor("window.formQA.stories?.length===0&&!document.querySelector('[role=dialog]')");

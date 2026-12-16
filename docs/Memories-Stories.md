@@ -1,6 +1,6 @@
 # Memories Stories
 
-Open **Memories → Stories** in the PWA or Capacitor app. Stories are private collections of existing activities, photos and standalone Journal entries. Plus members can create and edit them. A title is enough to start. Existing Stories remain readable and deletable after membership expires.
+Open **Stories +** beside **Timeline** in the Memories navigation in the PWA or Capacitor app. Stories are private collections of existing activities, photos and standalone Journal entries. Plus members can create and edit them. A title is enough to start. Existing Stories remain readable and deletable after membership expires.
 
 ## Data and access
 

@@ -67,6 +67,7 @@ export default function Layout({
 
   const topNavItems = [
     { to: "/memories", label: "Timeline" },
+    { to: "/stories", label: "Stories", plus: true },
     { to: "/calendar", label: "Calendar" },
     { to: "/photos", label: "Photos" },
   ];
@@ -100,7 +101,7 @@ export default function Layout({
       location.pathname.startsWith("/stats-"),
     [location.pathname]
   );
-  const isMemoriesRoute = ['/memories','/calendar','/photos'].some(path=>location.pathname.startsWith(path));
+  const isMemoriesRoute = ['/memories','/stories','/calendar','/photos'].some(path=>location.pathname.startsWith(path));
   const showTopNav = isMemoriesRoute && !chromeHidden;
   const activeJournalTarget = isJournalRoute
     ? getJournalPathForStorage(location.pathname)
@@ -203,7 +204,7 @@ export default function Layout({
 
         {showTopNav && (
           <div className="sticky top-0 z-40 bg-movenotes-bg/95 backdrop-blur border-b border-movenotes-border/60">
-            <nav className="mx-auto w-full max-w-md sm:max-w-lg md:max-w-2xl lg:max-w-3xl px-4 py-2 flex items-center gap-2">
+            <nav aria-label="Memories navigation" className="mx-auto w-full max-w-md sm:max-w-lg md:max-w-2xl lg:max-w-3xl px-4 py-2 flex items-center gap-2">
               {topNavItems.map((item) => {
                 const isActive =
                   location.pathname.startsWith(item.to);
@@ -221,6 +222,10 @@ export default function Layout({
                       }
                     >
                       {item.label}
+                      {item.plus && <>
+                        <span className="ml-0.5 font-bold text-movenotes-primary" aria-hidden="true">+</span>
+                        <span className="sr-only"> (MoveNotes Plus)</span>
+                      </>}
                     </span>
                     {isActive && (
                       <span className="absolute left-4 right-4 -bottom-0.5 h-0.5 rounded-full bg-movenotes-text/70" />
