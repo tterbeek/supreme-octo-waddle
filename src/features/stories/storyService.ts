@@ -1,9 +1,10 @@
+import type { ObservationActivity, ObservationChoice, ObservationKind } from "./storyObservations";
 import { ACTIVITY_TYPES } from "../../config/activityTypes";
 import type { Json } from "../../database.types";
 import { getActivityPhotos } from "../../lib/photos";
 import { supabase } from "../../supabaseClient";
 
-const activitySelection = "id,date,created_at,type,title,notes,distance_km,duration_min,source,external_source,route_polyline,route_checked_at,note_image_url,note_thumb_image_url,photos:activity_photos(id,image_path,thumb_path,sort_order,created_at,lat,lng)";
+const activitySelection = "id,date,created_at,type,title,notes,distance_km,duration_min,effort,feeling_during,feeling_after,source,external_source,route_polyline,route_checked_at,note_image_url,note_thumb_image_url,photos:activity_photos(id,image_path,thumb_path,sort_order,created_at,lat,lng),activity_equipment(equipment:equipment_id(id,name))";
 const journalSelection = "id,text,created_at";
 
 export type MemoryPresentation = {
@@ -13,6 +14,8 @@ export type MemoryPresentation = {
   hideRoute?: boolean;
   hideMetrics?: boolean;
   commentary?: string;
+  observation?: ObservationChoice;
+  dismissedObservations?: ObservationKind[];
 };
 
 export type StoryReference = {
@@ -36,7 +39,8 @@ export type Story = {
   cover: StoryCoverReference | null;
   items: StoryReference[];
 };
-type Activity = { id: string; date: string; type: string; title: string | null; notes: string | null; distance_km: number | null; duration_min: number | null; source: string | null; external_source: string | null; route_polyline: string | null; route_checked_at: string | null };
+type Activity = ObservationActivity & { title: string | null; source: string | null; external_source: string | null; route_polyline: string | null; route_checked_at: string | null };
+
 export type StorySource = {
   reference: StoryReference;
   title: string;
@@ -263,4 +267,29 @@ export async function resolveStorySources(owner: string, references: StoryRefere
 
 export function formatStoryDate(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value.length === 10 ? `${value}T12:00:00` : value));
+}
+
+
+const observationColumns = "id,type,date,distance_km,duration_min,effort";
+
+function comparisonActivity(row: Pick<ObservationActivity, "id" | "type" | "date" | "distance_km" | "duration_min" | "effort">): ObservationActivity {
+  return { ...row, notes: null, feeling_during: null, feeling_after: null };
+}
+
+export async function observationHistory(owner: string, types: string[], before: string) {
+  const { data, error } = await supabase.from("activities").select(observationColumns)
+    .eq("user_id", owner).in("type", types).lt("date", before)
+    .not("effort", "is", null).order("date", { ascending: false }).order("id").limit(250);
+  if (error) throw error;
+  return data.map(comparisonActivity);
+}
+
+export async function observationEvidence(owner: string, ids: string[]) {
+  if (!ids.length) return [];
+  const rows = await Promise.all(batches(ids, 50).map(async batch => {
+    const { data, error } = await supabase.from("activities").select(observationColumns).eq("user_id", owner).in("id", batch);
+    if (error) throw error;
+    return data.map(comparisonActivity);
+  }));
+  return rows.flat();
 }

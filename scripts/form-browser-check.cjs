@@ -145,6 +145,7 @@ const exceptions = [];
       console.log('Captured '+stage+' reader at matching mobile and desktop sizes.');
       return;
     }
+    if(process.env.STORIES_DETAILS==='1') await evaluate("window.formQA.storyDetails=true");
     await choose('stories');await click('Stories+ (MoveNotes Plus)');await waitFor("document.body.innerText.includes('New Story')");await waitFor("location.pathname==='/stories'&&document.querySelector('[aria-label=\"Memories navigation\"] [aria-current=page]')?.getAttribute('href')==='/stories'&&!document.querySelector('[aria-label=\"Memories views\"]')");
     await click('New Story');
     await type('#story-editor input[type=text], #story-editor input:not([type])','A quiet weekend');
@@ -182,6 +183,42 @@ const exceptions = [];
       await waitFor("getComputedStyle(document.querySelector('.mn-route-trace')).animationName==='none'&&getComputedStyle(document.querySelector('.mn-route-trace')).strokeDashoffset==='0px'");
     }
     await layout('Story reader');await snapshot('story-reader-mobile');
+    if(process.env.STORIES_DETAILS==='1'){
+      const detail="You marked “Struggling” during the activity and “Good” afterwards.";
+      async function captureDetailPair(prefix){
+        for(const [width,height] of [[390,844],[1440,900]]){
+          await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<600});
+          await evaluate("Array.from(document.querySelectorAll('h3')).find(el=>el.textContent==='A gentle morning walk')?.scrollIntoView({block:'center'})");
+          await snapshot(prefix+'-'+width);
+        }
+      }
+      await waitFor(`!document.body.innerText.includes(${JSON.stringify(detail)})`);
+      await captureDetailPair('zero-details');
+      await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");
+      await click('Edit Story');
+      await evaluate("Array.from(document.querySelectorAll('summary')).find(el=>el.textContent==='Optional details').click()");
+      await click('Review details');
+      await click('Show detail');
+      await evaluate("Array.from(document.querySelectorAll('summary')).find(el=>el.textContent==='Why this detail?').click()");
+      await waitFor("document.body.innerText.includes('Both feelings were explicitly recorded')");
+      await snapshot('detail-explanation-and-hide');
+      await click('Save Story');
+      await waitFor("window.formQA.stories[0].items.some(item=>item.presentation?.observation?.kind==='feeling')");
+      await click('A quiet weekend');
+      await waitFor(`document.body.innerText.includes(${JSON.stringify(detail)})`);
+      await captureDetailPair('one-detail');
+      await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");
+      await click('Edit Story');
+      await evaluate("Array.from(document.querySelectorAll('summary')).find(el=>el.textContent==='Optional details').click()");
+      await click('Hide');
+      await click('Undo');
+      await click('Hide');
+      await click('Save Story');
+      await waitFor("window.formQA.stories[0].items.some(item=>item.presentation?.dismissedObservations?.includes('feeling'))");
+      await click('A quiet weekend');await waitFor("document.body.innerText.includes('The woods were quiet.')");
+      await waitFor(`!document.body.innerText.includes(${JSON.stringify(detail)})`);
+      await waitFor("!window.formQA.storyObservationReads");
+    }
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:850,deviceScaleFactor:1,mobile:false});
     await layout('Story reader desktop');await snapshot('story-reader-desktop');
     await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");

@@ -274,7 +274,9 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
       }
       if (qa.storyEditorial && table === "activity_photos") data = albumActivities.flatMap(entry => entry.photos.map(photo => ({ ...photo, activity_id: entry.id })));
       if (table === "activities" && qa.storyEditorial) data = albumActivities;
-      else if (table === "activities") data = [{ ...activity, photos: [], route_polyline: encodeRoute([[50.83, 4.43], [50.85, 4.45]]), note_image_url: qa.storyPhotoReplaced ? "memory-story-replacement.jpg" : "memory-story-1.jpg" }];
+      else if (table === "activities") data = [{ ...activity,
+        ...(qa.storyDetails ? { feeling_during: "sad", feeling_after: "happy" } : {}),
+        photos: [], route_polyline: encodeRoute([[50.83, 4.43], [50.85, 4.45]]), note_image_url: qa.storyPhotoReplaced ? "memory-story-replacement.jpg" : "memory-story-1.jpg" }];
       if (table === "journal_entries") data = [{ id: "fictional-journal", text: "The woods were quiet.", created_at: "2026-10-17T10:00:00Z" }];
     }
     if(qa.case.startsWith('memor')&&table==='activities') {
@@ -297,7 +299,12 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
     return { data: single ? data[0] || null : data, error: null, count: 0 };
   };
   const q: any = {};
-  q.select = (value = "*") => { selection = value; return q; };
+  q.select = (value = "*") => {
+    if (qa.storyDetails && table === "activities" && value.startsWith("id,type,date,distance_km,duration_min,effort"))
+      qa.storyObservationReads = (qa.storyObservationReads ?? 0) + 1;
+    selection = value;
+    return q;
+  };
   q.eq = (key: string, value: unknown) => { filters.push([key, value]); return q; };
   for (const method of ["insert", "update", "upsert", "delete"]) q[method] = (value: unknown) => { op = method; payload = value; return q; };
   for (const method of ["order", "limit", "gte", "lte", "gt", "lt", "in", "is", "not", "or", "range", "neq"]) q[method] = () => q;

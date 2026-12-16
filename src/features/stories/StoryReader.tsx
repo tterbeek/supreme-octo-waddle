@@ -6,7 +6,8 @@ import { useGalleryLightbox } from "../../hooks/useGalleryLightbox";
 import type { ActivityPreference } from "../../lib/resolveActivityFields";
 import { NOTE_STORAGE_BUCKET, signStorageValues } from "../../services/storage.service";
 import { supabase } from "../../supabaseClient";
-import { formatStoryDate, resolveStorySources, storyCompositions, storyKey, type Story, type StorySource } from "./storyService";
+import { formatStoryDate, observationEvidence, resolveStorySources, storyCompositions, storyKey, type Story, type StorySource } from "./storyService";
+import { observationChapters, savedHistoryIds, storyObservations, type ObservationActivity } from "./storyObservations";
 import StoryMemory, { StoryPhoto } from "./StoryMemory";
 
 export function StoryDates({ story }: { story: Story }) {
@@ -24,7 +25,7 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
   onEdit?: (sources: Map<string, StorySource>) => void;
   onDelete?: () => void;
 }) {
-  const [value, setValue] = useState<{ sources: Map<string, StorySource>; urls: Record<string, string>; preferences: ActivityPreference[] }>();
+  const [value, setValue] = useState<{ sources: Map<string, StorySource>; urls: Record<string, string>; preferences: ActivityPreference[]; history: ObservationActivity[] }>();
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const gallery = useGalleryLightbox(NOTE_STORAGE_BUCKET);
@@ -34,11 +35,12 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
     void Promise.all([
       resolveStorySources(owner, [...story.items, ...(story.cover ? [story.cover] : [])]),
       supabase.from("activity_preferences").select("activity_type,default_metric").eq("user_id", owner),
-    ]).then(async ([sources, preferences]) => {
+      observationEvidence(owner, savedHistoryIds(story.items)).catch(() => []),
+    ]).then(async ([sources, preferences, history]) => {
       const paths = [...sources.values()].flatMap(source => [source, ...(source.photos ?? [])].flatMap(photo => photo.image ? [photo.image] : []));
       const urls = await signStorageValues(paths).catch(() => ({} as Record<string, string>));
       if (current) setValue({
-        sources, urls, preferences: (preferences.data ?? []).filter((row): row is ActivityPreference =>
+        sources, urls, history, preferences: (preferences.data ?? []).filter((row): row is ActivityPreference =>
           row.default_metric === "distance" || row.default_metric === "duration"),
       });
     }).catch(() => { if (current) setError(true); });
@@ -46,6 +48,8 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
   }, [owner, story, retry]);
 
   const cover = story.cover ? value?.sources.get(storyKey(story.cover)) : undefined;
+  const chapters = observationChapters(story.items, reference => value?.sources.get(storyKey(reference)));
+  const observations = new Map(storyObservations(chapters, value?.history, true).map(observation => [observation.id, observation.text]));
   const ordered = storyCompositions(story.items, value?.sources ?? new Map());
   const pictures = ordered.flatMap(([, memory]) => memory.photos);
   const galleryPhotos = [...new Map([...(cover ? [cover] : []), ...pictures].map(source => [storyKey(source.reference), source])).values()].map(source => ({
@@ -98,6 +102,7 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
             <StoryMemory memory={{ ...memory, photos }} photoUrl={photoUrl} openPhoto={openPhoto}
               showDate={index === 0 || ordered[index - 1][1].source.date.slice(0, 10) !== memory.source.date.slice(0, 10)}
               compactRoute={compact}
+              observation={observations.get((memory.source.activity ?? memory.source.parent)?.id ?? "")}
               preference={value?.preferences.find(pref => pref.activity_type === (memory.source.activity ?? memory.source.parent)?.type)} />
           </div>;
         })}

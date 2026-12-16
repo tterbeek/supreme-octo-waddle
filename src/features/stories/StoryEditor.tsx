@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Camera, MapPin, X } from "lucide-react";
 import { ACTIVITY_TYPES } from "../../config/activityTypes";
 import StoryReader from "./StoryReader";
 import StoryCover from "./StoryCover";
+import StoryObservationEditor from "./StoryObservationEditor";
 import ModalSheet from "../../components/ModalSheet";
 import { signStorageValues } from "../../services/storage.service";
 import {
@@ -252,6 +253,8 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
             </div>
           </details>}
         </section>
+        <StoryObservationEditor owner={owner} items={draft.items} sources={known}
+          onChange={items => setDraft(previous => ({ ...previous, items }))} />
         <button type="button" className="min-h-11 font-medium underline" onClick={() => setPreview(true)}>Preview Story</button>
         <details open={!original} className="space-y-2">
           <summary className="min-h-11 cursor-pointer py-2 font-semibold">Add memories</summary>

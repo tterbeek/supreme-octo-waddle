@@ -26,3 +26,11 @@ For the fictional *Along the Ourthe* fixture, run the browser check with `STORIE
 The existing server entitlement check grants access to memberships whose verified end date is in the future. The repository has no separate perpetual or RevenueCat lifetime grant path. This phase preserves the existing entitlement checks and saved Story read/delete access after expiry.
 
 For a local rollback after review, run `git switch main`. The implementation remains on `stories-phase-1` and can be reopened with `git switch stories-phase-1`. No database rollback is needed. Stories saved with explicit photo selections should be reviewed again under this branch before using the older editor to change them.
+
+## Optional details
+
+Open **Optional details** in the Story editor to review evidence and choose which captions to save. The reader shows only saved, still-valid details. Hide and Undo are draft changes until the Story is saved. The cover and original Journal entries are unaffected.
+
+The local rules support explicit changes in feeling, unusual effort on MoveNotes’ 1–5 scale and gaps between outings with explicitly linked equipment inside the Story. Earlier activities are queried for effort only with opt-in. The query reads activity type, date, distance, duration and effort. Reopening checks the specific saved evidence rather than searching for new details. Switching the option off removes history-dependent captions on save.
+
+No weather service, daylight estimate, place matching, AI, or first-use equipment claim is enabled. Run the Story browser fixture with `STORIES_ONLY=1 STORIES_MAP=1 STORIES_DETAILS=1` for screenshots and the hide/undo walkthrough.

@@ -20,13 +20,14 @@ export function StoryPhoto({ url, alt, label, onOpen, large = false, eager = fal
     onClick={onOpen}>{image}</button> : image;
 }
 
-export default function StoryMemory({ memory, preference, photoUrl, openPhoto, showDate, compactRoute }: {
+export default function StoryMemory({ memory, preference, photoUrl, openPhoto, showDate, compactRoute, observation }: {
   memory: StoryComposition;
   preference?: ActivityPreference;
   photoUrl: (photo: StorySource) => string | undefined;
   openPhoto: (photo: StorySource) => void;
   showDate: boolean;
   compactRoute: boolean;
+  observation?: string;
 }) {
   const { unitSystem } = useUnitSystem();
   const { source, photos, presentation, commentary } = memory;
@@ -69,9 +70,10 @@ export default function StoryMemory({ memory, preference, photoUrl, openPhoto, s
         return item.coordinates && url ? [{ id: storyKey(item.reference), label: `Open ${item.title} on route`, url, point: item.coordinates, open: () => openPhoto(item) }] : [];
       })} />}
   </div>;
-  const words = (original || commentary.length > 0 || showMetrics) && <div className="max-w-[65ch] space-y-3">
+  const words = (original || commentary.length > 0 || showMetrics || observation) && <div className="max-w-[65ch] space-y-3">
     {original && <p className="whitespace-pre-wrap break-words font-playfair text-lg leading-relaxed sm:text-[1.35rem]">{original}</p>}
     {commentary.map((text, index) => <p key={index} className="whitespace-pre-wrap break-words font-playfair text-lg italic leading-relaxed">{text}</p>)}
+    {observation && <p className="text-sm not-italic text-movenotes-muted">{observation}</p>}
     {showMetrics && <p className="text-sm not-italic text-movenotes-muted">{metrics.join(" · ")}</p>}
   </div>;
 

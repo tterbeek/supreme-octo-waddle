@@ -120,6 +120,7 @@ export default function AddStorySheet({ owner, reference, depth, close, done }: 
         const related = activity ? story.items.filter(item => value.sources.get(storyKey(item))?.parent?.id === activity.id) : [];
         const commentary = [previous, ...related].flatMap(item => item?.presentation?.commentary ? [item.presentation.commentary] : []).join("\n\n");
         const presentation: MemoryPresentation | undefined = activity ? {
+          ...previous?.presentation,
           includedPhotos: selection.photos,
           excludedPhotos: (value.source.photos ?? []).map(photo => photoIdentity(photo.reference)).filter(id => !selection.photos.includes(id)),
           hideNote: !selection.note, hideRoute: !selection.route, hideMetrics: !selection.metrics,
