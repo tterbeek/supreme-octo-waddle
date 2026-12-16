@@ -3,11 +3,12 @@ import type { Json } from "../../database.types";
 import { getActivityPhotos } from "../../lib/photos";
 import { supabase } from "../../supabaseClient";
 
-const activitySelection = "id,date,created_at,type,title,notes,distance_km,duration_min,source,external_source,route_polyline,route_checked_at,note_image_url,note_thumb_image_url,photos:activity_photos(id,image_path,thumb_path,sort_order,created_at)";
+const activitySelection = "id,date,created_at,type,title,notes,distance_km,duration_min,source,external_source,route_polyline,route_checked_at,note_image_url,note_thumb_image_url,photos:activity_photos(id,image_path,thumb_path,sort_order,created_at,lat,lng)";
 const journalSelection = "id,text,created_at";
 
 export type MemoryPresentation = {
   excludedPhotos?: string[];
+  includedPhotos?: string[];
   hideNote?: boolean;
   hideRoute?: boolean;
   hideMetrics?: boolean;
@@ -37,6 +38,7 @@ export type StorySource = {
   date: string;
   image?: string;
   thumb?: string;
+  coordinates?: [number, number];
   text?: string;
   activity?: Activity;
   parent?: Activity;
@@ -48,7 +50,7 @@ export const isStoryPhoto = ({ kind }: StoryReference) => kind === "photo" || ki
 export const STORY_PAGE_SIZE = 20;
 export const PICKER_PAGE_SIZE = 15;
 
-type ActivityWithPhotos = Activity & { note_image_url: string | null; note_thumb_image_url: string | null; photos: unknown[] };
+type ActivityWithPhotos = Activity & { note_image_url: string | null; note_thumb_image_url: string | null; photos: { id: string; lat: number | null; lng: number | null }[] };
 
 function activitySources(activity: ActivityWithPhotos): StorySource[] {
   const title = activity.title || ACTIVITY_TYPES[activity.type]?.label || "Activity";
@@ -59,7 +61,9 @@ function activitySources(activity: ActivityWithPhotos): StorySource[] {
     const reference: StoryReference = activity.photos.length
       ? { kind: "photo", source_id: photo.id }
       : { kind: "legacy_photo", source_id: activity.id, legacy_path: path };
-    return [{ reference, parent: activity, title: `Photo ${index + 1} · ${title}`, date: activity.date, image: path, thumb: photo.thumb_path || path }];
+    const stored = activity.photos.find(entry => entry.id === photo.id);
+    const coordinates: [number, number] | undefined = stored?.lat != null && stored.lng != null ? [stored.lat, stored.lng] : undefined;
+    return [{ reference, coordinates, parent: activity, title: `Photo ${index + 1} · ${title}`, date: activity.date, image: path, thumb: photo.thumb_path || path }];
   });
   return [
     { reference: { kind: "activity", source_id: activity.id }, title, date: activity.date, activity, photos: albumPhotos },
@@ -78,6 +82,15 @@ export async function listStories(offset: number) {
   const { data, error } = await supabase.rpc("memory_story_list", { p_offset: offset });
   if (error) throw error;
   return data as unknown as Story[];
+}
+
+export async function allStories() {
+  const result: Story[] = [];
+  for (let offset = 0;; offset += STORY_PAGE_SIZE) {
+    const page = await listStories(offset);
+    result.push(...page);
+    if (page.length < STORY_PAGE_SIZE) return result;
+  }
 }
 
 export async function saveStory(story: Story) {
@@ -107,6 +120,14 @@ export async function appendStoryItem(story: string, reference: StoryReference) 
 
 export const photoIdentity = (reference: StoryReference) => reference.legacy_path ?? reference.source_id;
 
+export function selectedStoryPhotos(source: StorySource, presentation?: MemoryPresentation) {
+  return (source.photos ?? []).filter(photo => {
+    const id = photoIdentity(photo.reference);
+    const matches = (selection?: string[]) => !!selection?.some(identity => identity === id || identity === photo.image);
+    return !matches(presentation?.excludedPhotos) && (!presentation?.includedPhotos || matches(presentation.includedPhotos));
+  });
+}
+
 export function albumMemories(items: StoryReference[], sources: Map<string, StorySource>) {
   const activities = new Map(items.filter(item => item.kind === "activity").map(item => [item.source_id, item]));
   return items.flatMap(reference => {
@@ -116,9 +137,9 @@ export function albumMemories(items: StoryReference[], sources: Map<string, Stor
     // Standalone selections already included in a full memory only appear once.
     if (parent) {
       const currentPhoto = sources.get(storyKey(parent))?.photos?.find(photo => photo.image === source.image);
-      if (currentPhoto && !parent.presentation?.excludedPhotos?.includes(photoIdentity(currentPhoto.reference))) return [];
+      if (currentPhoto && selectedStoryPhotos(sources.get(storyKey(parent))!, parent.presentation).some(photo => photo.image === source.image)) return [];
     }
-    const photos = (source.photos ?? []).filter(photo => !reference.presentation?.excludedPhotos?.includes(photoIdentity(photo.reference)));
+    const photos = selectedStoryPhotos(source, reference.presentation);
     return [{ reference, source, photos }];
   });
 }
@@ -135,7 +156,7 @@ export function storyCompositions(items: StoryReference[], sources: Map<string, 
   for (const reference of items) {
     const source = sources.get(storyKey(reference));
     if (!source) continue;
-    const photos = (source.photos ?? []).filter(photo => !reference.presentation?.excludedPhotos?.includes(photoIdentity(photo.reference)));
+    const photos = selectedStoryPhotos(source, reference.presentation);
     const activity = source.activity ?? source.parent;
     const key = activity ? `activity:${activity.id}` : storyKey(reference);
     const existing = result.get(key);

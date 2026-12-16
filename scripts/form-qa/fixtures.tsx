@@ -1,3 +1,4 @@
+import { useStoryActions } from "../../src/features/stories/storyActions";
 import StoryActionsProvider from "../../src/features/stories/StoryActionsProvider";
 import JournalEntryCard from "../../src/components/JournalEntryCard";
 import StoriesPage from "../../src/pages/StoriesPage";
@@ -246,7 +247,9 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
       route_checked_at:qa.case==='share-map-legacy'?null:new Date().toISOString()}];
     if(qa.case.startsWith('share-map') && table==='activities')qa.shareSourceRoute=data[0].route_polyline;
     if(qa.case.startsWith('share-map') && table==='activity_photos') data=[{id:'share-photo',image_path:'share-photo.jpg',thumb_path:'share-photo-thumb.jpg',sort_order:0,created_at:'2026-10-28'}];
-    if (qa.case.startsWith("stories")) {
+    if (qa.case === "album-context" && table === "journal_entries")
+      data = [{ id: "fictional-journal", text: "The woods were quiet.", created_at: "2026-10-17T10:00:00Z" }];
+    if (qa.case.startsWith("stories") || qa.case === "ourthe-context") {
       const fixtureRoute = encodeRoute([[50.83, 4.43], [50.85, 4.45]]);
       const albumPhoto = (id: string, suffix: string) => ({ id, image_path: `memory-editorial-${suffix}.jpg`, thumb_path: `memory-editorial-${suffix}.jpg` });
       const albumActivities = [
@@ -257,6 +260,18 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
         { ...activity, id: "note-only", title: "A quiet return", photos: [], notes: "I stopped a moment to listen to the rain on the leaves." },
         { ...activity, id: "bare", title: "A short walk home", photos: [], notes: null },
       ];
+      if (qa.storyOurthe) {
+        const river = { ...albumPhoto("river", "1"), lat: null, lng: null };
+        const pine = { ...albumPhoto("pine", "2"), lat: null, lng: null };
+        const bridge = { ...albumPhoto("bridge", "11"), lat: 50.84, lng: 4.44 };
+        const walks = [
+          { ...activity, id: "ourthe-saturday", title: "Saturday forest walk", date: "2024-12-07", distance_km: 4, duration_min: null, photos: [], route_polyline: fixtureRoute, notes: null },
+          { ...activity, id: "ourthe-sunday", title: "Sunday walk", date: "2024-12-08", distance_km: 6.4, duration_min: 82, photos: [river, pine, bridge], route_polyline: fixtureRoute, notes: "We took the long way back just to hear the river." },
+        ];
+        if (table === "activities") data = walks;
+        if (table === "activity_photos") data = walks.flatMap(entry => entry.photos.map(photo => ({ ...photo, activity_id: entry.id })));
+        return { data: single ? data[0] || null : data, error: null, count: data.length };
+      }
       if (qa.storyEditorial && table === "activity_photos") data = albumActivities.flatMap(entry => entry.photos.map(photo => ({ ...photo, activity_id: entry.id })));
       if (table === "activities" && qa.storyEditorial) data = albumActivities;
       else if (table === "activities") data = [{ ...activity, photos: [], route_polyline: encodeRoute([[50.83, 4.43], [50.85, 4.45]]), note_image_url: qa.storyPhotoReplaced ? "memory-story-replacement.jpg" : "memory-story-1.jpg" }];
@@ -490,11 +505,11 @@ Object.defineProperty(supabase, "functions", { value: { invoke: async (name: str
     qa.signedFeedPaths.push(...paths);
     return {data:paths.filter(path=>!path.includes('media-fallback-thumbnail')).map(path=>({path,signedUrl:location.origin+'/fixture-feed-media/'+path})),error:null};
   }
-  if (qa.storyEditorial) return { data: paths.filter(path => path.includes("memory-editorial-")).map(path => {
+  if (qa.storyEditorial || qa.storyOurthe) return { data: paths.filter(path => path.includes("memory-editorial-")).map(path => {
     const landscape = path.includes("1");
     const width = landscape ? 600 : 450;
     const height = landscape ? 450 : 600;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${landscape ? "#b4c9b8" : "#e4c9ad"}"/><circle cx="${width / 2}" cy="${height / 2}" r="95" fill="#f3ede4"/><text x="${width / 2}" y="${height - 50}" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374d44">Fictional ${landscape ? "landscape" : "portrait"}</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" data-fixture-path="${path}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${landscape ? "#b4c9b8" : "#e4c9ad"}"/><circle cx="${width / 2}" cy="${height / 2}" r="95" fill="#f3ede4"/><text x="${width / 2}" y="${height - 50}" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374d44">Fictional ${landscape ? "landscape" : "portrait"}</text></svg>`;
     return { path, signedUrl: "data:image/svg+xml," + encodeURIComponent(svg) };
   }), error: null };
   qa.gridSigning?.push(...paths.filter(p=>p.includes('memory-grid-')));
@@ -642,12 +657,13 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     case "onboarding":
     case "welcome": return <Welcome userId={`fictional-welcome-${name}-${Date.now()}`} newAccount onStart={() => saved()} />;
     case "empty-journal": return <EmptyJournal userId={user.id} onStart={() => saved()} />;
+    case "ourthe-context":
     case "album-context": return <PlusContext.Provider value={{ status: {
       user: user.id, enabled: true, active: true, count: 1, dismissed: false,
       sandbox: true, checked: null, until: null, store: null, renewing: false,
     }, refresh: () => {} }}>
       <StoryActionsProvider userId={user.id}>
-        <JournalEntryCard entry={{ id: "fictional-journal", entry_type: "journal_note", text: "The woods were quiet." }} onClick={() => {}} />
+        {name === "ourthe-context" ? <OurtheActionsFixture /> : <JournalEntryCard entry={{ id: "fictional-journal", entry_type: "journal_note", text: "The woods were quiet." }} onClick={() => {}} />}
       </StoryActionsProvider>
     </PlusContext.Provider>;
     case "first-memory": return <DiscoveryHint id="first_activity_memory" onExplore={saved} />;
@@ -658,6 +674,14 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     case "gallery": return <GalleryLightbox open items={[{ key: "one", activity, imagePath: null, thumbPath: null, photoId: null }]} activeIndex={0} onActiveIndexChange={() => {}} onClose={close} signedImages={{}} signedThumbs={{}} />;
     default: return null;
   }
+}
+function OurtheActionsFixture() {
+  const add = useStoryActions();
+  return <section>
+    <p>Sunday walk</p>
+    <button onClick={() => add?.({kind:"activity", source_id:"ourthe-sunday"})}>Add Sunday walk to Story</button>
+    <button onClick={() => add?.({kind:"photo", source_id:"bridge"})}>Add bridge photo to Story</button>
+  </section>;
 }
 function MemoryNavigationFixture({ plusActive }: { plusActive?: boolean }) {
   const location=useLocation();

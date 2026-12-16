@@ -118,7 +118,7 @@ body::-webkit-scrollbar {
 
 .mn-story-media,
 .mn-story-map [data-route-preview] {
-  @apply rounded-2xl;
+  @apply rounded-xl;
 }
 
 .mn-story-map > [data-swipe-ignore] {

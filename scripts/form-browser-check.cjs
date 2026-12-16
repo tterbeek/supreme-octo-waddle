@@ -57,6 +57,94 @@ const exceptions = [];
       await send('Fetch.enable',{patterns:[{urlPattern:'https://api.mapbox.com/styles/*'}]});
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
     }
+    if(process.env.STORY_PHASE_CAPTURE){
+      const stage=process.env.STORY_PHASE_CAPTURE;
+      await evaluate(`window.formQA.storyOurthe=true;window.formQA.stories=[{
+        id:'ourthe',title:'Along the Ourthe',introduction:'A weekend by the river.',starts_on:'2024-12-07',ends_on:'2024-12-08',
+        cover:{kind:'photo',source_id:'river'},
+        items:[{kind:'activity',source_id:'ourthe-saturday'},{kind:'activity',source_id:'ourthe-sunday'}]}]`);
+      await choose('stories');await click('Stories+ (MoveNotes Plus)');
+      await waitFor("document.body.innerText.includes('Along the Ourthe')");
+      for(const cover of ['river','pine']){
+        await evaluate(`window.formQA.stories[0].cover.source_id='${cover}'`);
+        await choose('stories');await click('Stories+ (MoveNotes Plus)');
+        await waitFor("document.body.innerText.includes('Along the Ourthe')");
+        await evaluate("Array.from(document.querySelectorAll('h2')).find(el=>el.textContent==='Along the Ourthe').closest('button').click()");
+        await waitFor("document.body.innerText.includes('We took the long way back just to hear the river.')");
+        if(stage==='after'){
+          await evaluate("Array.from(document.querySelectorAll('h3')).find(el=>el.textContent==='Sunday walk').closest('article').querySelector('[data-route-preview]').scrollIntoView({block:'center'})");
+          await waitFor("document.querySelectorAll('[aria-label$=\"on route\"]').length===1");
+          await waitFor("!!document.querySelector('[aria-label=\"Open cover photograph\"] img')?.src && !Array.from(document.querySelectorAll('article figure img')).some(img=>img.src===document.querySelector('[aria-label=\"Open cover photograph\"] img').src)");
+        }
+        for(const [width,height] of [[390,844],[1440,900]]){
+          const label=stage+'-'+cover+'-'+width;
+          await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<600});
+          await evaluate("document.querySelector('[role=dialog] .mn-form-body').scrollTop=0");
+          await waitFor("!!document.querySelector('[role=dialog] img')?.naturalWidth");
+          await layout(label);await snapshot(label);
+          await evaluate("Array.from(document.querySelectorAll('h3')).find(el=>el.textContent==='Sunday walk')?.scrollIntoView({block:'start'})");
+          await delay(250);await snapshot(label+'-sunday');
+        }
+        await escape();
+      }
+      if(stage==='after'){
+        await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+        await choose('ourthe-context');await click('Add Sunday walk to Story');
+        await waitFor("document.body.innerText.includes('Along the Ourthe')");
+        const selectOurthe=()=>evaluate("Array.from(document.querySelectorAll('label')).find(el=>el.textContent.includes('Along the Ourthe')).querySelector('input').click()");
+        await selectOurthe();
+        await layout('Activity selection');await snapshot('activity-selection-390');
+        await evaluate("Array.from(document.querySelectorAll('legend')).find(el=>el.textContent==='Include photographs').scrollIntoView()");
+        await snapshot('activity-selection-photos-390');
+        await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+        await evaluate("document.querySelector('[role=dialog] .mn-form-body').scrollTop=0");
+        await layout('Activity selection desktop');await snapshot('activity-selection-1440');
+        await escape();
+        await click('Add bridge photo to Story');
+        await waitFor("document.body.innerText.includes('Along the Ourthe')");
+        await waitFor("document.querySelectorAll('[aria-label^=\"Include Photo\"]:checked').length===1");
+        await click('New Story');
+        await type('[role=dialog] input:not([type])','One bridge');
+        await click('Save activity to Story');
+        await waitFor("window.formQA.stories.some(story=>story.title==='One bridge'&&story.items.length===1&&story.items[0].presentation.includedPhotos.join()==='bridge'&&story.items[0].presentation.hideNote&&story.items[0].presentation.hideRoute)");
+        await click('Undo');await waitFor("window.formQA.stories.find(story=>story.title==='One bridge')?.items.length===0");
+        await click('Add Sunday walk to Story');await waitFor("document.body.innerText.includes('Along the Ourthe')");
+        await selectOurthe();
+        await evaluate("document.querySelector('[aria-label=\"Include Photo 2 · Sunday walk\"]').click()");
+        await click('Save activity to Story');
+        await waitFor("window.formQA.stories.find(story=>story.id==='ourthe')?.items.length===2&&window.formQA.stories.find(story=>story.id==='ourthe').items[1].presentation.includedPhotos.length===2");
+        await click('Add Sunday walk to Story');await waitFor("document.body.innerText.includes('Along the Ourthe')");
+        await selectOurthe();await waitFor("document.querySelectorAll('[aria-label^=\"Include Photo\"]:checked').length===2");
+        await send('Emulation.setDeviceMetricsOverride',{width:320,height:680,deviceScaleFactor:1,mobile:true});
+        await evaluate("document.documentElement.style.fontSize='24px'");
+        await layout('Picker at 320px with large text');
+        await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab'});
+        await waitFor("!!document.activeElement?.closest('[role=dialog]')");
+        await escape();await waitFor("!document.querySelector('[role=dialog]')");
+      }
+      if(stage==='after'){
+        await evaluate("document.documentElement.style.fontSize=''");
+        await choose('stories');await click('Stories+ (MoveNotes Plus)');
+        await waitFor("document.body.innerText.includes('Along the Ourthe')");
+        await evaluate("Array.from(document.querySelectorAll('h2')).find(el=>el.textContent==='Along the Ourthe').closest('button').click()");
+        await waitFor("document.body.innerText.includes('Sunday walk')");
+        await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");
+        await click('Edit Story');await click('Remove Sunday walk');
+        await escape();await waitFor("document.body.innerText.includes('Unsaved changes')");
+        await click('Discard changes');
+        await waitFor("window.formQA.stories.find(story=>story.id==='ourthe')?.items.length===2");
+        await waitFor("!!document.querySelector('[aria-label=\"Story actions\"]')");
+        await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");
+        await click('Edit Story');await click('Remove Sunday walk');await click('Save Story');
+        await waitFor("window.formQA.stories.find(story=>story.id==='ourthe')?.items.length===1");
+        await choose('ourthe-context');await click('Add Sunday walk to Story');
+        await waitFor("document.body.innerText.includes('We took the long way back just to hear the river.')");
+        await escape();
+      }
+      if(exceptions.length)throw Error(JSON.stringify(exceptions));
+      console.log('Captured '+stage+' reader at matching mobile and desktop sizes.');
+      return;
+    }
     await choose('stories');await click('Stories+ (MoveNotes Plus)');await waitFor("document.body.innerText.includes('New Story')");await waitFor("location.pathname==='/stories'&&document.querySelector('[aria-label=\"Memories navigation\"] [aria-current=page]')?.getAttribute('href')==='/stories'&&!document.querySelector('[aria-label=\"Memories views\"]')");
     await click('New Story');
     await type('#story-editor input[type=text], #story-editor input:not([type])','A quiet weekend');
@@ -68,7 +156,7 @@ const exceptions = [];
     await waitFor("!!document.querySelector('[aria-label=\"Use Photo 1 · A gentle morning walk as cover\"]')");
     await click('Use Photo 1 · A gentle morning walk as cover');
     await click('Preview Story');
-    await waitFor("document.body.innerText.includes('Story preview')&&!!document.querySelector('[aria-label=\"Open Photo 1 · A gentle morning walk\"]')");
+    await waitFor("document.body.innerText.includes('Story preview')&&!!document.querySelector('[aria-label=\"Open cover photograph\"]')");
     await escape();
     await layout('Story editor');await snapshot('story-editor-mobile');
     await click('Save Story');
@@ -76,7 +164,7 @@ const exceptions = [];
     await click('A quiet weekend');
     await waitFor("document.body.innerText.includes('The woods were quiet.')&&!!document.querySelector('[role=dialog] img')");
     if(process.env.STORIES_MAP==='1'){
-      await waitFor("!!document.querySelector('article [data-route-preview]')&&!!document.querySelector('article [aria-label=\"Open Photo 1 · A gentle morning walk\"]')");
+      await waitFor("!!document.querySelector('article [data-route-preview]')&&!!document.querySelector('[aria-label=\"Open cover photograph\"]')");
       await evaluate("document.querySelector('[data-route-preview]').scrollIntoView()");
       await waitFor("!!document.querySelector('.mn-route-trace[data-started=true]')&&getComputedStyle(document.querySelector('.mn-route-trace')).animationDuration==='3s'");
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -85,12 +173,14 @@ const exceptions = [];
     await layout('Story reader');await snapshot('story-reader-mobile');
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:850,deviceScaleFactor:1,mobile:false});
     await layout('Story reader desktop');await snapshot('story-reader-desktop');
+    await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");
     await click('Edit Story');await waitFor("document.querySelector('#story-editor input')?.value==='A quiet weekend'");
     await type('#story-editor input[type=text], #story-editor input:not([type])','A quieter weekend');
     await click('Save Story');await waitFor("window.formQA.stories?.length===1&&window.formQA.stories[0].title==='A quieter weekend'");
     await evaluate("window.formQA.storyPhotoReplaced=true");
     await choose('stories-expired');await click('Stories+ (MoveNotes Plus)');await waitFor("document.body.innerText.includes('A quieter weekend')");await click('A quieter weekend');
     await waitFor("document.body.innerText.includes('The woods were quiet.')&&!document.querySelector('[role=dialog] img[src*=memory-story-1]')&&!document.body.innerText.includes('Edit Story')&&!document.body.innerText.includes('New Story')");
+    await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");
     await click('Delete Story');await waitFor("document.body.innerText.includes('Your original activities')");
     await click('Delete Story');await waitFor("window.formQA.stories?.length===0&&!document.querySelector('[role=dialog]')");
     if(process.env.STORIES_MAP==='1'){

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen, MoreHorizontal } from "lucide-react";
 import GalleryLightbox from "../../components/GalleryLightbox";
 import ModalSheet from "../../components/ModalSheet";
 import { useGalleryLightbox } from "../../hooks/useGalleryLightbox";
@@ -16,16 +16,12 @@ export function StoryDates({ story }: { story: Story }) {
   </p>;
 }
 
-export function StoryCover({ story, image, reader = false, onOpen }: {
-  story: Story; image?: string; reader?: boolean; onOpen?: () => void;
-}) {
-  return <div className={`mn-story-media overflow-hidden bg-movenotes-primary/10 ${reader ? "text-center" : ""}`}>
-    {image && <div className="flex justify-center">
-      <StoryPhoto url={image} alt="" eager={reader} large={reader} label="Open cover photograph" onOpen={onOpen} />
-    </div>}
-    <div className={`space-y-2 px-5 ${reader ? "py-5 sm:py-7" : "py-4"}`}>
-      {!image && !reader && <BookOpen size={23} strokeWidth={1.5} aria-hidden />}
-      <h2 className={`break-words font-playfair font-medium leading-tight ${reader ? "text-4xl sm:text-6xl" : "text-2xl"}`}>{story.title}</h2>
+export function StoryCover({ story, image }: { story: Story; image?: string }) {
+  return <div className="mn-story-media overflow-hidden bg-movenotes-primary/10">
+    {image && <div className="flex justify-center"><StoryPhoto url={image} alt="" /></div>}
+    <div className="space-y-2 px-5 py-4">
+      {!image && <BookOpen size={23} strokeWidth={1.5} aria-hidden />}
+      <h2 className="break-words font-playfair text-2xl font-medium leading-tight">{story.title}</h2>
       <StoryDates story={story} />
     </div>
   </div>;
@@ -74,21 +70,49 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
     gallery.openGallery(galleryPhotos, galleryPhotos.findIndex(item => item.key === storyKey(photo.reference)));
   }
 
-  return <ModalSheet title={onDelete ? "Story" : "Story preview"} presentation="fullscreen" sheetClassName="mn-story-reader w-full" onClose={onClose}>
-    <div className="mx-auto max-w-5xl space-y-8 pb-8 sm:space-y-12">
-      <StoryCover story={story} image={cover ? photoUrl(cover) : undefined} reader onOpen={cover ? () => openPhoto(cover) : undefined} />
-      {story.introduction && <p className="mx-auto max-w-2xl whitespace-pre-wrap break-words font-playfair text-xl leading-relaxed sm:text-[1.6rem]">{story.introduction}</p>}
+  const routeOnly = ordered.map(([, memory]) => {
+    const activity = memory.source.activity ?? memory.source.parent;
+    return memory.photos.length === 0 && !memory.presentation.hideRoute &&
+      !!(activity?.route_polyline || activity?.external_source === "polar" || activity?.source === "polar");
+  });
+  const readerTitle = onDelete ? "Back to Stories" : "Story preview";
+  return <ModalSheet title={readerTitle} presentation="fullscreen" sheetClassName="mn-story-reader w-full" onClose={onClose}
+    headerActions={onDelete && <details className="relative ml-auto">
+      <summary className="mn-close list-none cursor-pointer" aria-label="Story actions"><MoreHorizontal size={22} aria-hidden /></summary>
+      <div className="absolute right-0 z-10 grid w-36 rounded-xl border border-movenotes-border bg-movenotes-surface p-1 shadow">
+        {canEdit && value && onEdit && <button className="min-h-11 px-3 text-left text-sm" type="button" onClick={() => onEdit(value.sources)}>Edit Story</button>}
+        <button className="min-h-11 px-3 text-left text-sm" type="button" onClick={onDelete}>Delete Story</button>
+      </div>
+    </details>}>
+    <div className="mx-auto max-w-[70rem] pb-10">
+      <header className={`grid items-start gap-5 pb-8 sm:pb-12 ${cover && photoUrl(cover) ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10" : ""}`}>
+        {cover && photoUrl(cover) && <div className="flex justify-start">
+          <StoryPhoto url={photoUrl(cover)} alt={cover.title} eager large label="Open cover photograph" onOpen={() => openPhoto(cover)} />
+        </div>}
+        <div className="space-y-4 md:py-5">
+          <StoryDates story={story} />
+          <h2 className="break-words font-playfair text-4xl leading-tight sm:text-6xl">{story.title}</h2>
+          {cover?.parent && <p className="text-sm not-italic text-movenotes-muted">
+            {cover.parent.title || cover.title.replace(/^Photo \d+ · /, "")} · {formatStoryDate(cover.date)}
+          </p>}
+          {story.introduction && <p className="max-w-[60ch] whitespace-pre-wrap break-words font-playfair text-xl leading-relaxed sm:text-2xl">{story.introduction}</p>}
+        </div>
+      </header>
       {!value && !error && <p role="status">Opening Story…</p>}
       {error && <p role="alert">Couldn't open the memories in this Story. <button className="min-h-11 underline" onClick={() => setRetry(number => number + 1)}>Retry</button></p>}
-      <div className="space-y-10 sm:space-y-16">
-        {ordered.map(([key, memory]) => <StoryMemory key={key} memory={memory} photoUrl={photoUrl} openPhoto={openPhoto}
-          preference={value?.preferences.find(pref => pref.activity_type === (memory.source.activity ?? memory.source.parent)?.type)} />)}
+      {value && !ordered.length && !error && <p className="text-movenotes-muted">There are no available memories in this Story.</p>}
+      <div>
+        {ordered.map(([key, memory], index) => {
+          const compact = !!routeOnly[index] && (routeOnly[index - 1] || routeOnly[index + 1]);
+          const photos = memory.photos.filter(photo => !cover?.image || cover.image !== photo.image || !photoUrl(cover));
+          return <div key={key} className={index === 0 ? "" : compact && routeOnly[index - 1] ? "mt-2" : "mt-9 sm:mt-14"}>
+            <StoryMemory memory={{ ...memory, photos }} photoUrl={photoUrl} openPhoto={openPhoto}
+              showDate={index === 0 || ordered[index - 1][1].source.date.slice(0, 10) !== memory.source.date.slice(0, 10)}
+              compactRoute={compact}
+              preference={value?.preferences.find(pref => pref.activity_type === (memory.source.activity ?? memory.source.parent)?.type)} />
+          </div>;
+        })}
       </div>
-      {value && story.items.some(item => !value.sources.has(storyKey(item))) && <p className="text-sm text-movenotes-muted">Some items are no longer available.</p>}
-      {onDelete && <div className="flex flex-wrap gap-4 border-t border-movenotes-border pt-3">
-        {canEdit && value && onEdit && <button className="min-h-11 text-sm font-medium underline" type="button" onClick={() => onEdit(value.sources)}>Edit Story</button>}
-        <button className="min-h-11 text-sm text-movenotes-muted underline" type="button" onClick={onDelete}>Delete Story</button>
-      </div>}
     </div>
     <GalleryLightbox open={gallery.open} items={gallery.items} activeIndex={gallery.activeIndex}
       onActiveIndexChange={gallery.setActiveIndex} onClose={gallery.closeGallery} signedImages={gallery.signedImages} signedThumbs={gallery.signedThumbs} />

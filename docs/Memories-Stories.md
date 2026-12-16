@@ -16,3 +16,13 @@ Open **Stories +** beside **Timeline** in the Memories navigation in the PWA or 
 - With Vite running on port 5182, run `STORIES_ONLY=1 node scripts/form-browser-check.cjs`. Set `CHROME_BIN` if Chromium is installed outside the fixture's default location.
 - `npm --prefix mobile run web:build` verifies the shared UI in the local Android bundle. `npm --prefix mobile test` requires Node with TypeScript stripping.
 - For device acceptance, open Memories on a test build, create and reopen a Story with a photo and a recorded route, confirm native Back returns to the collection, and repeat with a former Plus account. Device testing and hosted rollout are separate from these local checks.
+
+## Phase 1 editorial review
+
+The reader presents a cover once, keeps supporting media in its activity, and uses the existing 500-metre endpoint masking for Story routes. Photo markers use stored coordinates that match the remaining visible track. Route-only runs of memories can be expanded individually. The picker saves exact photo selections in the existing Story presentation JSON and uses the existing owned, revision-checked save RPC. No schema change is needed.
+
+For the fictional *Along the Ourthe* fixture, run the browser check with `STORIES_ONLY=1 STORIES_MAP=1 STORY_PHASE_CAPTURE=after`, a Vite server configured with a dummy `VITE_MAPBOX_ACCESS_TOKEN=pk.fixture`, and `FORM_QA_URL` set to that server. The fixture supplies its own basemap. Pass `FORM_QA_OUTPUT` to choose the screenshot directory. The regular Story regression uses the same command without `STORY_PHASE_CAPTURE`.
+
+The existing server entitlement check grants access to memberships whose verified end date is in the future. The repository has no separate perpetual or RevenueCat lifetime grant path. This phase preserves the existing entitlement checks and saved Story read/delete access after expiry.
+
+For a local rollback after review, run `git switch main`. The implementation remains on `stories-phase-1` and can be reopened with `git switch stories-phase-1`. No database rollback is needed. Stories saved with explicit photo selections should be reviewed again under this branch before using the older editor to change them.

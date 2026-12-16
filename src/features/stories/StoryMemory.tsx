@@ -20,11 +20,13 @@ export function StoryPhoto({ url, alt, label, onOpen, large = false, eager = fal
     onClick={onOpen}>{image}</button> : image;
 }
 
-export default function StoryMemory({ memory, preference, photoUrl, openPhoto }: {
+export default function StoryMemory({ memory, preference, photoUrl, openPhoto, showDate, compactRoute }: {
   memory: StoryComposition;
   preference?: ActivityPreference;
   photoUrl: (photo: StorySource) => string | undefined;
   openPhoto: (photo: StorySource) => void;
+  showDate: boolean;
+  compactRoute: boolean;
 }) {
   const { unitSystem } = useUnitSystem();
   const { source, photos, presentation, commentary } = memory;
@@ -51,37 +53,41 @@ export default function StoryMemory({ memory, preference, photoUrl, openPhoto }:
   }
 
   const heading = <header className={`min-w-0 ${layout === "minimal" ? "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1" : "space-y-1"}`}>
-    <p className="text-xs tracking-wide text-movenotes-muted">{activity ? date : `Journal entry · ${date}`}</p>
+    {showDate && <p className="text-sm not-italic text-movenotes-muted">{activity ? date : `Journal entry · ${date}`}</p>}
+    {!showDate && !activity && <p className="text-sm not-italic text-movenotes-muted">Journal entry</p>}
     {activity && <h3 className={`break-words font-playfair leading-tight ${layout === "minimal" ? "text-lg" : "text-2xl sm:text-3xl"}`}>{title}</h3>}
   </header>;
-  const map = hasRoute && activity && <div className={`mn-story-map min-w-0 ${hasPhotos ? "ml-auto w-full max-w-[16rem] sm:max-w-none" : ""}`}>
-    <ActivityRouteMap activityId={activity.id} source={provider} animatePreview
-      polyline={activity.route_polyline} checkedAt={activity.route_checked_at} />
+  const map = hasRoute && activity && <div className="mn-story-map min-w-0">
+    {compactRoute ? <details>
+      <summary className="min-h-11 cursor-pointer py-2 text-sm text-movenotes-primary">Route for {title}</summary>
+      <ActivityRouteMap activityId={activity.id} source={provider} animatePreview maskEndpoints
+        polyline={activity.route_polyline} checkedAt={activity.route_checked_at} />
+    </details> : <ActivityRouteMap activityId={activity.id} source={provider} animatePreview maskEndpoints
+      polyline={activity.route_polyline} checkedAt={activity.route_checked_at}
+      photoMarkers={photos.flatMap(item => {
+        const url = photoUrl(item);
+        return item.coordinates && url ? [{ id: storyKey(item.reference), label: `Open ${item.title} on route`, url, point: item.coordinates, open: () => openPhoto(item) }] : [];
+      })} />}
+  </div>;
+  const words = (original || commentary.length > 0 || showMetrics) && <div className="max-w-[65ch] space-y-3">
+    {original && <p className="whitespace-pre-wrap break-words font-playfair text-lg leading-relaxed sm:text-[1.35rem]">{original}</p>}
+    {commentary.map((text, index) => <p key={index} className="whitespace-pre-wrap break-words font-playfair text-lg italic leading-relaxed">{text}</p>)}
+    {showMetrics && <p className="text-sm not-italic text-movenotes-muted">{metrics.join(" · ")}</p>}
   </div>;
 
-  return <article data-story-composition={layout} className={
-    layout === "minimal" ? "mx-auto max-w-2xl border-t border-movenotes-border/70 pt-3" :
-      layout === "reflection" ? "mx-auto max-w-2xl border-l-2 border-movenotes-primary/35 pl-4 sm:pl-7" : ""
-  }>
-    {hasPhotos ? <div className={hasRoute ? "grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.42fr)] sm:gap-6" : "space-y-3"}>
+  return <article data-story-composition={layout} className={compactRoute || layout === "minimal"
+    ? "space-y-2 border-t border-movenotes-border/70 pt-3" : layout === "reflection"
+    ? "space-y-3 border-l-2 border-movenotes-primary/35 pl-4 sm:pl-7" : ""}>
+    {hasPhotos ? <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-8">
       <figure className="min-w-0 space-y-3">
-        {photos.length === 1 ? <div className="flex justify-center">{photo(photos[0], true)}</div>
-          : <div className={`grid items-start gap-2 sm:gap-4 ${hasRoute
-            ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,0.34fr)]"
-            : "sm:grid-cols-[minmax(0,1fr)_minmax(0,0.34fr)]"}`}>
-            <div className="flex min-w-0 justify-center">{photo(photos[0], true)}</div>
-            <div className={`grid grid-cols-2 items-start justify-items-center gap-2 sm:gap-4 ${hasRoute ? "lg:grid-cols-1" : "sm:grid-cols-1"}`}>
-              {photos.slice(1).map(item => photo(item))}
-            </div>
-          </div>}
-        <figcaption className="mx-auto max-w-2xl">{heading}</figcaption>
+        <div className="flex justify-start">{photo(photos[0], true)}</div>
+        {photos.length > 1 && <div className="grid grid-cols-2 items-start gap-3">
+          {photos.slice(1).map(item => photo(item))}
+        </div>}
       </figure>
-      {map}
-    </div> : <div className={hasRoute ? "mx-auto max-w-3xl space-y-3" : ""}>{heading}{map}</div>}
-    {(original || commentary.length > 0 || showMetrics) && <div className={`mx-auto max-w-2xl space-y-3 ${layout === "minimal" ? "mt-1" : "mt-4"} ${hasPhotos && hasRoute ? "sm:ml-0 sm:w-[70%]" : ""}`}>
-      {original && <p className="whitespace-pre-wrap break-words font-playfair text-lg leading-relaxed sm:text-[1.35rem]">{original}</p>}
-      {commentary.map((text, index) => <p key={index} className="whitespace-pre-wrap break-words font-playfair text-lg italic leading-relaxed">{text}</p>)}
-      {showMetrics && <p className="text-xs tracking-wide text-movenotes-muted">{metrics.join(" · ")}</p>}
-    </div>}
+      <div className="min-w-0 space-y-3 md:space-y-5">
+        {heading}{words}{map}
+      </div>
+    </div> : <div className="max-w-3xl space-y-3">{heading}{words}{map}</div>}
   </article>;
 }

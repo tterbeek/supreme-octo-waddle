@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import * as mapboxgl from 'mapbox-gl/esm';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { IconFocus2 } from '@tabler/icons-react';
-import { decodeRoute } from '../../supabase/functions/_shared/activityRoute';
+import { decodeRoute, type RoutePoint } from '../../supabase/functions/_shared/activityRoute';
 import { mapboxStyle, mapboxToken } from '../lib/mapbox';
 
-export default function InteractiveRouteMap({ polyline }: { polyline: string }) {
+export default function InteractiveRouteMap({ polyline, segments }: { polyline: string; segments?: RoutePoint[][] }) {
   const container = useRef<HTMLDivElement>(null);
   const instance = useRef<mapboxgl.Map | null>(null);
   const [loading, setLoading] = useState(true);
@@ -17,7 +17,8 @@ export default function InteractiveRouteMap({ polyline }: { polyline: string }) 
     let map: mapboxgl.Map | undefined;
     let stopped = false;
     setLoading(true); setError('');
-    const points = decodeRoute(polyline);
+    const parts = segments ?? [decodeRoute(polyline)];
+    const points = parts.flat();
     if (points.length < 2) { setError('No GPS route is available for this activity.'); setLoading(false); return; }
     const bounds = new mapboxgl.LngLatBounds();
     points.forEach(([lat, lng]) => bounds.extend([lng, lat]));
@@ -36,7 +37,7 @@ export default function InteractiveRouteMap({ polyline }: { polyline: string }) 
       map.on('load', () => {
         if (stopped || !map) return;
         map.addSource('activity-route', { type: 'geojson', data: {
-          type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map(([lat, lng]) => [lng, lat]) },
+          type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: parts.map(part => part.map(([lat, lng]) => [lng, lat])) },
         } });
         map.addLayer({ id: 'activity-route', type: 'line', source: 'activity-route',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -53,11 +54,11 @@ export default function InteractiveRouteMap({ polyline }: { polyline: string }) 
     const observer = new ResizeObserver(() => map?.resize());
     observer.observe(container.current);
     return () => { stopped = true; observer.disconnect(); map?.remove(); instance.current = null; };
-  }, [polyline, attempt]);
+  }, [polyline, segments, attempt]);
 
   function fitRoute() {
     const bounds = new mapboxgl.LngLatBounds();
-    decodeRoute(polyline).forEach(([lat, lng]) => bounds.extend([lng, lat]));
+    (segments?.flat() ?? decodeRoute(polyline)).forEach(([lat, lng]) => bounds.extend([lng, lat]));
     instance.current?.fitBounds(bounds, { padding: 48, maxZoom: 16, duration: 0 });
   }
 

@@ -120,7 +120,7 @@ export default function StoriesCollection({ owner }: { owner: string }) {
           {deleting ? "Deleting…" : "Delete Story"}
         </button>
       </div>}>
-      <p>Your original activities, photos and Journal entries will stay in MoveNotes.</p>
+      <p>Delete “{confirm.title}”? Your original activities, photos and Journal entries will stay in MoveNotes.</p>
       {deleteError && <p role="alert" className="mt-2">Couldn't delete the Story. Please try again.</p>}
     </ModalSheet>}
     {plus && <PlusSheet close={() => setPlus(false)} />}

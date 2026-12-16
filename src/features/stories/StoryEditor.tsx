@@ -5,7 +5,7 @@ import StoryReader from "./StoryReader";
 import ModalSheet from "../../components/ModalSheet";
 import { signStorageValues } from "../../services/storage.service";
 import {
-  albumMemories, formatStoryDate, isStoryPhoto, photoIdentity, PICKER_PAGE_SIZE, saveStory, storyChoices, storyKey,
+  albumMemories, formatStoryDate, isStoryPhoto, photoIdentity, selectedStoryPhotos, PICKER_PAGE_SIZE, saveStory, storyChoices, storyKey,
   type MemoryPresentation, type Story, type StorySource,
 } from "./storyService";
 
@@ -42,6 +42,7 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
   const offset = useRef(0);
   const ticket = useRef(0);
   const savingRef = useRef(false);
+  const manuallyReordered = useRef(false);
 
   const load = useCallback(async (page: number) => {
     const current = ++ticket.current;
@@ -72,7 +73,14 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
   const selected = new Set(draft.items.map(storyKey));
   function add(source: StorySource) {
     setKnown(previous => new Map(previous).set(storyKey(source.reference), source));
-    setDraft(previous => ({ ...previous, items: [...previous.items, source.reference] }));
+    setDraft(previous => {
+      const items = [...previous.items];
+      const dates = items.map(item => known.get(storyKey(item))?.date);
+      const chronological = !manuallyReordered.current && dates.every((date, index) => !!date && (index === 0 || dates[index - 1]! <= date));
+      const position = chronological ? dates.findIndex(date => date! > source.date) : -1;
+      items.splice(position < 0 ? items.length : position, 0, source.reference);
+      return { ...previous, items };
+    });
   }
   function remove(index: number) {
     setDraft(previous => {
@@ -84,6 +92,7 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
   }
   function reorder(from: number, to: number) {
     if (from === to) return;
+    manuallyReordered.current = true;
     setDraft(previous => {
       const items = [...previous.items];
       const [item] = items.splice(from, 1);
@@ -187,11 +196,14 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
                   {!!source.photos?.length && <div className="flex flex-wrap gap-2 pb-2">
                     {source.photos.map(photo => {
                       const identity = photoIdentity(photo.reference);
-                      const excluded = options.excludedPhotos ?? [];
+                      const included = selectedStoryPhotos(source, options).map(item => photoIdentity(item.reference));
                       return <label key={identity} className="flex items-center gap-1 rounded-lg border border-movenotes-border p-2">
-                        <input type="checkbox" aria-label={`Include ${photo.title}`} checked={!excluded.includes(identity)}
-                          onChange={event => customise(index, { excludedPhotos: event.target.checked
-                            ? excluded.filter(id => id !== identity) : [...excluded, identity] })} />
+                        <input type="checkbox" aria-label={`Include ${photo.title}`} checked={included.includes(identity)}
+                          onChange={event => {
+                            const next = event.target.checked ? [...included, identity] : included.filter(id => id !== identity);
+                            customise(index, { includedPhotos: next, excludedPhotos: (source.photos ?? [])
+                              .map(item => photoIdentity(item.reference)).filter(id => !next.includes(id)) });
+                          }} />
                         {photo.thumb && urls[photo.thumb] ? <img src={urls[photo.thumb]} className="size-12 rounded object-cover" alt="" /> : <Camera size={20} aria-hidden />}
                       </label>;
                     })}
@@ -268,7 +280,7 @@ export default function StoryEditor({ owner, original, sources, canSave, onClose
                   <div className="flex flex-wrap gap-2">{choice.photos.map(photo => {
                     const photoKey = storyKey(photo.reference);
                     const included = draft.items.find(item => storyKey(item) === key);
-                    const bundled = included && !included.presentation?.excludedPhotos?.includes(photoIdentity(photo.reference));
+                    const bundled = included && selectedStoryPhotos(choice, included.presentation).some(item => storyKey(item.reference) === photoKey);
                     return <button key={photoKey} type="button" className="min-h-11 min-w-11 rounded-lg border border-movenotes-border p-1 disabled:opacity-60"
                       aria-label={`Add ${photo.title}`} aria-pressed={!!bundled || selected.has(photoKey)} disabled={!!bundled || selected.has(photoKey)} onClick={() => add(photo)}>
                       {photo.thumb && urls[photo.thumb] ? <img src={urls[photo.thumb]} alt="" loading="lazy" className="size-12 rounded object-cover" /> : <Camera size={20} aria-hidden />}
