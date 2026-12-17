@@ -1,15 +1,17 @@
+import AddToStoryIcon from "../stories/AddToStoryIcon";
+import ActivityFieldsDisclosure from "../../components/quick-log/ActivityFieldsDisclosure";
 import { useStoryActions } from "../stories/storyActions";
 import { PhotoAllowance } from "../../plus/PlusSheet";
 import FormTextarea from "../../components/forms/FormTextarea";
 import { useState } from "react";
-import { Camera, ChevronDown, CalendarDays } from "lucide-react";
+import { Camera, CalendarDays } from "lucide-react";
 import { useUnitSystem } from "../../contexts/UnitContext";
 import { useActivityEditForm } from "../../hooks/useActivityEditForm";
 import { MAX_ACTIVITY_PHOTOS } from "../../lib/photos";
 import { supportsEffort } from "../../config/activityTypes";
 import EquipmentDialog from "../../components/EquipmentDialog";
 import DistanceDurationFields from "../../components/quick-log/DistanceDurationFields";
-import FeelingPhasesSelector from "../../components/quick-log/FeelingPhasesSelector";
+import FeelingDuringSelector from "../../components/quick-log/FeelingDuringSelector";
 import EffortSelector from "../../components/quick-log/EffortSelector";
 import ModalSheet from "../../components/ModalSheet";
 import { FormActions } from "../../components/forms/FormLayout";
@@ -48,8 +50,6 @@ export default function EditActivityModal({
     setDate,
     feelingDuring,
     setFeelingDuring,
-    feelingAfter,
-    setFeelingAfter,
     effort,
     setEffort,
     equipment,
@@ -80,6 +80,7 @@ export default function EditActivityModal({
     addEquipment,
   } = useActivityEditForm({
     activity,
+    reflectionOnly,
     unitSystem,
     onClose,
     onUpdated,
@@ -87,7 +88,6 @@ export default function EditActivityModal({
   });
   const [showEquipmentDialog, setShowEquipmentDialog] = useState(false);
   const addToStory = useStoryActions();
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const supportsDistanceField =
     defaultFields.includes("distance_km") || optionalFields.includes("distance_km");
   const supportsDurationField =
@@ -117,12 +117,12 @@ export default function EditActivityModal({
   return (
     <>
       <ModalSheet title={reflectionOnly ? "Add reflection" : "Edit activity"} onClose={onClose} busy={saving || deleting || uploading} ready={ready}
-        draft={{ title, date, distanceDisplay, duration, feelingDuring, feelingAfter, effort, selectedEquipmentIds, note, selectedFiles, removeExistingPhotos, saveAsPreset, presetName: saveAsPreset ? presetName : null }}>
+        draft={{ title, date, distanceDisplay, duration, feelingDuring, effort, selectedEquipmentIds, note, selectedFiles, removeExistingPhotos, saveAsPreset, presetName: saveAsPreset ? presetName : null }}>
         <div className="space-y-5">
           {!reflectionOnly && ready && addToStory && <details className="text-sm">
             <summary className="cursor-pointer">Activity actions</summary>
             <button type="button" disabled={saving || deleting || uploading} className="min-h-11 underline"
-              onClick={() => addToStory({ kind: "activity", source_id: activity.id })}>Add to Story</button>
+              onClick={() => addToStory({ kind: "activity", source_id: activity.id })}><AddToStoryIcon />Add to Story</button>
           </details>}
           {!reflectionOnly && (
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -156,52 +156,13 @@ export default function EditActivityModal({
             </div>
           )}
 
-          <div className="space-y-4">
-            <FeelingPhasesSelector
-              during={feelingDuring}
-              after={feelingAfter}
-              onDuringChange={setFeelingDuring}
-              onAfterChange={setFeelingAfter}
-            />
-            {supportsEffort(activityType) && (
-              <EffortSelector value={effort} onChange={setEffort} />
-            )}
-          </div>
+          {!reflectionOnly && supportsEffort(activityType) && <EffortSelector value={effort} onChange={setEffort} />}
 
           {!reflectionOnly && (
-            <div className="pb-2">
-              <button
-                type="button"
-                aria-label="Activity details"
-                aria-expanded={detailsOpen}
-                className="w-full flex items-center justify-between text-gray-800"
-                onClick={() => {
-                  const next = !detailsOpen;
-                  setDetailsOpen(next);
-                  if (next) {
-                    if (optionalFields.includes("distance_km")) {
-                      setShowOptionalDistance(true);
-                    }
-                    if (optionalFields.includes("duration_min")) {
-                      setShowOptionalDuration(true);
-                    }
-                  }
-                }}
-              >
-                <div className="text-left">
-                  <div className="text-sm font-medium">Details</div>
-                  <div className="text-xs text-gray-400">
-                    {detailsSummary}
-                  </div>
-                </div>
-                <ChevronDown
-                  className={`w-5 h-5 text-gray-500 transition-transform duration-200 ${
-                    detailsOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              <div hidden={!detailsOpen} inert={!detailsOpen} className="pt-3">
-                <div className="space-y-3">
+            <ActivityFieldsDisclosure label="Details" summary={detailsSummary} accessibleLabel="Activity details" onOpen={() => {
+              if (optionalFields.includes("distance_km")) setShowOptionalDistance(true);
+              if (optionalFields.includes("duration_min")) setShowOptionalDuration(true);
+            }}>
                   <DistanceDurationFields
                     defaultFields={defaultFields}
                     optionalFields={optionalFields}
@@ -228,10 +189,10 @@ export default function EditActivityModal({
                       {equipmentSummary || <span className="text-gray-400">None selected</span>}
                     </button>
                   </div>
-                </div>
-              </div>
-            </div>
+            </ActivityFieldsDisclosure>
           )}
+
+          <FeelingDuringSelector value={feelingDuring} onChange={setFeelingDuring} />
 
           {/* Notes */}
           <div className="space-y-2">

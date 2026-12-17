@@ -6,7 +6,7 @@ import {
 } from "../lib/resolveActivityFields";
 import { resolveEditFields } from "../lib/resolveEditActivityFields";
 import { kmToMiles, milesToKm, roundDurationMinutes } from "../lib/units";
-import { resolveFeelingState } from "../lib/feelings";
+import { resolveFeelingDuring } from "../lib/feelings";
 import { uploadPhotos } from "../plus/upload";
 import { changed } from "../plus/service";
 import { getActivityPhotos, MAX_ACTIVITY_PHOTOS } from "../lib/photos";
@@ -39,6 +39,7 @@ import type { Equipment } from "../types";
 
 type UseActivityEditFormArgs = {
   activity: any;
+  reflectionOnly?: boolean;
   unitSystem: string;
   onClose: () => void;
   onUpdated: () => void;
@@ -47,6 +48,7 @@ type UseActivityEditFormArgs = {
 
 export function useActivityEditForm({
   activity,
+  reflectionOnly = false,
   unitSystem,
   onClose,
   onUpdated,
@@ -70,9 +72,8 @@ export function useActivityEditForm({
     activity.duration_min != null
   );
   const [date, setDate] = useState(activity.date || "");
-  const initialFeelingState = resolveFeelingState(activity);
-  const [feelingDuring, setFeelingDuring] = useState(initialFeelingState.during);
-  const [feelingAfter, setFeelingAfter] = useState(initialFeelingState.after);
+  const initialFeeling = resolveFeelingDuring(activity);
+  const [feelingDuring, setFeelingDuring] = useState(initialFeeling);
   const [effort, setEffort] = useState<number | null>(
     activity.effort == null ? null : Number(activity.effort)
   );
@@ -261,8 +262,6 @@ export function useActivityEditForm({
 
     const effortValue = supportsEffort(activityType) ? Number(effort) || null : null;
 
-    const feelingDuringValue = feelingDuring;
-    const feelingAfterValue = feelingAfter;
 
     try {
       if (existingPhotoCount + selectedFiles.length > MAX_ACTIVITY_PHOTOS) {
@@ -306,13 +305,9 @@ export function useActivityEditForm({
 
       const { error } = await updateActivity({
         id: activity.id,
-        title,
-        distance_km: distanceValue,
-        duration_min: durationValue,
-        date,
-        feeling_during: feelingDuringValue,
-        feeling_after: feelingAfterValue,
-        effort: effortValue,
+        ...(!reflectionOnly && { title, distance_km: distanceValue, duration_min: durationValue, date, effort: effortValue }),
+        feeling_during: feelingDuring !== initialFeeling ? feelingDuring : undefined,
+        feeling: feelingDuring === null && initialFeeling !== null ? null : undefined,
         notes: note,
         note_image_url: serverCover ? undefined : imageUrl,
         note_thumb_image_url: serverCover ? undefined : thumbUrl,
@@ -331,13 +326,9 @@ export function useActivityEditForm({
         }
       }
 
-      const { error: equipmentError } = await replaceActivityEquipment(
-        activity.id,
-        selectedEquipmentIds
-      );
-
-      if (equipmentError) {
-        throw equipmentError;
+      if (!reflectionOnly) {
+        const { error: equipmentError } = await replaceActivityEquipment(activity.id, selectedEquipmentIds);
+        if (equipmentError) throw equipmentError;
       }
 
       if (removeExistingPhotos || selectedFiles.length > 0) {
@@ -451,8 +442,6 @@ export function useActivityEditForm({
     setDate,
     feelingDuring,
     setFeelingDuring,
-    feelingAfter,
-    setFeelingAfter,
     effort,
     setEffort,
     equipment,

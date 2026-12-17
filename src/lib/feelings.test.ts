@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   mapFeelingDuringToLegacyValue,
   mapLegacyFeeling,
-  resolveFeelingState,
+  resolveFeelingDuring,
 } from "./feelings";
 
 describe("feelings", () => {
@@ -22,21 +22,10 @@ describe("feelings", () => {
     expect(mapFeelingDuringToLegacyValue(null)).toBeNull();
   });
 
-  it("prefers explicit feeling phases over the legacy field", () => {
-    expect(
-      resolveFeelingState({
-        feeling: 1,
-        feeling_during: "happy",
-        feeling_after: "spark",
-      })
-    ).toEqual({ during: "happy", after: "spark", isLegacy: false });
+  it("prefers an explicit feeling and falls back to the legacy rating", () => {
+    expect(resolveFeelingDuring({ feeling: 1, feeling_during: "smile" })).toBe("smile");
+    expect(resolveFeelingDuring({ feeling: 3 })).toBe("smile");
+    expect(resolveFeelingDuring({ feeling_during: "invalid" })).toBeNull();
   });
 
-  it("identifies legacy-only feeling data", () => {
-    expect(resolveFeelingState({ feeling: 3 })).toEqual({
-      during: "smile",
-      after: null,
-      isLegacy: true,
-    });
-  });
 });

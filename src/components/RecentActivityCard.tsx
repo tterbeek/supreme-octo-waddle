@@ -1,3 +1,4 @@
+import AddToStoryIcon from "../features/stories/AddToStoryIcon";
 import { useStoryActions } from "../features/stories/storyActions";
 import ImportingActivityCard from './ImportingActivityCard';
 import ActivityPhotoPreview from './ActivityPhotoPreview';
@@ -6,19 +7,17 @@ import { useEffect, useRef, useState } from "react";
 import { Zap } from "lucide-react";
 import ActivitySharingSheet from './social/ActivitySharingSheet';
 import {
-  IconChevronRight,
   IconMoodEmpty,
   IconMoodHappy,
   IconMoodSad,
   IconMoodSmile,
-  IconMoodSpark,
   IconShare,
   IconDotsVertical,
   IconTrash,
 } from "@tabler/icons-react";
 import SwipeActions from "./SwipeActions";
 import { ACTIVITY_TYPES } from "../config/activityTypes";
-import { resolveFeelingState, type FeelingAfter, type FeelingDuring } from "../lib/feelings";
+import { resolveFeelingDuring, type FeelingDuring } from "../lib/feelings";
 import { type UnitSystem } from "../lib/units";
 import { getActivityPhotos, notePreviewKey } from "../lib/photos";
 import { needsImportedEnrichment } from "../lib/importedActivity";
@@ -38,17 +37,8 @@ type RecentActivityCardProps = {
   onOpenGallery: (activity: any) => void;
   onAddReflection?: (activity: any) => void;
   onAddNoteOnly?: (activity: any) => void;
-  onQuickFeelingSelect?: (
-    activity: any,
-    selection: {
-      stage: "during" | "after";
-      value: FeelingDuring | FeelingAfter;
-    }
-  ) => void;
-  showQuickFeelingPrompt?: boolean;
   onQuickEffortSelect?: (activity: any, effort: number) => void;
   showQuickEffortPrompt?: boolean;
-  quickFeelingSaving?: boolean;
   quickEffortSaving?: boolean;
   disableSwipe?: boolean;
 };
@@ -70,11 +60,8 @@ function ReadyActivityCard({
   onOpenGallery,
   onAddReflection,
   onAddNoteOnly,
-  onQuickFeelingSelect,
-  showQuickFeelingPrompt = false,
   onQuickEffortSelect,
   showQuickEffortPrompt = false,
-  quickFeelingSaving = false,
   quickEffortSaving = false,
   disableSwipe = false,
   imageLoading = "lazy",
@@ -112,8 +99,7 @@ function ReadyActivityCard({
   const importedSource = isImportedActivity
     ? String(activity.external_source || activity.source)
     : null;
-  const { during: feelingDuring, after: feelingAfter } = resolveFeelingState(activity);
-  const quickFeelingStage: "during" | "after" = feelingDuring ? "after" : "during";
+  const feelingDuring = resolveFeelingDuring(activity);
   const effortValue =
     typeof activity.effort === "number" && Number.isFinite(activity.effort)
       ? Math.max(0, Math.trunc(activity.effort))
@@ -126,11 +112,10 @@ function ReadyActivityCard({
     Boolean(onAddReflection) &&
     !hasNotes &&
     showFeeling &&
-    !showQuickEffortPrompt &&
-    !showQuickFeelingPrompt;
+    !showQuickEffortPrompt;
 
   const renderFeelingIcon = (
-    feeling: FeelingDuring | FeelingAfter | null,
+    feeling: FeelingDuring | null,
     className = "w-5 h-5 md:w-6 md:h-6"
   ) => {
     if (!feeling) return null;
@@ -144,26 +129,10 @@ function ReadyActivityCard({
         return <IconMoodSmile className={`${className} text-movenotes-accent`} strokeWidth={1.8} />;
       case "happy":
         return <IconMoodHappy className={`${className} text-movenotes-accent`} strokeWidth={1.8} />;
-      case "spark":
-        return <IconMoodSpark className={`${className} text-movenotes-accent`} strokeWidth={1.8} />;
       default:
         return null;
     }
   };
-  const quickFeelingOptions =
-    quickFeelingStage === "during"
-      ? ([
-          { value: "sad", label: "Struggling" },
-          { value: "neutral", label: "Neutral" },
-          { value: "smile", label: "Flowing" },
-          { value: "happy", label: "Energized" },
-        ] as const)
-      : ([
-          { value: "sad", label: "Drained" },
-          { value: "smile", label: "Relaxed" },
-          { value: "happy", label: "Good" },
-          { value: "spark", label: "Uplifted" },
-        ] as const);
 
   return (
     <SwipeActions onEdit={() => onEdit(activity)} disabled={disableSwipe}>
@@ -188,7 +157,7 @@ function ReadyActivityCard({
           <button type="button" aria-label="Activity actions" aria-expanded={actionsOpen} onClick={() => setActionsOpen(value => !value)} className="p-3 rounded-full text-gray-500 hover:bg-white/50"><IconDotsVertical size={18} /></button>
           {actionsOpen && <div className="absolute right-0 top-full z-10 w-44 rounded-xl border border-warm-200 bg-warm-100 p-1 shadow-lg">
             {addToStory && <button type="button" className="w-full text-left px-3 py-3 text-sm rounded-lg hover:bg-white/60"
-              onClick={() => { actionsRef.current?.querySelector("button")?.focus(); setActionsOpen(false); addToStory({ kind: "activity", source_id: activity.id }); }}>Add to Story</button>}
+              onClick={() => { actionsRef.current?.querySelector("button")?.focus(); setActionsOpen(false); addToStory({ kind: "activity", source_id: activity.id }); }}><AddToStoryIcon />Add to Story</button>}
             {onShareImage && <button type="button" className="w-full flex items-center gap-2 text-left px-3 py-3 text-sm rounded-lg hover:bg-white/60" onClick={() => { actionsRef.current?.querySelector("button")?.focus(); setActionsOpen(false); setActionDialog("share"); }}><IconShare size={16} strokeWidth={1.9} aria-hidden="true" />Share</button>}
             {onDeleted && <button type="button" className="w-full flex items-center gap-2 text-left px-3 py-3 text-sm rounded-lg hover:bg-white/60" onClick={() => { actionsRef.current?.querySelector("button")?.focus(); setActionsOpen(false); setActionDialog("delete"); }}><IconTrash size={16} strokeWidth={1.9} aria-hidden="true" />Delete activity</button>}
           </div>}
@@ -236,15 +205,7 @@ function ReadyActivityCard({
             {showFeeling && (
               <div className="flex items-center justify-center gap-1">
                 {renderFeelingIcon(feelingDuring)}
-                {feelingAfter ? (
-                  <>
-                    <IconChevronRight
-                      className="h-3.5 w-3.5 text-gray-400 transition-opacity duration-150"
-                      strokeWidth={1.6}
-                    />
-                    {renderFeelingIcon(feelingAfter)}
-                  </>
-                ) : null}
+
               </div>
             )}
 
@@ -256,57 +217,6 @@ function ReadyActivityCard({
                 />
               ))}
             </div>
-          </div>
-        )}
-
-        {showQuickFeelingPrompt && Boolean(onQuickFeelingSelect) && (
-          <div className="mt-3 mb-2">
-            <p className="text-sm text-gray-700 mb-1">
-              {quickFeelingStage === "during"
-                ? "How did it feel?"
-                : "How does it feel afterward?"}
-            </p>
-            <p className="text-xs text-gray-500 mb-2">
-              {quickFeelingStage === "during" ? "During" : "After"}
-            </p>
-            <div className="flex justify-between w-full max-w-sm mx-auto">
-              {quickFeelingOptions.map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  disabled={quickFeelingSaving}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onQuickFeelingSelect?.(activity, {
-                      stage: quickFeelingStage,
-                      value,
-                    });
-                  }}
-                  aria-label={label}
-                  className="transition transform active:scale-95 opacity-90 disabled:opacity-60"
-                >
-                  {renderFeelingIcon(value, "w-7 h-7")}
-                </button>
-              ))}
-            </div>
-            {quickFeelingStage === "after" && (
-              <div className="mt-2 flex justify-center">
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    if (onAddNoteOnly) {
-                      onAddNoteOnly(activity);
-                    } else {
-                      onAddReflection?.(activity);
-                    }
-                  }}
-                  className="text-xs text-movenotes-primary underline"
-                >
-                  Skip to add note
-                </button>
-              </div>
-            )}
           </div>
         )}
 

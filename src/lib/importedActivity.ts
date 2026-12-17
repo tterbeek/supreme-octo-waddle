@@ -11,7 +11,6 @@ export type ImportedActivity = {
   title?: string | null;
   effort?: number | null;
   feeling_during?: string | null;
-  feeling_after?: string | null;
   activity_equipment?: Array<{ equipment?: { id: string } | null }>;
   equipment?: Array<{ id: string }>;
 };

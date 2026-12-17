@@ -1,3 +1,4 @@
+import AddToStoryIcon from "../features/stories/AddToStoryIcon";
 import { MoreHorizontal } from "lucide-react";
 import { useStoryActions } from "../features/stories/storyActions";
 import { ACTIVITY_TYPES } from '../config/activityTypes';
@@ -28,7 +29,7 @@ export default function MemoryActivityPreview({ activity, urls, onOpen }: {
           menu?.removeAttribute("open");
           menu?.querySelector("summary")?.focus();
           addToStory({ kind: "activity", source_id: activity.id });
-        }}>Add to Story</button>
+        }}><AddToStoryIcon />Add to Story</button>
     </details>}
   </div>;
 }

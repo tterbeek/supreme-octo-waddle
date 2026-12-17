@@ -24,7 +24,7 @@ const exceptions = [];
   const send=(method,params={})=>new Promise((resolve,reject)=>{const i=++id;pending.set(i,{resolve,reject});ws.send(JSON.stringify({id:i,method,params}))});
   const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value};
   const waitFor=async(expression,limit=100)=>{for(let n=0;n<limit;n++){if(await evaluate(expression))return;await delay(40)}throw Error(`Timed out in ${await evaluate('window.formQA?.case')}: ${expression}\n${await evaluate('document.body.innerText')}`)};
-  const click=async label=>{await evaluate(`(()=>{const nodes=[...document.querySelectorAll('button,a')].filter(b=>!b.closest('[inert]')&&getComputedStyle(b).visibility!=='hidden');const b=nodes.find(b=>b.textContent.trim()===${JSON.stringify(label)}||b.getAttribute('aria-label')===${JSON.stringify(label)}||(b.getAttribute('aria-labelledby')||'').split(' ').map(id=>document.getElementById(id)?.textContent.trim()).join(' ')===${JSON.stringify(label)});if(!b)throw Error('Missing button '+${JSON.stringify(label)});if(b.disabled)throw Error('Disabled button '+${JSON.stringify(label)});b.focus({preventScroll:true});b.click()})()`);await delay(50)};
+  const click=async label=>{await evaluate(`(()=>{const nodes=[...document.querySelectorAll('button,a,summary')].filter(b=>!b.closest('[inert]')&&getComputedStyle(b).visibility!=='hidden');const b=nodes.find(b=>b.textContent.trim()===${JSON.stringify(label)}||b.getAttribute('aria-label')===${JSON.stringify(label)}||(b.getAttribute('aria-labelledby')||'').split(' ').map(id=>document.getElementById(id)?.textContent.trim()).join(' ')===${JSON.stringify(label)});if(!b)throw Error('Missing button '+${JSON.stringify(label)});if(b.disabled)throw Error('Disabled button '+${JSON.stringify(label)});b.focus({preventScroll:true});b.click()})()`);await delay(50)};
   const type=async(selector,text)=>{await evaluate(`(()=>{const el=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>!e.closest('[inert]')&&getComputedStyle(e).visibility!=='hidden');if(!el)throw Error('Missing field');const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,${JSON.stringify(text)});el.dispatchEvent(new Event('input',{bubbles:true}))})()`);await delay(50)};
   const choose=async name=>{await evaluate(`window.formQA.select(${JSON.stringify(name)})`);await delay(200);await waitFor("!document.querySelector('[role=dialog] fieldset:disabled')");};
   const escape=async()=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape'});await delay(50)};
@@ -45,6 +45,38 @@ const exceptions = [];
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:(process.env.FORM_QA_URL||'http://127.0.0.1:5182')+'/scripts/form-qa/index.html'});
   await waitFor('!!window.formQA');
+  if(process.env.ACTIVITY_SIMPLIFICATION_ONLY==='1'){
+    await choose('log');
+    await waitFor("!!document.querySelector('#activity-title')");
+    if(await evaluate("!!document.querySelector('[aria-label=\"Feeling during\"]')"))throw Error('Feeling in Quick Log');
+    await views('Quick Log');
+    await choose('metrics-missing');
+    await waitFor("Array.from(document.querySelectorAll('summary')).some(x=>x.innerText.includes('Recorded metrics'))");
+    const recorded = "Array.from(document.querySelectorAll('summary')).find(x=>x.innerText.includes('Recorded metrics')).parentElement";
+    if(await evaluate(`${recorded}.open || !${recorded}.querySelector('summary').innerText.includes('0 km')`))throw Error('Zero distance not collapsed');
+    await evaluate(`${recorded}.querySelector('summary').click()`);
+    await waitFor(`${recorded}.open`);
+    await evaluate(`${recorded}.querySelector('summary').click()`);
+    if(!(await evaluate("Array.from(document.querySelectorAll('label')).some(x=>x.textContent==='Duration (min)'&&!x.closest('details'))")))throw Error('Missing duration was hidden');
+    await views('imported metrics');
+    const importStart=await evaluate('window.formQA.writes.length');
+    await click('Save details');
+    await waitFor(`window.formQA.writes.slice(${importStart}).some(x=>x.table==='activities'&&x.op==='update'&&x.payload.user_enrichment_status==='completed')`);
+    if(!(await evaluate(`window.formQA.writes.slice(${importStart}).some(x=>x.table==='activities'&&x.op==='update'&&x.payload.distance_km===0&&x.payload.duration_min===null)`)))throw Error('Saving collapsed fields changed recorded data');
+    if(await evaluate(`window.formQA.writes.slice(${importStart}).some(x=>x.table==='activities'&&x.op==='insert')`))throw Error('Saving imported details duplicated the activity');
+    await choose('note');
+    await waitFor("document.querySelector('[aria-label=\"During: Flowing\"]')?.getAttribute('aria-pressed')==='true'");
+    await views('reflection');
+    await click('During: Energized');
+    await click('Save reflection');
+    await waitFor("window.formQA.writes.some(x=>x.table==='activities'&&x.op==='update'&&x.payload.feeling_during==='happy'&&!('notes' in x.payload))");
+    await choose('edit-reflection');
+    await waitFor("!!document.querySelector('[aria-label=\"Feeling during\"]')");
+    await views('edit reflection');
+    if(exceptions.length)throw Error(JSON.stringify(exceptions));
+    console.log(`Passed ${results.length} activity form layouts and feeling-only save.`);
+    return;
+  }
   if(process.env.STORIES_ONLY==='1'){
     if(process.env.STORIES_MAP==='1'){
       const basemap=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#dbe1cd"/></svg>').toString('base64');
@@ -188,7 +220,6 @@ const exceptions = [];
       console.log('Captured '+stage+' reader at matching mobile and desktop sizes.');
       return;
     }
-    if(process.env.STORIES_DETAILS==='1') await evaluate("window.formQA.storyDetails=true");
     await choose('stories');await click('Stories+ (MoveNotes Plus)');await waitFor("document.body.innerText.includes('New Story')");await waitFor("location.pathname==='/stories'&&document.querySelector('[aria-label=\"Memories navigation\"] [aria-current=page]')?.getAttribute('href')==='/stories'&&!document.querySelector('[aria-label=\"Memories views\"]')");
     await click('New Story');
     await type('#story-editor input[type=text], #story-editor input:not([type])','A quiet weekend');
@@ -227,42 +258,6 @@ const exceptions = [];
       await waitFor("getComputedStyle(document.querySelector('.mn-route-trace')).animationName==='none'&&getComputedStyle(document.querySelector('.mn-route-trace')).strokeDashoffset==='0px'");
     }
     await layout('Story reader');await snapshot('story-reader-mobile');
-    if(process.env.STORIES_DETAILS==='1'){
-      const detail="You marked “Struggling” during the activity and “Good” afterwards.";
-      async function captureDetailPair(prefix){
-        for(const [width,height] of [[390,844],[1440,900]]){
-          await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<600});
-          await evaluate("Array.from(document.querySelectorAll('h3')).find(el=>el.textContent==='A gentle morning walk')?.scrollIntoView({block:'center'})");
-          await snapshot(prefix+'-'+width);
-        }
-      }
-      await waitFor(`!document.body.innerText.includes(${JSON.stringify(detail)})`);
-      await captureDetailPair('zero-details');
-      await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");
-      await click('Edit Story');
-      await evaluate("Array.from(document.querySelectorAll('summary')).find(el=>el.textContent==='Optional details').click()");
-      await click('Review details');
-      await click('Show detail');
-      await evaluate("Array.from(document.querySelectorAll('summary')).find(el=>el.textContent==='Why this detail?').click()");
-      await waitFor("document.body.innerText.includes('Both feelings were explicitly recorded')");
-      await snapshot('detail-explanation-and-hide');
-      await click('Save Story');
-      await waitFor("window.formQA.stories[0].items.some(item=>item.presentation?.observation?.kind==='feeling')");
-      await click('A quiet weekend');
-      await waitFor(`document.body.innerText.includes(${JSON.stringify(detail)})`);
-      await captureDetailPair('one-detail');
-      await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");
-      await click('Edit Story');
-      await evaluate("Array.from(document.querySelectorAll('summary')).find(el=>el.textContent==='Optional details').click()");
-      await click('Hide');
-      await click('Undo');
-      await click('Hide');
-      await click('Save Story');
-      await waitFor("window.formQA.stories[0].items.some(item=>item.presentation?.dismissedObservations?.includes('feeling'))");
-      await click('A quiet weekend');await waitFor("document.body.innerText.includes('The woods were quiet.')");
-      await waitFor(`!document.body.innerText.includes(${JSON.stringify(detail)})`);
-      await waitFor("!window.formQA.storyObservationReads");
-    }
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:850,deviceScaleFactor:1,mobile:false});
     await layout('Story reader desktop');await snapshot('story-reader-desktop');
     await evaluate("document.querySelector('[aria-label=\"Story actions\"]').click()");

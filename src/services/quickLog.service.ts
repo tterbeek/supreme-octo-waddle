@@ -1,7 +1,6 @@
 import { supabase } from "../supabaseClient";
 import type { Preset } from "../types";
 import { replaceActivityEquipment } from "./equipment.service";
-import type { FeelingAfter, FeelingDuring } from "../lib/feelings";
 
 export async function fetchActivityPreference(
   userId: string,
@@ -63,29 +62,26 @@ export type SaveQuickLogInput = {
   distanceValue: number | null;
   durationValue: number | null;
   effortValue: number | null;
-  feelingDuringValue: FeelingDuring | null;
-  feelingAfterValue: FeelingAfter | null;
   title: string;
   equipmentIds: string[];
 };
 
-export async function saveQuickLog(input: SaveQuickLogInput) {
-  const { data, error } = await supabase
-    .from("activities")
-    .insert([
-      {
-        user_id: input.userId,
-        type: input.activityType,
-        date: input.date,
-        distance_km: input.distanceValue,
-        duration_min: input.durationValue,
-        effort: input.effortValue,
-        feeling_during: input.feelingDuringValue,
-        feeling_after: input.feelingAfterValue,
-        title: input.title,
-        route_polyline: input.routePolyline ?? null,
-      },
-    ])
+export async function saveQuickLog(input: SaveQuickLogInput, savedActivityId?: string) {
+  const values = {
+    user_id: input.userId,
+    type: input.activityType,
+    date: input.date,
+    distance_km: input.distanceValue,
+    duration_min: input.durationValue,
+    effort: input.effortValue,
+    title: input.title,
+    route_polyline: input.routePolyline ?? null,
+  };
+  const activities = supabase.from("activities");
+  const query = savedActivityId
+    ? activities.update(values).eq("id", savedActivityId).eq("user_id", input.userId)
+    : activities.insert([values]);
+  const { data, error } = await query
     .select("id")
     .single();
 
@@ -96,7 +92,7 @@ export async function saveQuickLog(input: SaveQuickLogInput) {
 
   const activityId = data?.id ?? null;
 
-  if (activityId && input.equipmentIds.length > 0) {
+  if (activityId && (savedActivityId || input.equipmentIds.length > 0)) {
     const { error: linkError } = await replaceActivityEquipment(
       activityId,
       input.equipmentIds
@@ -127,8 +123,6 @@ export async function completeImportedActivity(
         distance_km: input.distanceValue,
         duration_min: input.durationValue,
         effort: input.effortValue,
-        feeling_during: input.feelingDuringValue,
-        feeling_after: input.feelingAfterValue,
         title: input.title,
       })
       .eq("id", activityId)

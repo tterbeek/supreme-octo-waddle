@@ -5,34 +5,15 @@ import {
   Smile,
   type LucideIcon,
 } from "lucide-react";
-import { IconMoodSpark } from "@tabler/icons-react";
-import type { FeelingAfter, FeelingDuring } from "../../lib/feelings";
+import type { FeelingDuring } from "../../lib/feelings";
 
-type FeelingPhasesSelectorProps = {
-  during: FeelingDuring | null;
-  after: FeelingAfter | null;
-  onDuringChange: (value: FeelingDuring) => void;
-  onAfterChange: (value: FeelingAfter) => void;
-};
-
-type Option<T extends string> = {
-  value: T;
-  label: string;
-  Icon: LucideIcon | typeof IconMoodSpark;
-};
+type Option<T extends string> = { value: T; label: string; Icon: LucideIcon };
 
 const DURING_OPTIONS: Option<FeelingDuring>[] = [
   { value: "sad", label: "Struggling", Icon: Frown },
   { value: "neutral", label: "Neutral", Icon: Meh },
   { value: "smile", label: "Flowing", Icon: Smile },
   { value: "happy", label: "Energized", Icon: Laugh },
-];
-
-const AFTER_OPTIONS: Option<FeelingAfter>[] = [
-  { value: "sad", label: "Drained", Icon: Frown },
-  { value: "smile", label: "Relaxed", Icon: Smile },
-  { value: "happy", label: "Good", Icon: Laugh },
-  { value: "spark", label: "Uplifted", Icon: IconMoodSpark },
 ];
 
 const ACCENT_CLASS = "text-[#E88359]";
@@ -110,36 +91,16 @@ function FeelingRow<T extends string>({
   );
 }
 
-export default function FeelingPhasesSelector({
-  during,
-  after,
-  onDuringChange,
-  onAfterChange,
-}: FeelingPhasesSelectorProps) {
+export default function FeelingDuringSelector({ value, onChange }: {
+  value: FeelingDuring | null;
+  onChange: (value: FeelingDuring | null) => void;
+}) {
   return (
-    <div className="w-full">
-      <div className="mb-2">
-        <label className="block text-left text-sm font-medium text-[#2C3530]">
-          How did it feel?
-        </label>
-      </div>
-
-      <div>
-        <FeelingRow
-          label="During"
-          hint="in the moment"
-          value={during}
-          options={DURING_OPTIONS}
-          onChange={onDuringChange}
-        />
-        <FeelingRow
-          label="After"
-          hint="how it left you"
-          value={after}
-          options={AFTER_OPTIONS}
-          onChange={onAfterChange}
-        />
-      </div>
+    <div className="w-full space-y-2">
+      <p className="text-sm font-medium">How did it feel?</p>
+      <FeelingRow label="During" hint="in the moment" value={value}
+        options={DURING_OPTIONS} onChange={onChange} />
+      {value && <button type="button" className="min-h-11 text-sm underline" onClick={() => onChange(null)}>Clear feeling</button>}
     </div>
   );
 }

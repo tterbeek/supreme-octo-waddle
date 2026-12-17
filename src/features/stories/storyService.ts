@@ -4,7 +4,7 @@ import type { Json } from "../../database.types";
 import { getActivityPhotos } from "../../lib/photos";
 import { supabase } from "../../supabaseClient";
 
-const activitySelection = "id,date,created_at,type,title,notes,distance_km,duration_min,effort,feeling_during,feeling_after,source,external_source,route_polyline,route_checked_at,note_image_url,note_thumb_image_url,photos:activity_photos(id,image_path,thumb_path,sort_order,created_at,lat,lng),activity_equipment(equipment:equipment_id(id,name))";
+const activitySelection = "id,date,created_at,type,title,notes,distance_km,duration_min,effort,source,external_source,route_polyline,route_checked_at,note_image_url,note_thumb_image_url,photos:activity_photos(id,image_path,thumb_path,sort_order,created_at,lat,lng),activity_equipment(equipment:equipment_id(id,name))";
 const journalSelection = "id,text,created_at";
 
 export type MemoryPresentation = {
@@ -273,7 +273,7 @@ export function formatStoryDate(value: string) {
 const observationColumns = "id,type,date,distance_km,duration_min,effort";
 
 function comparisonActivity(row: Pick<ObservationActivity, "id" | "type" | "date" | "distance_km" | "duration_min" | "effort">): ObservationActivity {
-  return { ...row, notes: null, feeling_during: null, feeling_after: null };
+  return { ...row, notes: null };
 }
 
 export async function observationHistory(owner: string, types: string[], before: string) {

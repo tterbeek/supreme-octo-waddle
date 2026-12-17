@@ -1,3 +1,6 @@
+import FeelingDuringSelector from "./quick-log/FeelingDuringSelector";
+import { resolveFeelingDuring, type FeelingDuring } from "../lib/feelings";
+import type { Database } from "../database.types";
 import { PhotoAllowance } from "../plus/PlusSheet";
 import FormTextarea from "./forms/FormTextarea";
 // src/components/AddNoteModal.tsx
@@ -31,6 +34,9 @@ export default function AddNoteModal({
   onSave,
   onSkip,
 }: AddNoteModalProps) {
+  const [initialFeeling, setInitialFeeling] = useState<FeelingDuring | null>(null);
+  const [feeling, setFeeling] = useState<FeelingDuring | null>(null);
+  const [loadingFeeling, setLoadingFeeling] = useState(true);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -101,6 +107,20 @@ export default function AddNoteModal({
     }
   };
 
+  useEffect(() => {
+    let current = true;
+    setLoadingFeeling(true);
+    void supabase.from("activities").select("feeling,feeling_during").eq("id", activityId).maybeSingle()
+      .then(({ data }) => {
+        if (!current) return;
+        const value = resolveFeelingDuring(data ?? {});
+        setInitialFeeling(value);
+        setFeeling(value);
+        setLoadingFeeling(false);
+      });
+    return () => { current = false; };
+  }, [activityId]);
+
   // 🎵 Preload sound
   useEffect(() => {
     writingSoundRef.current = new Audio("/sounds/writing.mp3");
@@ -108,7 +128,8 @@ export default function AddNoteModal({
 
   const handleSave = async () => {
 
-    if (!note.trim() && selectedFiles.length === 0) {
+    if (saving || loadingFeeling) return;
+    if (!note.trim() && selectedFiles.length === 0 && feeling === initialFeeling) {
       onSkip();
       return;
     }
@@ -119,8 +140,8 @@ export default function AddNoteModal({
     let coverThumbUrl: string | null = null;
 
     try {
-      const { count: existingCount, error: countError } =
-        await fetchActivityPhotoCount(activityId);
+      const { count: existingCount, error: countError } = selectedFiles.length > 0
+        ? await fetchActivityPhotoCount(activityId) : { count: 0, error: null };
       if (countError) throw countError;
 
       if (existingCount + selectedFiles.length > MAX_ACTIVITY_PHOTOS) {
@@ -138,8 +159,9 @@ export default function AddNoteModal({
         coverThumbUrl = cover?.thumbPath ?? null;
       }
 
-      const updatePayload: Record<string, any> = {
-        notes: note || null,
+      const updatePayload: Database["public"]["Tables"]["activities"]["Update"] = {
+        ...(note.trim() && { notes: note }),
+        ...(feeling !== initialFeeling && { feeling_during: feeling, ...(feeling === null && { feeling: null }) }),
         note_updated_at: new Date().toISOString(),
       };
       if (coverImageUrl && existingCount === 0) {
@@ -173,9 +195,10 @@ export default function AddNoteModal({
     }
   };
 
-  return <ModalSheet title="Add a reflection" onClose={onSkip} dirty={note.length > 0 || selectedFiles.length > 0} busy={saving || uploading}>
-    <p className="mn-help">Your activity is already saved. A note or photo is optional.</p>
-    <label htmlFor="post-log-note">Want to remember how it felt?</label>
+  return <ModalSheet title="Add a reflection" onClose={onSkip} dirty={note.length > 0 || selectedFiles.length > 0 || feeling !== initialFeeling} busy={saving || uploading}>
+    <p className="mn-help">Your activity is already saved. Add anything you’d like to remember.</p>
+    <fieldset disabled={loadingFeeling}><FeelingDuringSelector value={feeling} onChange={setFeeling} /></fieldset>
+    <label htmlFor="post-log-note">Note (optional)</label>
     <FormTextarea id="post-log-note" value={note} onChange={event => setNote(event.target.value)} placeholder="How did it feel?" rows={6} className="w-full" />
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" onClick={() => void handlePickImage("camera")} className="md:hidden mn-form-cancel"><Camera size={16} className="inline mr-1" />Open camera</button>
@@ -190,6 +213,6 @@ export default function AddNoteModal({
     {(uploading || saving) && <p role="status" className="mn-help">{uploading ? "Uploading photos…" : "Saving…"} {uploadProgress}%</p>}
     {uploadError && <p role="alert" className="mn-error">{uploadError}</p>}
     <FormCancel disabled={saving}>Done without a reflection</FormCancel>
-    <FormActions><button type="button" onClick={() => void handleSave()} disabled={saving}>{saving ? "Saving…" : "Save reflection"}</button></FormActions>
+    <FormActions><button type="button" onClick={() => void handleSave()} disabled={saving || loadingFeeling}>{saving ? "Saving…" : "Save reflection"}</button></FormActions>
   </ModalSheet>;
 }

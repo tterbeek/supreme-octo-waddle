@@ -102,15 +102,15 @@ qa.setCardDemo=(orientation:string,total=8,photoCount=1)=>{
  Object.assign(socialRows[0],{title:'Morning run Woluwe-Saint-Lambert',type:'run',distance_km:5,duration_min:33,public_note:'A quiet morning in the park. Lovely light through the trees.',photos:Array.from({length:photoCount},(_,i)=>({id:'qa-'+orientation+(i?'-'+i:''),order:i}))});
  socialComments['social-activity']=Array.from({length:total},(_,i)=>({id:'demo-comment-'+i,author_id:'demo-author-'+i,author:['Emma','Ben','Alex'][i%3],body:'A shared moment '+(i+1),created_at:new Date(Date.now()-(8-i)*3600_000).toISOString(),can_delete:false}));
 };
-const activity: any = { id: "fictional-activity", user_id: user.id, title: "A gentle morning walk", type: "walk", date: "2026-10-17", distance_km: 4, duration_min: 45, notes: "A private note that must be kept.", feeling_during: "smile", feeling_after: "happy", effort: 2, source: "manual", activity_equipment: [] };
+const activity: any = { id: "fictional-activity", user_id: user.id, title: "A gentle morning walk", type: "walk", date: "2026-10-17", distance_km: 4, duration_min: 45, notes: "A private note that must be kept.", feeling_during: "smile", effort: 2, source: "manual", activity_equipment: [] };
 qa.setEquipmentUsage=()=>{activity.activity_equipment=[{equipment_id:'equipment-0'}];};
 const memoryContext={start:'2024-10-01',end:'2024-11-01'};
 const memoryRows=Array.from({length:45},(_,i)=>({...activity,id:`memory-${i}`,created_at:`2024-10-24T12:00:${String(59-i).padStart(2,'0')}`,date:'2024-10-24',title:i===1?'Polar walk':i===2?'A feeling remembered':i===3?'A photo without a note':`An October walk ${i+1}`,
  notes:i===0?'We took the quieter path.\n\nThere was time to stop and talk.\n'+('These are my original words. '.repeat(40)):i===1||i===2||i===3||i>=35?null:activity.notes,
- feeling_during:i===1||i===3||i>=35?null:'smile',feeling_after:i===1||i===3||i>=35?null:'happy',effort:i===1||i===3?null:2,distance_km:i===1?null:4,duration_min:i===1?null:45,
+ feeling_during:i===1||i===3||i>=35?null:'smile',effort:i===1||i===3?null:2,distance_km:i===1?null:4,duration_min:i===1?null:45,
  source:i===1?'polar':'manual',photos:i===0||i===3?[1,2].map(n=>({id:`photo-${n}`,image_path:`fictional-owner/memory-${n}.svg`,thumb_path:`fictional-owner/memory-thumb-${n}.svg`,sort_order:n,created_at:'2024-10-24'})):[]}));
 let memoryHidden=false;
-const olderMemory={...activity,id:'memory-older',date:'2023-06-10',created_at:'2023-06-10T12:00:00',notes:null,photos:[],feeling_during:null,feeling_after:null};
+const olderMemory={...activity,id:'memory-older',date:'2023-06-10',created_at:'2023-06-10T12:00:00',notes:null,photos:[],feeling_during:null};
 qa.setupPhotoRecovery = () => {
   const photos = memoryRows[0].photos;
   photos[0].thumb_path = 'fictional-owner/memory-grid-first.svg';
@@ -121,7 +121,7 @@ qa.setupPhotoRecovery = () => {
 };
 function fixtureSelected(rows: typeof memoryRows) {
   const personal=rows.filter(r=>r.notes?.trim()||r.photos?.length);
-  const details=rows.filter(r=>!personal.includes(r)&&(r.feeling_during||r.feeling_after));
+  const details=rows.filter(r=>!personal.includes(r)&&r.feeling_during);
   const basic=rows.filter(r=>!personal.includes(r)&&!details.includes(r));
   const ids=new Set([...personal,...details.slice(0,1),...basic.slice(0,1)].map(r=>r.id));
   return rows.filter(r=>ids.has(r.id));
@@ -275,7 +275,6 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
       if (qa.storyEditorial && table === "activity_photos") data = albumActivities.flatMap(entry => entry.photos.map(photo => ({ ...photo, activity_id: entry.id })));
       if (table === "activities" && qa.storyEditorial) data = albumActivities;
       else if (table === "activities") data = [{ ...activity,
-        ...(qa.storyDetails ? { feeling_during: "sad", feeling_after: "happy" } : {}),
         photos: [], route_polyline: encodeRoute([[50.83, 4.43], [50.85, 4.45]]), note_image_url: qa.storyPhotoReplaced ? "memory-story-replacement.jpg" : "memory-story-1.jpg" }];
       if (table === "journal_entries") data = [{ id: "fictional-journal", text: "The woods were quiet.", created_at: "2026-10-17T10:00:00Z" }];
     }
@@ -627,6 +626,7 @@ function Scenario({ name, close, saved }: { name: string; close: () => void; sav
     case 'journey-details': return <JourneyDetails challenge='fictional-journey'/>;
     case 'ride-log': return <AddActivityForm initialType='ride' onClose={close} onLogged={saved}/>;
     case "log": return <AddActivityForm initialType="walk" onClose={close} onLogged={saved} />;
+    case "metrics-missing": return <AddActivityForm existingActivity={{ ...activity, source: "polar", user_enrichment_status: "pending", distance_km: 0, duration_min: null, type: "run" }} onClose={close} onLogged={saved} />;
     case "import": return <AddActivityForm existingActivity={{ ...activity, source: "polar", user_enrichment_status: "pending" }} onClose={close} onLogged={saved} />;
     case "edit": return <EditActivityModal activity={activity} onClose={close} onUpdated={saved} onDeleted={saved} />;
     case "edit-reflection": return <EditActivityModal activity={activity} reflectionOnly onClose={close} onUpdated={saved} onDeleted={saved} />;

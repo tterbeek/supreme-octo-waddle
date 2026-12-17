@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
       admin.from("goals").select("activity_type, metric, period, target, name").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(30),
       admin.from("micro_adjustments").select("text").eq("user_id", user.id).eq("status", "active").order("started_at", { ascending: false }).limit(1),
       admin.from("journal_entries").select("text").eq("user_id", user.id).eq("entry_type", "tiny_tweak_reflection").order("created_at", { ascending: false }).limit(1),
-      admin.from("activities").select(`type, date, title, duration_min, distance_km, feeling_during, feeling_after${prefs.allow_activity_notes ? ", notes" : ""}`)
+      admin.from("activities").select(`type, date, title, duration_min, distance_km, feeling_during${prefs.allow_activity_notes ? ", notes" : ""}`)
         .eq("user_id", user.id).gte("date", week.start).lte("date", week.end).order("date", { ascending: false }).limit(201),
       // Only the authenticated user's own words, never previous generated claims.
       // RLS also excludes disabled/inaccessible posts; deleted posts stay excluded.

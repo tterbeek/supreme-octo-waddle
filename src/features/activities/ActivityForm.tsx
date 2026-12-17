@@ -10,7 +10,6 @@ type ActivityFormProps = {
   onDurationChange: (value: string) => void;
   onShowDistance: () => void;
   onShowDuration: () => void;
-  onFeelingChange: (value: number) => void;
   onEffortChange: (value: number) => void;
   equipmentSummary?: string;
   onEquipmentClick?: () => void;
@@ -26,7 +25,6 @@ export default function ActivityForm({
   onDurationChange,
   onShowDistance,
   onShowDuration,
-  onFeelingChange,
   onEffortChange,
   equipmentSummary,
   onEquipmentClick,
@@ -43,7 +41,6 @@ export default function ActivityForm({
       onDurationChange={onDurationChange}
       onShowDistance={onShowDistance}
       onShowDuration={onShowDuration}
-      onFeelingChange={onFeelingChange}
       onEffortChange={onEffortChange}
       onEquipmentClick={onEquipmentClick}
       renderAfterEquipment={renderAfterEquipment}

@@ -10,7 +10,7 @@ export const observationRules = {
   thresholds: [5, 10],
 } as const;
 
-export type ObservationKind = "feeling" | "effort" | "equipment";
+export type ObservationKind = "effort" | "equipment";
 export type ObservationActivity = {
   id: string;
   type: string;
@@ -18,8 +18,7 @@ export type ObservationActivity = {
   distance_km: number | null;
   duration_min: number | null;
   effort: number | null;
-  feeling_during: string | null;
-  feeling_after: string | null;
+
   notes: string | null;
   activity_equipment?: { equipment: { id: string; name: string } | null }[];
 };
@@ -32,8 +31,6 @@ export type ObservationChoice = {
 type Chapter = { activity: ObservationActivity; reference: StoryReference };
 export type StoryObservation = { id: string; choice: ObservationChoice; text: string; reason: string };
 
-const duringLabels = { sad: "Struggling", neutral: "Neutral", smile: "Flowing", happy: "Energized" } as const;
-const afterLabels = { sad: "Drained", smile: "Relaxed", happy: "Good", spark: "Uplifted" } as const;
 
 export function observationLimit(count: number) {
   return count < 1 ? 0 : count <= observationRules.thresholds[0] ? 1 : count <= observationRules.thresholds[1] ? 2 : 3;
@@ -53,21 +50,6 @@ export function observationChapters(items: StoryReference[], sourceFor: (referen
     else if (source?.parent) chapters.push({ activity: source.parent, reference });
   }
   return chapters;
-}
-
-function feeling(activity: ObservationActivity): StoryObservation | null {
-  const first = activity.feeling_during as keyof typeof duringLabels;
-  const last = activity.feeling_after as keyof typeof afterLabels;
-  if (!Object.hasOwn(duringLabels, first) || !Object.hasOwn(afterLabels, last)) return null;
-  const change = Object.keys(afterLabels).indexOf(last) - Object.keys(duringLabels).indexOf(first);
-  if (Math.abs(change) < 2) return null;
-  const during = duringLabels[first];
-  const after = afterLabels[last];
-  const note = activity.notes?.toLowerCase() ?? "";
-  if ([during, after].some(label => note.includes(label.toLowerCase()))) return null;
-  return { id: activity.id, choice: { kind: "feeling", scope: "story", evidence: [], revision: JSON.stringify([first, last]) },
-    text: `You marked “${during}” during the activity and “${after}” afterwards.`,
-    reason: "Both feelings were explicitly recorded for this activity, with a clear difference between the two selections." };
 }
 
 function effort(activity: ObservationActivity, comparison: ObservationActivity[], scope: ObservationChoice["scope"]): StoryObservation | null {
@@ -123,8 +105,8 @@ export function validateObservation(chapters: Chapter[], chapter: Chapter, choic
   const local = chapters.filter(entry => entry.reference.kind === "activity" && !entry.reference.presentation?.hideMetrics).map(entry => entry.activity);
   const selectedIds = new Set(chapters.map(entry => entry.activity.id));
   const eligibleHistory = history.filter(row => !selectedIds.has(row.id));
-  const candidate = choice.kind === "feeling" ? feeling(chapter.activity)
-    : choice.kind === "equipment" ? equipment(chapter.activity, chapters.filter(entry => entry.reference.kind === "activity").map(entry => entry.activity))
+  if (choice.kind !== "effort" && choice.kind !== "equipment") return null;
+  const candidate = choice.kind === "equipment" ? equipment(chapter.activity, chapters.filter(entry => entry.reference.kind === "activity").map(entry => entry.activity))
     : effort(chapter.activity, (choice.scope === "history" ? [...local, ...eligibleHistory] : local).filter(row => choice.evidence.includes(row.id)), choice.scope);
   return candidate?.choice.revision === choice.revision &&
     candidate.choice.evidence.join(",") === choice.evidence.join(",") ? candidate : null;
@@ -139,13 +121,12 @@ export function storyObservations(chapters: Chapter[], history: ObservationActiv
     const saved = reference.presentation?.observation;
     const dismissed = reference.presentation?.dismissedObservations ?? [];
     const detail = saved ? validateObservation(chapters, chapter, saved, history) : !savedOnly && reference.kind === "activity"
-      ? ((!dismissed.includes("feeling") && feeling(activity)) ||
-        (!reference.presentation?.hideMetrics && !dismissed.includes("effort") && (effort(activity, local, "story") ||
+      ? ((!reference.presentation?.hideMetrics && !dismissed.includes("effort") && (effort(activity, local, "story") ||
           (eligibleHistory.length ? effort(activity, [...local, ...eligibleHistory], "history") : null))) ||
         (!dismissed.includes("equipment") && equipment(activity, chapters.filter(entry => entry.reference.kind === "activity").map(entry => entry.activity)))) : null;
     return detail ? [{ ...detail, index, saved: !!saved }] : [];
   }).sort((a, b) => Number(b.saved) - Number(a.saved) ||
-    ["feeling", "effort", "equipment"].indexOf(a.choice.kind) - ["feeling", "effort", "equipment"].indexOf(b.choice.kind) || a.index - b.index);
+    ["effort", "equipment"].indexOf(a.choice.kind) - ["effort", "equipment"].indexOf(b.choice.kind) || a.index - b.index);
   const selected: typeof candidates = [];
   for (const candidate of candidates) {
     if (selected.length >= observationLimit(chapters.length)) break;

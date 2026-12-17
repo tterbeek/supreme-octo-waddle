@@ -42,13 +42,11 @@ export default function PresetForm({
         unitSystem={unitSystem}
         showDate={false}
         showTitle={false}
-        showFeeling={false}
         onTitleChange={() => {}}
         onDistanceChange={onDistanceChange}
         onDurationChange={onDurationChange}
         onShowDistance={onShowDistance}
         onShowDuration={onShowDuration}
-        onFeelingChange={() => {}}
         onEffortChange={onEffortChange}
         equipmentSummary={equipmentSummary}
         equipmentLabel="Equipment"

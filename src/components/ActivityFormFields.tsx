@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { CalendarDays } from "lucide-react";
 import DistanceDurationFields from "./quick-log/DistanceDurationFields";
-import FeelingSelector from "./quick-log/FeelingSelector";
 import EffortSelector from "./quick-log/EffortSelector";
 import { supportsEffort } from "../config/activityTypes";
 
@@ -10,7 +9,6 @@ export type ActivityFormValues = {
   date?: string;
   distanceDisplay: string;
   duration: string;
-  feeling: number | null;
   effort: number | null;
   activityType: string;
   defaultFields: string[];
@@ -24,9 +22,9 @@ type ActivityFormFieldsProps = {
   unitSystem: string;
   showDate?: boolean;
   showTitle?: boolean;
+  hideMetrics?: boolean;
   metricMode?: "all" | "primaryOnly" | "optionalOnly";
   equipmentSummary?: string;
-  showFeeling?: boolean;
   showEffort?: boolean;
   equipmentLabel?: string;
   hideEquipment?: boolean;
@@ -36,10 +34,8 @@ type ActivityFormFieldsProps = {
   onDurationChange: (value: string) => void;
   onShowDistance: () => void;
   onShowDuration: () => void;
-  onFeelingChange: (value: number) => void;
   onEffortChange: (value: number) => void;
   onEquipmentClick?: () => void;
-  renderFeelingSection?: ReactNode;
   renderAfterEquipment?: ReactNode;
 };
 
@@ -48,9 +44,9 @@ export default function ActivityFormFields({
   unitSystem,
   showDate = true,
   showTitle = true,
+  hideMetrics = false,
   metricMode = "all",
   equipmentSummary,
-  showFeeling = true,
   showEffort = true,
   equipmentLabel = "Equipment",
   hideEquipment = false,
@@ -60,10 +56,8 @@ export default function ActivityFormFields({
   onDurationChange,
   onShowDistance,
   onShowDuration,
-  onFeelingChange,
   onEffortChange,
   onEquipmentClick,
-  renderFeelingSection,
   renderAfterEquipment,
 }: ActivityFormFieldsProps) {
   const {
@@ -71,7 +65,6 @@ export default function ActivityFormFields({
     date,
     distanceDisplay,
     duration,
-    feeling,
     effort,
     activityType,
     defaultFields,
@@ -112,7 +105,7 @@ export default function ActivityFormFields({
         )}
       </div>}
 
-      <DistanceDurationFields
+      {!hideMetrics && <DistanceDurationFields
         defaultFields={defaultFields}
         optionalFields={optionalFields}
         showOptionalDistance={showOptionalDistance}
@@ -125,7 +118,7 @@ export default function ActivityFormFields({
         onShowDistance={onShowDistance}
         onShowDuration={onShowDuration}
         mode={metricMode}
-      />
+      />}
 
       {onEquipmentClick && !hideEquipment && (
         <div className="mt-1 mb-4">
@@ -150,15 +143,9 @@ export default function ActivityFormFields({
         </div>
       )}
 
-      {(showFeeling || showEffort) && (
-        <div className="mb-4 flex flex-col items-center gap-4">
-          {showFeeling &&
-            (renderFeelingSection ?? (
-              <FeelingSelector value={feeling} onChange={onFeelingChange} />
-            ))}
-          {showEffort && supportsEffort(activityType) && (
-            <EffortSelector value={effort} onChange={onEffortChange} />
-          )}
+      {showEffort && supportsEffort(activityType) && (
+        <div className="mb-4 flex flex-col items-center">
+          <EffortSelector value={effort} onChange={onEffortChange} />
         </div>
       )}
 

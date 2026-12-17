@@ -6,8 +6,8 @@ import { collectionNeighbors, type MemoryContext } from '../lib/memories';
 export type MemoryActivity = {
   id: string; user_id?: string; date: string; created_at: string | null; title: string | null; type: string;
   notes: string | null; photos: ActivityPhoto[]; note_image_url: string | null; note_thumb_image_url: string | null;
+  feeling_during?: string | null; effort?: number | null;
   distance_km?: number | null; duration_min?: number | null; feeling?: number | null;
-  feeling_during?: string | null; feeling_after?: string | null; effort?: number | null;
 };
 export type ArchiveMonth = { month: string; count: number; thumbs: string[]; selected_count: number; personal_count: number; moments: MemoryActivity[] };
 export type MemoryNeighbors = { earlier?: string | null; later?: string | null; position?: number; total?: number };

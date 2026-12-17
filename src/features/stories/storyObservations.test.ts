@@ -5,7 +5,7 @@ import type { StoryReference } from "./storyService";
 const row = (index: number, patch: Partial<ObservationActivity> = {}) => ({
   activity: {
     id: String(index), type: "walk", date: `2024-12-${String(index + 1).padStart(2, "0")}`,
-    distance_km: 5, duration_min: 60, effort: null, notes: null, feeling_during: null, feeling_after: null, ...patch,
+    distance_km: 5, duration_min: 60, effort: null, notes: null, ...patch,
   },
   reference: { kind: "activity", source_id: String(index) } as StoryReference,
 });
@@ -13,10 +13,6 @@ const row = (index: number, patch: Partial<ObservationActivity> = {}) => ({
 describe("selective Story details", () => {
   it("allows none and uses ceilings, never targets", () => {
     expect(storyObservations(Array.from({ length: 5 }, (_, i) => row(i)))).toEqual([]);
-    const outings = Array.from({ length: 5 }, (_, i) => row(i,
-      i < 4 ? { feeling_during: "sad", feeling_after: "spark" } : {}));
-    expect(storyObservations(outings)).toHaveLength(1);
-    expect(storyObservations(outings, [], true)).toEqual([]);
     expect([0, 5, 6, 10, 11, 25].map(observationLimit)).toEqual([0, 1, 2, 2, 3, 3]);
   });
 
@@ -47,12 +43,6 @@ describe("selective Story details", () => {
     expect(storyObservations([current], history)).toEqual([]);
   });
 
-  it("preserves the recorded stages and avoids repeating the original note", () => {
-    const current = row(1, { feeling_during: "sad", feeling_after: "happy" });
-    expect(storyObservations([current])[0].text).toBe("You marked “Struggling” during the activity and “Good” afterwards.");
-    expect(storyObservations([row(1, { ...current.activity, notes: "Struggling all morning, but then I found a rhythm." })])).toEqual([]);
-    expect(storyObservations([row(1, { feeling_after: "spark" })])).toEqual([]);
-  });
   it("only mentions explicitly linked gear and scopes a long gap to the selected Story", () => {
     const activity_equipment = [{ equipment: { id: "gear", name: "My touring bike" } }];
     const latest = row(9, { activity_equipment });

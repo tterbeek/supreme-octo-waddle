@@ -29,7 +29,7 @@ export type CompanionPreferences = {
 export type CompanionActivity = {
   type: string; date: string; title: string | null;
   distance_km: number | null; duration_min: number | null;
-  feeling_during: string | null; feeling_after: string | null; notes?: string | null;
+  feeling_during: string | null; notes?: string | null;
 };
 export type CompanionGoal = { activity_type: string; metric: string; period: string; target: number; name: string | null };
 
@@ -104,7 +104,6 @@ export function buildCompanionSources(input: {
       activity.duration_min != null ? `${activity.duration_min} min` : "",
       activity.distance_km != null ? `${activity.distance_km} km` : "",
       activity.feeling_during ? `Feeling during: ${clip(activity.feeling_during, 80)}` : "",
-      activity.feeling_after ? `Feeling after: ${clip(activity.feeling_after, 80)}` : "",
     ].filter(Boolean);
     if (input.allowNotes && activity.notes?.trim()) {
       if (noteBudget > 0) {

@@ -2,14 +2,13 @@ import { supabase } from "../supabaseClient";
 import { attachLocationTagsToActivities } from "./activityLocation.service";
 import { journalRowKey } from "../lib/journalPagination";
 import { attachMoveMiles } from "./moveMiles.service";
-import type { FeelingAfter, FeelingDuring } from "../lib/feelings";
 
 /** Calendar months must not stop at PostgREST's default row limit. */
 export async function fetchCalendarActivities(userId: string, start: string, end: string) {
   const rows = [];
   for (let offset = 0; ; offset += 500) {
     const result = await supabase.from('activities').select(
-      'id, user_id, type, source, external_source, import_status, import_updated_at, imported_at, route_polyline, route_checked_at, user_enrichment_status, raw_sport_type, raw_type, date, started_at, title, notes, distance_km, duration_min, feeling, feeling_during, feeling_after, effort, note_image_url, note_thumb_image_url, created_at, photos:activity_photos(id, image_path, thumb_path, sort_order, created_at), activity_equipment:activity_equipment(equipment:equipment_id (id, name, notes, is_active))'
+      'id, user_id, type, source, external_source, import_status, import_updated_at, imported_at, route_polyline, route_checked_at, user_enrichment_status, raw_sport_type, raw_type, date, started_at, title, notes, distance_km, duration_min, feeling, feeling_during, effort, note_image_url, note_thumb_image_url, created_at, photos:activity_photos(id, image_path, thumb_path, sort_order, created_at), activity_equipment:activity_equipment(equipment:equipment_id (id, name, notes, is_active))'
     ).eq('user_id', userId).gte('date', start).lt('date', end)
       .order('date', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true })
       .range(offset, offset + 499);
@@ -93,24 +92,6 @@ export async function fetchFeedPage(
 
 export async function restoreActivity(activity: any) {
   const { error } = await supabase.from("activities").insert(activity);
-  return { error };
-}
-
-export async function updateActivityFeeling(
-  activityId: string,
-  feeling: {
-    during?: FeelingDuring | null;
-    after?: FeelingAfter | null;
-  }
-) {
-  const { error } = await supabase
-    .from("activities")
-    .update({
-      ...(feeling.during !== undefined ? { feeling_during: feeling.during } : {}),
-      ...(feeling.after !== undefined ? { feeling_after: feeling.after } : {}),
-      note_updated_at: new Date().toISOString(),
-    })
-    .eq("id", activityId);
   return { error };
 }
 

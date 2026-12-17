@@ -22,7 +22,7 @@ describe("completed weekly context", () => {
     expect(previousCompletedWeek(new Date("2026-01-01T12:00:00Z"))).toEqual({ start: "2025-12-22", end: "2025-12-28" });
     expect(previousCompletedWeek(new Date("2026-10-26T00:30:00Z"), "Europe/Brussels")).toEqual({ start: "2026-10-19", end: "2026-10-25" });
   });
-  const activity: CompanionActivity = { type: "walk", title: "Lunch walk", date: "2026-10-13", duration_min: 20, distance_km: 2, feeling_after: "good", feeling_during: null, notes: "PRIVATE ACTIVITY NOTE" };
+  const activity: CompanionActivity = { type: "walk", title: "Lunch walk", date: "2026-10-13", duration_min: 20, distance_km: 2, feeling_during: null, notes: "PRIVATE ACTIVITY NOTE" };
   it("excludes every activity-note excerpt from model input and provenance unless permitted", () => {
     const base = { goals: [], tweak: "Start gently", lastReflection: "I enjoyed it", activities: [activity], allowNotes: false };
     expect(JSON.stringify(buildCompanionSources(base))).not.toContain(activity.notes);

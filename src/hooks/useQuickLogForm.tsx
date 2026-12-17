@@ -7,7 +7,6 @@ import {
   type ActivityPreference,
 } from "../lib/resolveActivityFields";
 import { kmToMiles, milesToKm, roundDurationMinutes } from "../lib/units";
-import type { FeelingAfter, FeelingDuring } from "../lib/feelings";
 import { getCurrentUser } from "../services/auth.service";
 import {
   createPresetFromActivity,
@@ -20,7 +19,6 @@ import {
 } from "../services/quickLog.service";
 import { createEquipment, fetchActiveEquipment } from "../services/equipment.service";
 import type { Preset, Equipment } from "../types";
-import { resolveFeelingState } from "../lib/feelings";
 import type { ImportedActivity } from "../lib/importedActivity";
 
 type UseQuickLogFormArgs = {
@@ -51,8 +49,6 @@ export function useQuickLogForm({
 
   const [distanceKm, setDistanceKm] = useState<number | null>(existingActivity?.distance_km ?? null);
   const [duration, setDuration] = useState(existingActivity?.duration_min != null ? String(existingActivity.duration_min) : "");
-  const [feelingDuring, setFeelingDuring] = useState<FeelingDuring | null>(() => resolveFeelingState(existingActivity ?? {}).during);
-  const [feelingAfter, setFeelingAfter] = useState<FeelingAfter | null>(() => resolveFeelingState(existingActivity ?? {}).after);
   const [date, setDate] = useState(
     existingActivity?.date || initialDate || new Date().toISOString().slice(0, 10)
   );
@@ -78,6 +74,7 @@ export function useQuickLogForm({
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const savedManualActivity = useRef<string>(undefined);
   const [userId, setUserId] = useState<string | null>(null);
 
   const displayDistance =
@@ -189,8 +186,6 @@ export function useQuickLogForm({
     setShowOptionalDistance(false);
     setShowOptionalDuration(false);
     setSelectedEquipmentIds([]);
-    setFeelingDuring(null);
-    setFeelingAfter(null);
     setEffort(null);
   };
 
@@ -230,7 +225,8 @@ export function useQuickLogForm({
 
     const durationValue =
       (defaultFields.includes("duration_min") || showOptionalDuration) && duration
-        ? roundDurationMinutes(Number(duration))
+        ? (existingActivity?.duration_min != null && duration === String(existingActivity.duration_min)
+          ? existingActivity.duration_min : roundDurationMinutes(Number(duration)))
         : null;
 
     const effortValue = supportsEffort(activityType) ? Number(effort) || null : null;
@@ -242,8 +238,6 @@ export function useQuickLogForm({
       distanceValue,
       durationValue,
       effortValue,
-      feelingDuringValue: feelingDuring,
-      feelingAfterValue: feelingAfter,
       title,
       equipmentIds: selectedEquipmentIds,
       routePolyline: !existingActivity && activePreset?.type === activityType ? activePreset.route_polyline ?? null : null,
@@ -251,9 +245,10 @@ export function useQuickLogForm({
 
     const { id: newActivityId, error } = existingActivity
       ? await completeImportedActivity(existingActivity.id, saveInput, currentUserId)
-      : await saveQuickLog(saveInput);
+      : await saveQuickLog(saveInput, savedManualActivity.current);
 
     if (error || !newActivityId) {
+      if (!existingActivity && newActivityId) savedManualActivity.current = newActivityId;
       setSaveError(error?.message || "Could not save activity details.");
       return;
     }
@@ -316,10 +311,6 @@ export function useQuickLogForm({
     setDistanceKm,
     duration,
     setDuration,
-    feelingDuring,
-    setFeelingDuring,
-    feelingAfter,
-    setFeelingAfter,
     date,
     setDate,
     title,

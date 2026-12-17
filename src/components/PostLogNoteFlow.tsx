@@ -31,8 +31,8 @@ export default function PostLogNoteFlow({ flow, onRefreshAfterNote }: PostLogNot
           onSkip={handleNoteSkipped}
         />
       )}
-      {showNoteSavedToast && <Toast message="Notes saved to journal" durationMs={1500} icon={null} onClose={closeSavedToast} />}
-      {showNoteSkippedToast && <Toast message="Notes skipped" durationMs={1500} icon={null} onClose={closeSkippedToast} />}
+      {showNoteSavedToast && <Toast message="Reflection saved to Journal" durationMs={1500} icon={null} onClose={closeSavedToast} />}
+      {showNoteSkippedToast && <Toast message="Reflection skipped" durationMs={1500} icon={null} onClose={closeSkippedToast} />}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import AddToStoryIcon from "../features/stories/AddToStoryIcon";
 import { MoreHorizontal } from "lucide-react";
 import { useStoryActions } from "../features/stories/storyActions";
 type JournalEntryCardProps = {
@@ -76,7 +77,7 @@ export default function JournalEntryCard({ entry, onClick }: JournalEntryCardPro
               menu?.removeAttribute("open");
               menu?.querySelector("summary")?.focus();
               addToStory({ kind: "journal", source_id: entry.id });
-            }}>Add to Story</button>
+            }}><AddToStoryIcon />Add to Story</button>
         </details>}
       </div>
     );

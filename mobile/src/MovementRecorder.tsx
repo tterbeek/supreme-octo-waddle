@@ -228,7 +228,7 @@ export default function MovementRecorder({ owner, initialType, onClose, onLogged
     const start = new Date(draft.startedAt);
     const date = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
     return <RecordingDraftContext.Provider value={draft}>
-      <AddActivityForm initialType={activeType} initialDate={date} onClose={() => setDiscard(true)} onLogged={id => {
+      <AddActivityForm initialType={activeType} initialDate={date} recordedMetrics={draft} onClose={() => setDiscard(true)} onLogged={id => {
         onClose();
         onLogged(id);
         void recording.discard({ owner, id: draft.id }).catch(() => {});

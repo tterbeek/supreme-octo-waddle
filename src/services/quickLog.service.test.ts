@@ -13,7 +13,6 @@ import { completeImportedActivity, createPresetFromActivity, saveQuickLog, type 
 const input: SaveQuickLogInput = {
   userId: "user-1", activityType: "run", date: "2026-10-12",
   distanceValue: 8.4, durationValue: 46, effortValue: 3,
-  feelingDuringValue: null, feelingAfterValue: null,
   title: "Morning run", equipmentIds: ["shoes-1"],
 };
 
@@ -85,6 +84,22 @@ describe("preset route snapshots", () => {
     expect(result.error).toBe(error);
     expect(from).not.toHaveBeenCalled();
   });
+  it("retries equipment on the same manual activity after a partial save", async () => {
+    const query = { insert: vi.fn(), update: vi.fn(), eq: vi.fn(), select: vi.fn(), single: vi.fn() };
+    for (const fn of Object.values(query)) fn.mockReturnValue(query);
+    query.single.mockResolvedValue({ data: { id: "saved-id" }, error: null });
+    from.mockReturnValue(query);
+    replaceActivityEquipment.mockResolvedValueOnce({ error: new Error("Equipment unavailable") });
+
+    const first = await saveQuickLog(input);
+    expect(first.error?.message).toBe("Equipment unavailable");
+    expect(await saveQuickLog({ ...input, title: "Updated title" }, first.id ?? undefined))
+      .toEqual({ id: "saved-id", error: null });
+    expect(query.insert).toHaveBeenCalledTimes(1);
+    expect(query.update).toHaveBeenCalledWith(expect.objectContaining({ title: "Updated title" }));
+    expect(query.eq).toHaveBeenCalledWith("id", "saved-id");
+  });
+
   it.each([route, null])("copies only the selected preset route onto a new manual activity: %s", async routePolyline => {
     const query = { insert: vi.fn(), select: vi.fn(), single: vi.fn().mockResolvedValue({ data: { id: "new-id" }, error: null }) };
     query.insert.mockReturnValue(query); query.select.mockReturnValue(query);

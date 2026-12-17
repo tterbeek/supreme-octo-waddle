@@ -186,7 +186,6 @@ export default function AddPresetModal({
           title: "",
           distanceDisplay,
           duration,
-          feeling: 3,
           effort,
           activityType,
           defaultFields: typeConfig.defaultFields,

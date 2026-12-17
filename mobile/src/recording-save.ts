@@ -27,7 +27,7 @@ export async function saveRecording(draft: RecordingDraft, input: SaveQuickLogIn
     id: draft.id, user_id: draft.owner, type: input.activityType, date: input.date,
     started_at: new Date(draft.startedAt).toISOString(),
     distance_km: input.distanceValue ?? draft.distance, duration_min: input.durationValue ?? draft.duration,
-    effort: input.effortValue, feeling_during: input.feelingDuringValue, feeling_after: input.feelingAfterValue,
+    effort: input.effortValue,
     title: input.title, route_polyline: draft.route,
   });
   if (insert.error) {

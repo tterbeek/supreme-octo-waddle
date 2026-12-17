@@ -12,7 +12,7 @@ import { formatDistance, formatDurationMinutes } from "../../lib/units";
 import { useQuickLogForm } from "../../hooks/useQuickLogForm";
 import EquipmentDialog from "../../components/EquipmentDialog";
 import ActivityFormFields from "../../components/ActivityFormFields";
-import FeelingPhasesSelector from "../../components/quick-log/FeelingPhasesSelector";
+import ActivityFieldsDisclosure from "../../components/quick-log/ActivityFieldsDisclosure";
 import DistanceDurationFields from "../../components/quick-log/DistanceDurationFields";
 import type { ImportedActivity } from "../../lib/importedActivity";
 import { ACTIVITY_TYPES } from "../../config/activityTypes";
@@ -24,6 +24,7 @@ type QuickLogFormProps = {
   onClose: () => void;
   onLogged: (activityId: string) => void; // ✅ returns activity id
   existingActivity?: ImportedActivity;
+  recordedMetrics?: { distance: number | null; duration: number | null };
 };
 
 export default function AddActivityForm({
@@ -33,6 +34,7 @@ export default function AddActivityForm({
   onClose,
   onLogged,
   existingActivity,
+  recordedMetrics,
 }: QuickLogFormProps) {
   const navigate = useNavigate();
   const { unitSystem } = useUnitSystem();
@@ -43,8 +45,6 @@ export default function AddActivityForm({
   const {
     activePreset,
     duration,
-    feelingDuring,
-    feelingAfter,
     date,
     title,
     effort,
@@ -66,8 +66,6 @@ export default function AddActivityForm({
     setTitle,
     setDate,
     setDuration,
-    setFeelingDuring,
-    setFeelingAfter,
     setEffort,
     setSaveAsPreset,
     setPresetName,
@@ -108,15 +106,30 @@ export default function AddActivityForm({
     return label;
   })();
 
+  const recorded = recordedMetrics ?? (existingActivity ? {
+    distance: existingActivity.distance_km, duration: existingActivity.duration_min,
+  } : undefined);
+  const populated = [
+    ...(recorded?.distance != null ? ["distance_km"] : []),
+    ...(recorded?.duration != null ? ["duration_min"] : []),
+  ];
+  const missing = [...new Set([...defaultFields, ...optionalFields])].filter(field =>
+    (field === "distance_km" || field === "duration_min") && !populated.includes(field));
+  const metricProps = {
+    displayDistance, duration, unitSystem, onDistanceChange: handleDistanceChange, onDurationChange: setDuration,
+    showOptionalDistance, showOptionalDuration,
+    onShowDistance: () => setShowOptionalDistance(true), onShowDuration: () => setShowOptionalDuration(true),
+  };
+
   return (
     <>
       {/* MAIN QUICKLOG SHEET */}
       <ModalSheet
-        title={existingActivity ? "Add activity details" : `Log ${ACTIVITY_TYPES[activityType]?.label ?? "activity"}`}
+        title={existingActivity || recordedMetrics ? "Add activity details" : `Log ${ACTIVITY_TYPES[activityType]?.label ?? "activity"}`}
         onClose={onClose}
         ready={ready}
         busy={saving}
-        draft={{ title, date, displayDistance, duration, feelingDuring, feelingAfter, effort, selectedEquipmentIds, saveAsPreset, presetName: saveAsPreset ? presetName : null }}
+        draft={{ title, date, displayDistance, duration, effort, selectedEquipmentIds, saveAsPreset, presetName: saveAsPreset ? presetName : null }}
       >
         <div className="space-y-4">
           {existingActivity && (
@@ -146,7 +159,6 @@ export default function AddActivityForm({
               date,
               distanceDisplay: displayDistance,
               duration,
-              feeling: null,
               effort,
               activityType,
               defaultFields,
@@ -156,42 +168,34 @@ export default function AddActivityForm({
             }}
             unitSystem={unitSystem}
             metricMode="primaryOnly"
+            hideMetrics={!!recorded}
             onTitleChange={setTitle}
             onDateChange={setDate}
             onDistanceChange={handleDistanceChange}
             onDurationChange={setDuration}
             onShowDistance={() => setShowOptionalDistance(true)}
             onShowDuration={() => setShowOptionalDuration(true)}
-            onFeelingChange={() => {}}
             onEffortChange={setEffort}
             equipmentSummary={equipmentSummary}
             hideEquipment
             onEquipmentClick={() => setShowEquipmentDialog(true)}
-            renderFeelingSection={
-              <FeelingPhasesSelector
-                during={feelingDuring}
-                after={feelingAfter}
-                onDuringChange={setFeelingDuring}
-                onAfterChange={setFeelingAfter}
-              />
-            }
           />
 
           <div>
-            <DistanceDurationFields
-              defaultFields={defaultFields}
-              optionalFields={optionalFields}
-              showOptionalDistance={showOptionalDistance}
-              showOptionalDuration={showOptionalDuration}
-              displayDistance={displayDistance}
-              duration={duration}
-              unitSystem={unitSystem}
-              onDistanceChange={handleDistanceChange}
-              onDurationChange={setDuration}
-              onShowDistance={() => setShowOptionalDistance(true)}
-              onShowDuration={() => setShowOptionalDuration(true)}
-              mode="optionalOnly"
-            />
+            {recorded ? <>
+              {missing.length > 0 && <DistanceDurationFields {...metricProps} defaultFields={missing} optionalFields={[]}
+                showOptionalDistance={false} showOptionalDuration={false} onDistanceChange={value => {
+                  setShowOptionalDistance(true); handleDistanceChange(value);
+                }} onDurationChange={value => { setShowOptionalDuration(true); setDuration(value); }} />}
+              {populated.length > 0 && <ActivityFieldsDisclosure label="Recorded metrics"
+                summary={[
+                  populated.includes("distance_km") && displayDistance && `${displayDistance} ${unitSystem === "imperial" ? "mi" : "km"}`,
+                  populated.includes("duration_min") && duration && `${duration} min`,
+                ].filter(Boolean).join(" · ")}>
+                <DistanceDurationFields {...metricProps} defaultFields={populated} optionalFields={[]}
+                  showOptionalDistance={false} showOptionalDuration={false} />
+              </ActivityFieldsDisclosure>}
+            </> : <DistanceDurationFields {...metricProps} defaultFields={defaultFields} optionalFields={optionalFields} mode="optionalOnly" />}
 
             <EquipmentSuggestions activityType={activityType} equipment={equipment}
               selected={selectedEquipmentIds} onChange={setSelectedEquipmentIds}

@@ -1,5 +1,4 @@
 export type FeelingDuring = "sad" | "neutral" | "smile" | "happy";
-export type FeelingAfter = "sad" | "smile" | "happy" | "spark";
 
 export function mapLegacyFeeling(feeling: unknown): FeelingDuring | null {
   if (typeof feeling !== "number" || !Number.isFinite(feeling)) return null;
@@ -33,25 +32,8 @@ export function mapFeelingDuringToLegacyValue(feeling: FeelingDuring | null): nu
   }
 }
 
-export function resolveFeelingState(activity: {
-  feeling?: unknown;
-  feeling_during?: unknown;
-  feeling_after?: unknown;
-}) {
-  const explicitDuring =
-    typeof activity.feeling_during === "string"
-      ? (activity.feeling_during as FeelingDuring)
-      : null;
-  const legacyDuring = mapLegacyFeeling(activity.feeling);
-  const during = explicitDuring ?? legacyDuring;
-  const after =
-    typeof activity.feeling_after === "string"
-      ? (activity.feeling_after as FeelingAfter)
-      : null;
-
-  return {
-    during,
-    after,
-    isLegacy: during != null && after == null && explicitDuring == null,
-  };
+export function resolveFeelingDuring(activity: { feeling?: unknown; feeling_during?: unknown }): FeelingDuring | null {
+  const value = activity.feeling_during;
+  if (value === "sad" || value === "neutral" || value === "smile" || value === "happy") return value;
+  return mapLegacyFeeling(activity.feeling);
 }

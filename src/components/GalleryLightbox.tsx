@@ -1,3 +1,4 @@
+import AddToStoryIcon from "../features/stories/AddToStoryIcon";
 import { galleryStoryReference, useStoryActions } from "../features/stories/storyActions";
 import {
   useCallback,
@@ -535,7 +536,7 @@ export default function GalleryLightbox({
         data-gallery-ui
       >
         {addToStory && storyReference && <button type="button" className="min-h-11 px-2 text-sm"
-          onClick={event => { event.stopPropagation(); addToStory(storyReference, 2001); }}>Add to Story</button>}
+          onClick={event => { event.stopPropagation(); addToStory(storyReference, 2001); }}><AddToStoryIcon />Add to Story</button>}
         {onReport && <button
           type="button"
           aria-label="Report photo"

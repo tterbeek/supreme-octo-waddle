@@ -85,7 +85,6 @@ export type Database = {
           external_id: string | null
           external_source: string | null
           feeling: number | null
-          feeling_after: string | null
           feeling_during: string | null
           id: string
           imported_at: string | null
@@ -122,7 +121,6 @@ export type Database = {
           external_id?: string | null
           external_source?: string | null
           feeling?: number | null
-          feeling_after?: string | null
           feeling_during?: string | null
           id?: string
           imported_at?: string | null
@@ -159,7 +157,6 @@ export type Database = {
           external_id?: string | null
           external_source?: string | null
           feeling?: number | null
-          feeling_after?: string | null
           feeling_during?: string | null
           id?: string
           imported_at?: string | null
@@ -1280,7 +1277,6 @@ export type Database = {
           external_id: string
           external_source: string
           feeling: number
-          feeling_after: string
           feeling_during: string
           id: string
           journal_created_at: string
