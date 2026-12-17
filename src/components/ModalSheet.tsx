@@ -18,6 +18,7 @@ export type ModalSheetProps = {
   title: string;
   titleContent?: ReactNode;
   headerActions?: ReactNode;
+  closeIcon?: ReactNode;
   children: ReactNode;
   onClose: () => void;
   footer?: ReactNode;
@@ -30,7 +31,7 @@ export type ModalSheetProps = {
   layerDepth?: number;
 };
 
-export default function ModalSheet({ title, titleContent, children, headerActions, onClose, footer, dirty, draft, ready = true, busy = false, sheetClassName = "max-w-md sm:max-w-xl", presentation = "sheet", layerDepth }: ModalSheetProps) {
+export default function ModalSheet({ title, titleContent, children, headerActions, closeIcon, onClose, footer, dirty, draft, ready = true, busy = false, sheetClassName = "max-w-md sm:max-w-xl", presentation = "sheet", layerDepth }: ModalSheetProps) {
   const id = useId(); const parentDepth = useContext(OverlayDepth);
   const depth = layerDepth ?? parentDepth;
   const top = useSyncExternalStore(overlayStack.subscribe, overlayStack.top, () => null);
@@ -116,7 +117,7 @@ export default function ModalSheet({ title, titleContent, children, headerAction
       <div ref={panel} role="dialog" aria-modal={active || undefined} aria-labelledby={`${id}-title`} aria-busy={busy} tabIndex={-1} className={`mn-form-panel ${sheetClassName}`} onClick={event => event.stopPropagation()}>
         <header className="mn-form-header"><h2 id={`${id}-title`}>{confirm ? "Unsaved changes" : titleContent ?? title}</h2>
           {!confirm && headerActions}
-          <button type="button" data-overlay-close aria-label={`Close ${title}`} onClick={requestClose} disabled={busy} className="mn-close"><X size={22} /></button>
+          <button type="button" data-overlay-close aria-label={`Close ${title}`} onClick={requestClose} disabled={busy} className="mn-close">{closeIcon ?? <X size={22} />}</button>
         </header>
         {confirm && <div className="mn-form-body" data-discard-prompt><DiscardPrompt keep={leave.keep} discard={leave.discard} /></div>}
         <FormLayoutContext.Provider value={{ footer: footerElement, dismiss: requestClose }}>

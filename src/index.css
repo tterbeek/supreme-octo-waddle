@@ -132,3 +132,45 @@ body::-webkit-scrollbar {
 .mn-story-reader > .mn-form-header h2 {
   @apply text-sm font-medium text-movenotes-muted;
 }
+
+/* The Story portal owns the viewport. Keep the saved list layout for return. */
+body:has(.mn-story-reader) > #root { visibility: hidden; }
+.mn-story-reader { position: relative; }
+.mn-story-reader > .mn-form-header {
+  @apply absolute inset-x-0 top-0 z-30;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  pointer-events: none;
+}
+.mn-story-reader > .mn-form-header > :is(button, details) { pointer-events: auto; }
+.mn-story-reader > .mn-form-header > button { order: -1; }
+.mn-story-reader > .mn-form-header :is([data-overlay-close], summary) {
+  @apply bg-neutral-900/80 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2;
+}
+.mn-story-reader > .mn-form-body {
+  @apply flex-1 p-0;
+  scrollbar-gutter: auto;
+}
+.mn-story-opening {
+  @apply relative isolate mx-auto grid items-end overflow-hidden;
+  max-width: 72rem;
+  min-height: 75svh;
+}
+.mn-story-opening-photos {
+  @apply absolute inset-0 -z-10 grid grid-cols-1;
+}
+.mn-story-opening-photos > button { @apply min-h-0 min-w-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4; }
+.mn-story-opening-photos img { @apply h-full w-full object-cover; }
+.mn-story-opening-photos > button:nth-child(2) { display: none; }
+.mn-story-opening-caption {
+  @apply pointer-events-none px-5 pb-6 pt-36 text-white sm:px-8;
+  background: linear-gradient(transparent, rgb(0 0 0 / 82%));
+}
+.mn-story-opening-text { @apply min-h-0; }
+.mn-story-opening-text .mn-story-opening-caption { @apply pt-24 text-movenotes-text; background: none; }
+@media (min-width: 768px) {
+  .mn-story-opening:not(.mn-story-opening-text) { min-height: 66svh; }
+  .mn-story-opening-pair .mn-story-opening-photos { grid-template-columns: 2fr 3fr; }
+  .mn-story-opening-photos > button:nth-child(2) { display: block; }
+  .mn-story-opening-portrait { max-width: calc(66svh * var(--story-photo-ratio)); }
+  .mn-story-opening-portrait .mn-story-opening-photos img { object-fit: contain; }
+}

@@ -81,11 +81,54 @@ const exceptions = [];
           await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<600});
           await evaluate("document.querySelector('[role=dialog] .mn-form-body').scrollTop=0");
           await waitFor("!!document.querySelector('[role=dialog] img')?.naturalWidth");
+          if(stage==='reader-after'){
+            await waitFor("document.querySelector('#root').inert&&getComputedStyle(document.querySelector('#root')).visibility==='hidden'");
+            await waitFor("document.querySelectorAll('[role=dialog] h1').length===1");
+            await waitFor(`!!document.querySelector('.mn-story-opening-${cover==='pine'?'pair':'landscape'}')`);
+          }
           await layout(label);await snapshot(label);
           await evaluate("Array.from(document.querySelectorAll('h3')).find(el=>el.textContent==='Sunday walk')?.scrollIntoView({block:'start'})");
           await delay(250);await snapshot(label+'-sunday');
+          if(stage.startsWith('reader-')){
+            const pages=await evaluate("(()=>{const body=document.querySelector('[role=dialog] .mn-form-body');return Math.ceil((body.scrollHeight-body.clientHeight)/(body.clientHeight*0.8))})()");
+            for(let step=0;step<=pages;step++){
+              await evaluate(`(()=>{const body=document.querySelector('[role=dialog] .mn-form-body');body.scrollTop=body.clientHeight*0.8*${step}})()`);
+              await delay(100);await snapshot(label+'-scroll-'+step);
+            }
+          }
+        }
+        if(stage==='reader-after'){
+          await click('Open cover photograph');
+          await waitFor("!!document.querySelector('[aria-label=\"Activity photos\"]')");
+          await click('Close photos');
+          await waitFor("!document.querySelector('[aria-label=\"Activity photos\"]')&&!!document.querySelector('.mn-story-reader h1')");
         }
         await escape();
+        if(stage.startsWith('reader-')){
+          await waitFor("!document.querySelector('[role=dialog]')&&!document.querySelector('#root').inert");
+          await snapshot(stage+'-'+cover+'-closed');
+          if(stage==='reader-after'){
+            await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+            await snapshot(stage+'-'+cover+'-390-closed');
+          }
+        }
+      }
+      if(stage==='reader-after'){
+        for(const [cover,expected] of [['pine','portrait'],['missing','text']]){
+          await evaluate(`window.formQA.stories=[{id:'reader-fallback',title:'A long title that can wrap while the controls stay reachable',introduction:'',cover:{kind:'photo',source_id:'${cover}'},items:[{kind:'photo',source_id:'pine'}]}]`);
+          await choose('stories');await click('Stories+ (MoveNotes Plus)');
+          await waitFor("document.body.innerText.includes('A long title')");
+          await click('A long title that can wrap while the controls stay reachable');
+          await waitFor(`!!document.querySelector('.mn-story-opening-${expected}')`);
+          await send('Emulation.setDeviceMetricsOverride',{width:320,height:680,deviceScaleFactor:1,mobile:true});
+          await evaluate("document.documentElement.style.fontSize='32px'");
+          await layout('reader '+expected+' at 320px and 200%');
+          await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab'});
+          await waitFor("!!document.activeElement?.closest('[role=dialog]')");
+          await snapshot('reader-after-'+expected+'-320-200pct');
+          await escape();await waitFor("!document.querySelector('[role=dialog]')");
+          await evaluate("document.documentElement.style.fontSize=''");
+        }
       }
       if(stage==='after'){
         await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -177,7 +220,8 @@ const exceptions = [];
     await waitFor("document.body.innerText.includes('The woods were quiet.')&&!!document.querySelector('[role=dialog] img')");
     if(process.env.STORIES_MAP==='1'){
       await waitFor("!!document.querySelector('article [data-route-preview]')&&!!document.querySelector('[aria-label=\"Open cover photograph\"]')");
-      await evaluate("document.querySelector('[data-route-preview]').scrollIntoView()");
+      await evaluate("(()=>{const preview=document.querySelector('[data-route-preview]');const disclosure=preview.closest('details');if(disclosure)disclosure.open=true;preview.scrollIntoView({block:'center'})})()");
+
       await waitFor("!!document.querySelector('.mn-route-trace[data-started=true]')&&getComputedStyle(document.querySelector('.mn-route-trace')).animationDuration==='3s'");
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
       await waitFor("getComputedStyle(document.querySelector('.mn-route-trace')).animationName==='none'&&getComputedStyle(document.querySelector('.mn-route-trace')).strokeDashoffset==='0px'");

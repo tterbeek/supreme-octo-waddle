@@ -1,21 +1,16 @@
 import { useEffect, useState } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import GalleryLightbox from "../../components/GalleryLightbox";
 import ModalSheet from "../../components/ModalSheet";
 import { useGalleryLightbox } from "../../hooks/useGalleryLightbox";
 import type { ActivityPreference } from "../../lib/resolveActivityFields";
 import { NOTE_STORAGE_BUCKET, signStorageValues } from "../../services/storage.service";
 import { supabase } from "../../supabaseClient";
-import { formatStoryDate, observationEvidence, resolveStorySources, storyCompositions, storyKey, type Story, type StorySource } from "./storyService";
+import { observationEvidence, resolveStorySources, storyCompositions, storyKey, type Story, type StorySource } from "./storyService";
 import { observationChapters, savedHistoryIds, storyObservations, type ObservationActivity } from "./storyObservations";
-import StoryMemory, { StoryPhoto } from "./StoryMemory";
-
-export function StoryDates({ story }: { story: Story }) {
-  if (!story.starts_on) return null;
-  return <p className="text-sm">{formatStoryDate(story.starts_on)}
-    {story.ends_on && story.ends_on !== story.starts_on && ` – ${formatStoryDate(story.ends_on)}`}
-  </p>;
-}
+import StoryMemory from "./StoryMemory";
+import StoryOpening from "./StoryOpening";
+import { companionPhoto, planStoryScenes } from "./storyReaderLayout";
 
 export default function StoryReader({ story, owner, canEdit, onClose, onEdit, onDelete }: {
   story: Story;
@@ -63,13 +58,24 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
     gallery.openGallery(galleryPhotos, galleryPhotos.findIndex(item => item.key === storyKey(photo.reference)));
   }
 
-  const routeOnly = ordered.map(([, memory]) => {
+  const openingPhoto = cover && photoUrl(cover) ? cover : undefined;
+  const companion = openingPhoto ? companionPhoto(ordered.map(([, memory]) => ({ photos: memory.photos.filter(photo => photoUrl(photo)) })),
+    openingPhoto, source => source.image ?? "") : undefined;
+  const [unusableCover, setUnusableCover] = useState<string>();
+  const openingUrl = openingPhoto ? photoUrl(openingPhoto) : undefined;
+  const openingVisible = !!openingUrl && openingUrl !== unusableCover;
+  const scenePhotos = ordered.map(([, memory]) => memory.photos.filter(photo => !openingVisible || photo.image !== openingPhoto?.image));
+  const scenes = planStoryScenes(ordered.map(([, memory], index) => {
     const activity = memory.source.activity ?? memory.source.parent;
-    return memory.photos.length === 0 && !memory.presentation.hideRoute &&
-      !!(activity?.route_polyline || activity?.external_source === "polar" || activity?.source === "polar");
-  });
+    return {
+      photoCount: scenePhotos[index].length, hasNote: !!(memory.source.text || (!memory.presentation.hideNote && activity?.notes)),
+      hasRoute: !memory.presentation.hideRoute && !!(activity?.route_polyline || activity?.external_source === "polar" || activity?.source === "polar"),
+      route: memory.presentation.hideRoute ? null : activity?.route_polyline,
+    };
+  }));
   const readerTitle = onDelete ? "Back to Stories" : "Story preview";
-  return <ModalSheet title={readerTitle} presentation="fullscreen" sheetClassName="mn-story-reader w-full" onClose={onClose}
+  return <ModalSheet title={readerTitle} titleContent={<span className="sr-only">{readerTitle}</span>}
+    closeIcon={<ArrowLeft size={22} aria-hidden />} presentation="fullscreen" sheetClassName="mn-story-reader w-full" onClose={onClose}
     headerActions={onDelete && <details className="relative ml-auto">
       <summary className="mn-close list-none cursor-pointer" aria-label="Story actions"><MoreHorizontal size={22} aria-hidden /></summary>
       <div className="absolute right-0 z-10 grid w-36 rounded-xl border border-movenotes-border bg-movenotes-surface p-1 shadow">
@@ -77,29 +83,23 @@ export default function StoryReader({ story, owner, canEdit, onClose, onEdit, on
         <button className="min-h-11 px-3 text-left text-sm" type="button" onClick={onDelete}>Delete Story</button>
       </div>
     </details>}>
-    <div className="mx-auto max-w-[70rem] pb-10">
-      <header className={`grid items-start gap-5 pb-8 sm:pb-12 ${cover && photoUrl(cover) ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10" : ""}`}>
-        {cover && photoUrl(cover) && <div className="flex justify-start">
-          <StoryPhoto url={photoUrl(cover)} alt={cover.title} eager large label="Open cover photograph" onOpen={() => openPhoto(cover)} />
-        </div>}
-        <div className="space-y-4 md:py-5">
-          <StoryDates story={story} />
-          <h2 className="break-words font-playfair text-4xl leading-tight sm:text-6xl">{story.title}</h2>
-          {cover?.parent && <p className="text-sm not-italic text-movenotes-muted">
-            {cover.parent.title || cover.title.replace(/^Photo \d+ · /, "")} · {formatStoryDate(cover.date)}
-          </p>}
-          {story.introduction && <p className="max-w-[60ch] whitespace-pre-wrap break-words font-playfair text-xl leading-relaxed sm:text-2xl">{story.introduction}</p>}
-        </div>
-      </header>
+    <StoryOpening key={openingUrl} story={story} image={openingVisible ? openingUrl : undefined}
+      companion={companion ? photoUrl(companion) : undefined}
+      onOpen={openingPhoto ? () => openPhoto(openingPhoto) : undefined}
+      onOpenCompanion={companion ? () => openPhoto(companion) : undefined}
+      onImageError={() => setUnusableCover(openingUrl)} />
+    <div className="mx-auto max-w-[72rem] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-8">
+      {story.introduction && <p className="mb-9 mt-6 max-w-[60ch] whitespace-pre-wrap break-words font-serif text-xl not-italic leading-relaxed sm:mb-14 sm:text-2xl">{story.introduction}</p>}
       {!value && !error && <p role="status">Opening Story…</p>}
       {error && <p role="alert">Couldn't open the memories in this Story. <button className="min-h-11 underline" onClick={() => setRetry(number => number + 1)}>Retry</button></p>}
       {value && !ordered.length && !error && <p className="text-movenotes-muted">There are no available memories in this Story.</p>}
       <div>
         {ordered.map(([key, memory], index) => {
-          const compact = !!routeOnly[index] && (routeOnly[index - 1] || routeOnly[index + 1]);
-          const photos = memory.photos.filter(photo => !cover?.image || cover.image !== photo.image || !photoUrl(cover));
-          return <div key={key} className={index === 0 ? "" : compact && routeOnly[index - 1] ? "mt-2" : "mt-9 sm:mt-14"}>
-            <StoryMemory memory={{ ...memory, photos }} photoUrl={photoUrl} openPhoto={openPhoto}
+          const compact = scenes[index].compactRoute;
+          const sourceCover = openingVisible && memory.photos.some(photo => photo.image === openingPhoto?.image) ? openingPhoto : undefined;
+          return <div key={key} className={index === 0 ? "" : compact && scenes[index - 1].compactRoute ? "mt-4" : "mt-10 sm:mt-16"}>
+            <StoryMemory memory={{ ...memory, photos: scenePhotos[index] }} photoUrl={photoUrl} openPhoto={openPhoto}
+              openingPhoto={sourceCover}
               showDate={index === 0 || ordered[index - 1][1].source.date.slice(0, 10) !== memory.source.date.slice(0, 10)}
               compactRoute={compact}
               observation={observations.get((memory.source.activity ?? memory.source.parent)?.id ?? "")}

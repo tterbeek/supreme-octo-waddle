@@ -34,3 +34,11 @@ Open **Optional details** in the Story editor to review evidence and choose whic
 The local rules support explicit changes in feeling, unusual effort on MoveNotes’ 1–5 scale and gaps between outings with explicitly linked equipment inside the Story. Earlier activities are queried for effort only with opt-in. The query reads activity type, date, distance, duration and effort. Reopening checks the specific saved evidence rather than searching for new details. Switching the option off removes history-dependent captions on save.
 
 No weather service, daylight estimate, place matching, AI, or first-use equipment claim is enabled. Run the Story browser fixture with `STORIES_ONLY=1 STORIES_MAP=1 STORIES_DETAILS=1` for screenshots and the hide/undo walkthrough.
+
+## Immersive reader review
+
+The opening puts the title and dates over the saved cover, followed by the introduction and the original chapter order. On desktop, a portrait can be paired with another selected photograph when doing so leaves the source chapter intact. The cover and its source chapter both link to the original photograph. The reader uses one scroll container and the underlying app stays hidden and inert for the lifetime of the reader.
+
+Repeated identical route geometry and secondary routes use individual expandable controls. Similar-looking or nearby routes are kept separate. The existing privacy mask and provider attribution apply.
+
+To reproduce the fictional comparison, use the Story browser fixture with `STORIES_ONLY=1 STORIES_MAP=1 STORY_PHASE_CAPTURE=reader-after`. Its counterpart `reader-before` was run with the previous reader. The sequence includes the opening, scroll positions and the closed view at the requested sizes. No schema change is involved. To roll back the reader, revert its local commit.
