@@ -1,3 +1,4 @@
+import ActivityStartFields from "../../components/quick-log/ActivityStartFields";
 import AddToStoryIcon from "../stories/AddToStoryIcon";
 import ActivityFieldsDisclosure from "../../components/quick-log/ActivityFieldsDisclosure";
 import { useStoryActions } from "../stories/storyActions";
@@ -78,6 +79,7 @@ export default function EditActivityModal({
     activityType,
     handleSave,
     addEquipment,
+    loadActivityStart, visibleStart, startDraft, setStartDraft, startError,
   } = useActivityEditForm({
     activity,
     reflectionOnly,
@@ -117,7 +119,7 @@ export default function EditActivityModal({
   return (
     <>
       <ModalSheet title={reflectionOnly ? "Add reflection" : "Edit activity"} onClose={onClose} busy={saving || deleting || uploading} ready={ready}
-        draft={{ title, date, distanceDisplay, duration, feelingDuring, effort, selectedEquipmentIds, note, selectedFiles, removeExistingPhotos, saveAsPreset, presetName: saveAsPreset ? presetName : null }}>
+        draft={{ title, date, startDraft, distanceDisplay, duration, feelingDuring, effort, selectedEquipmentIds, note, selectedFiles, removeExistingPhotos, saveAsPreset, presetName: saveAsPreset ? presetName : null }}>
         <div className="space-y-5">
           {!reflectionOnly && ready && addToStory && <details className="text-sm">
             <summary className="cursor-pointer">Activity actions</summary>
@@ -191,6 +193,12 @@ export default function EditActivityModal({
                   </div>
             </ActivityFieldsDisclosure>
           )}
+
+          {!reflectionOnly && <ActivityFieldsDisclosure label="Start time and location" onOpen={() => void loadActivityStart()}>
+            {visibleStart
+              ? <ActivityStartFields draft={visibleStart} onChange={setStartDraft} />
+              : <p className="mn-help">{startError ? "Couldn’t load the recorded start. Close and reopen this section to retry." : "Loading recorded start…"}</p>}
+          </ActivityFieldsDisclosure>}
 
           <FeelingDuringSelector value={feelingDuring} onChange={setFeelingDuring} />
 

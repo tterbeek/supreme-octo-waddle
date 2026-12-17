@@ -97,6 +97,9 @@ export type Database = {
           raw_type: string | null
           source: string
           started_at: string | null
+          weather_start_lat: number | null
+          weather_start_lon: number | null
+          weather_start_is_gps: boolean
           title: string | null
           type: string
           user_enrichment_status: string
@@ -133,6 +136,9 @@ export type Database = {
           raw_type?: string | null
           source?: string
           started_at?: string | null
+          weather_start_lat?: number | null
+          weather_start_lon?: number | null
+          weather_start_is_gps?: boolean
           title?: string | null
           type: string
           user_enrichment_status?: string
@@ -169,6 +175,9 @@ export type Database = {
           raw_type?: string | null
           source?: string
           started_at?: string | null
+          weather_start_lat?: number | null
+          weather_start_lon?: number | null
+          weather_start_is_gps?: boolean
           title?: string | null
           type?: string
           user_enrichment_status?: string
@@ -1178,6 +1187,11 @@ export type Database = {
           email: string
           photos: number
         }[]
+      }
+      activity_weather_settings: { Args: { p_action?: string }; Returns: Json }
+      read_activity_weather: {
+        Args: { p_ids: string[] }
+        Returns: { activity_id: string; status: string; weather: Json | null }[]
       }
       admin_total_activities: { Args: never; Returns: number }
       admin_total_users: { Args: never; Returns: number }

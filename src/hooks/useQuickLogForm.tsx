@@ -1,3 +1,4 @@
+import { emptyActivityStart, parseActivityStart } from "../lib/activityStart";
 import type { EquipmentClassificationValue } from "../components/EquipmentClassification";
 import { useEffect, useRef, useState } from "react";
 import { allowFormNavigation } from "../lib/formLifecycle";
@@ -70,6 +71,7 @@ export function useQuickLogForm({
   const filteredPresets = presets.filter((p) => p.type === activityType);
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<string[]>([]);
+  const [activityStart, setActivityStart] = useState(emptyActivityStart);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -240,6 +242,7 @@ export function useQuickLogForm({
       effortValue,
       title,
       equipmentIds: selectedEquipmentIds,
+      start: existingActivity ? undefined : parseActivityStart(activityStart),
       routePolyline: !existingActivity && activePreset?.type === activityType ? activePreset.route_polyline ?? null : null,
     };
 
@@ -303,6 +306,8 @@ export function useQuickLogForm({
   };
 
   return {
+    activityStart,
+    setActivityStart,
     presets,
     setPresets,
     activePreset,

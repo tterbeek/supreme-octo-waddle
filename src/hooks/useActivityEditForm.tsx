@@ -1,3 +1,4 @@
+import { activityStartDraft, parseActivityStart, type ActivityStart, type ActivityStartDraft } from "../lib/activityStart";
 import type { EquipmentClassificationValue } from "../components/EquipmentClassification";
 import { useEffect, useState } from "react";
 import {
@@ -28,7 +29,7 @@ import {
   deleteActivityPhotosByActivity,
 } from "../services/activityPhotos.service";
 import { resolveActivityLocationTag } from "../services/activityLocation.service";
-import { updateActivity, deleteActivity } from "../services/activity.service";
+import { readActivityStart, updateActivity, deleteActivity } from "../services/activity.service";
 import {
   createEquipment,
   fetchActiveEquipment,
@@ -72,6 +73,16 @@ export function useActivityEditForm({
     activity.duration_min != null
   );
   const [date, setDate] = useState(activity.date || "");
+  const [originalStart, setOriginalStart] = useState<ActivityStart>();
+  const [startDraft, setStartDraft] = useState<ActivityStartDraft>();
+  const [startError, setStartError] = useState(false);
+  async function loadActivityStart() {
+    if (startDraft) return;
+    const { data, error } = await readActivityStart(activity.id);
+    setStartError(Boolean(error));
+    if (data) setOriginalStart(data);
+  }
+  const visibleStart = startDraft ?? (originalStart && activityStartDraft(originalStart));
   const initialFeeling = resolveFeelingDuring(activity);
   const [feelingDuring, setFeelingDuring] = useState(initialFeeling);
   const [effort, setEffort] = useState<number | null>(
@@ -264,6 +275,7 @@ export function useActivityEditForm({
 
 
     try {
+      const start = !reflectionOnly && startDraft ? parseActivityStart(startDraft, originalStart) : undefined;
       if (existingPhotoCount + selectedFiles.length > MAX_ACTIVITY_PHOTOS) {
         setUploadError(`You can attach up to ${MAX_ACTIVITY_PHOTOS} photos total.`);
         setSaving(false);
@@ -305,6 +317,7 @@ export function useActivityEditForm({
 
       const { error } = await updateActivity({
         id: activity.id,
+        start,
         ...(!reflectionOnly && { title, distance_km: distanceValue, duration_min: durationValue, date, effort: effortValue }),
         feeling_during: feelingDuring !== initialFeeling ? feelingDuring : undefined,
         feeling: feelingDuring === null && initialFeeling !== null ? null : undefined,
@@ -424,6 +437,7 @@ export function useActivityEditForm({
   };
 
   return {
+    loadActivityStart, visibleStart, startDraft, setStartDraft, startError,
     title,
     setTitle,
     distanceKm,

@@ -1,3 +1,4 @@
+import { useJournalWeather } from "../hooks/useJournalWeather";
 import { ESTABLISHED_ACTIVITY_COUNT, type StartMode } from "../features/onboarding/onboardingState";
 import { EmptyJournal, Welcome } from "../features/onboarding/StartMovement";
 import { DiscoveryHint } from "../features/onboarding/DiscoveryHint";
@@ -234,6 +235,8 @@ function Journal({ userId, welcomePending }: { userId: string | null; welcomePen
   // --------------------------------------------------
   // SIGNED URLS FOR NOTE IMAGES (feeds)
   // --------------------------------------------------
+  const journalWeather = useJournalWeather(userId, openingReady ? filteredActivities.map(activity => activity.id) : [],
+    filteredActivities.map(activity => activity.started_at ?? "").join(","));
   const signedNoteThumbs = useNoteImages(NOTE_STORAGE_BUCKET, filteredActivities, openingReady);
 
   useEffect(() => {
@@ -463,6 +466,7 @@ function Journal({ userId, welcomePending }: { userId: string | null; welcomePen
                           return (
                             <div key={journalRowKey(a)} data-journal-row={journalRowKey(a)} data-journal-day={day.key} data-journal-time={a.within_day_ts ?? ""}><RecentActivityCard
                               activity={a}
+                              weather={journalWeather.get(a.id)}
                               onShareImage={userId ? activity => setImageActivityId(activity.id) : undefined}
                               onDeleted={userId ? () => { removeRow("activity", a.id); setToastMessage("Activity deleted"); void refreshActivities(true); } : undefined}
                               signedNoteThumbs={signedNoteThumbs}

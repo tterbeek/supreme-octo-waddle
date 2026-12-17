@@ -242,7 +242,10 @@ export default function MovementRecorder({ owner, initialType, onClose, onLogged
       const saved = await recording.snapshot({ owner, all: true });
       if (saved.session?.id !== session.id || saved.session.status !== "finished") throw Error("Recording is unavailable.");
       const title = await generateRecordingTitle(session.type, session.startedAt, saved.points ?? []);
+      const firstPoint = saved.points?.find(([lat, lon]) =>
+        Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lon) && Math.abs(lon) <= 180);
       setDraft({
+        startPoint: firstPoint ? { lat: firstPoint[0], lon: firstPoint[1] } : undefined,
         owner, id: session.id, startedAt: session.startedAt,
         distance: useGps ? Math.round(session.meters / 10) / 100 : null,
         duration: session.durationMs > 0 ? Math.max(1, Math.round(session.durationMs / 60000)) : 0,

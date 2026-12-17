@@ -367,6 +367,13 @@ const getSmartActivityTitle = async (
   return title;
 };
 
+function weatherStart(activity: StravaActivity) {
+  const point = activity.start_latlng;
+  return point && Number.isFinite(point[0]) && Number.isFinite(point[1])
+    && Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180
+    ? { weather_start_lat: point[0], weather_start_lon: point[1] } : {};
+}
+
 const normalizeStravaActivity = (
   userId: string,
   activity: StravaActivity,
@@ -593,7 +600,7 @@ export async function importStravaActivities({
         if (existing.import_status === 'ready' && !existing.route_polyline) jobs.push(async () => {
           const item = listItem.map?.summary_polyline ? listItem : await fetchStravaActivityDetail(validConnection.access_token, listItem.id);
           const route = encodeRoute(decodeRoute(item.map?.summary_polyline));
-          const { error } = await serviceClient.from('activities').update({ route_polyline: route, route_checked_at: new Date().toISOString() })
+          const { error } = await serviceClient.from('activities').update({ ...weatherStart(item), route_polyline: route, route_checked_at: new Date().toISOString() })
             .eq('id', existing.id).eq('user_id', userId).eq('import_status', 'ready').is('route_polyline', null);
           if (error) throw error;
         });
@@ -624,6 +631,7 @@ export async function importStravaActivities({
       const title = await getSmartActivityTitle(item, activityType, { serviceClient, googleMapsApiKey, userId });
       return {
         title: title ?? item.name ?? normalized.title,
+        ...weatherStart(item),
         route_polyline: encodeRoute(decodeRoute(item.map?.summary_polyline)), route_checked_at: new Date().toISOString(),
       };
     }));

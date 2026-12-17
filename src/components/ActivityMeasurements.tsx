@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { formatDistance, formatDurationMinutes, type UnitSystem } from "../lib/units";
 import { formatMoveMilesCount } from "../lib/virtualDistance";
 import MoveMarksIcon from "./MoveMarksIcon";
@@ -31,12 +31,13 @@ function MoveMilesMeasurement({ distance, matchesActual }: { distance: string; m
   );
 }
 
-export default function ActivityMeasurements({ distanceKm, durationMin, moveMiles, unitSystem, className }: {
+export default function ActivityMeasurements({ distanceKm, durationMin, moveMiles, unitSystem, className, weather }: {
   distanceKm?: number | string | null;
   durationMin?: number | string | null;
   moveMiles?: number | string | null;
   unitSystem: UnitSystem;
   className: string;
+  weather?: ReactNode;
 }) {
   const actual = distanceKm == null ? null : formatDistance(Number(distanceKm), unitSystem);
   const duration = durationMin == null ? null : formatDurationMinutes(Number(durationMin));
@@ -48,6 +49,7 @@ export default function ActivityMeasurements({ distanceKm, durationMin, moveMile
     { key: "distance", value: matchesActual ? moveMilesMeasurement : actual },
     { key: "duration", value: duration },
     { key: "move-miles", value: matchesActual ? null : moveMilesMeasurement },
+    { key: "weather", value: weather ?? null },
   ].filter(({ value }) => value !== null);
 
   if (!measurements.length) return null;

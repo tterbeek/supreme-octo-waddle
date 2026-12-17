@@ -152,6 +152,16 @@ export default function Privacy() {
         </p>
 
         <p className="mb-4 leading-relaxed">
+          If you turn on Activity weather, MoveNotes sends OpenWeather the
+          recorded activity start location rounded to two decimal places and
+          the UTC hour of the start. The request contains no route, notes,
+          photos, equipment or account identifiers. The estimate is stored
+          privately with the activity. Weather is not included in Circle or
+          Community shares. You can turn weather off and remove the saved
+          estimates in Settings under Activity preferences.
+        </p>
+
+        <p className="mb-4 leading-relaxed">
           MoveNotes does not sell, rent, or redistribute Strava data.
         </p>
 

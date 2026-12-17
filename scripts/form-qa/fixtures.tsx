@@ -1,3 +1,4 @@
+import { fakeWeatherProvider } from "../../supabase/functions/_shared/activityWeather";
 import { useStoryActions } from "../../src/features/stories/storyActions";
 import StoryActionsProvider from "../../src/features/stories/StoryActionsProvider";
 import JournalEntryCard from "../../src/components/JournalEntryCard";
@@ -104,6 +105,17 @@ qa.setCardDemo=(orientation:string,total=8,photoCount=1)=>{
 };
 const activity: any = { id: "fictional-activity", user_id: user.id, title: "A gentle morning walk", type: "walk", date: "2026-10-17", distance_km: 4, duration_min: 45, notes: "A private note that must be kept.", feeling_during: "smile", effort: 2, source: "manual", activity_equipment: [] };
 qa.setEquipmentUsage=()=>{activity.activity_equipment=[{equipment_id:'equipment-0'}];};
+const weatherStart = "2024-12-17T05:30:00Z";
+qa.setupWeather = () => {
+  qa.setupFeed("tweak-first");
+  qa.weather = { enabled: false, visible: true, backfill: "idle", eligible: 0 };
+  qa.feedRows = [
+    { ...qa.feedRows[0], id: "weather-polar", title: "Winter walk before sunrise", source: "polar",
+      date: "2024-12-17", day: "2024-12-17", started_at: weatherStart, within_day_ts: weatherStart },
+    { ...qa.feedRows[4], id: "weather-manual", title: "An afternoon walk", source: "manual", external_source: null,
+      route_polyline: null, imported_at: null },
+  ];
+};
 const memoryContext={start:'2024-10-01',end:'2024-11-01'};
 const memoryRows=Array.from({length:45},(_,i)=>({...activity,id:`memory-${i}`,created_at:`2024-10-24T12:00:${String(59-i).padStart(2,'0')}`,date:'2024-10-24',title:i===1?'Polar walk':i===2?'A feeling remembered':i===3?'A photo without a note':`An October walk ${i+1}`,
  notes:i===0?'We took the quieter path.\n\nThere was time to stop and talk.\n'+('These are my original words. '.repeat(40)):i===1||i===2||i===3||i>=35?null:activity.notes,
@@ -317,6 +329,24 @@ auth.verifyOtp = async () => { await wait(); return { data: { session: { user },
   return q;
 };
 (supabase as any).rpc = async (name: string, args: any) => {
+  if (name === "activity_weather_settings") {
+    const settings = qa.weather;
+    if (!settings) return { data: null, error: { message: "Weather fixture is inactive" } };
+    if (args.p_action === "enable") settings.enabled = true;
+    if (args.p_action === "hide") settings.visible = false;
+    if (args.p_action === "show") settings.visible = true;
+    if (args.p_action === "start") settings.backfill = "running";
+    if (args.p_action === "pause") settings.backfill = "paused";
+    if (args.p_action === "disable") Object.assign(settings, { enabled: false, backfill: "idle" });
+    return { data: { ...settings, eligible: args.p_action === "count" ? 2000 : 0 }, error: null };
+  }
+  if (name === "read_activity_weather") {
+    const snapshot = await fakeWeatherProvider({ lat: 50.85, lon: 4.35, hour: Date.parse(weatherStart) / 1000 - 1800 });
+    return { data: qa.weather?.enabled && args.p_ids.includes("weather-polar") ? [{
+      activity_id: "weather-polar", status: "estimated",
+      weather: { ...snapshot, activityStart: weatherStart, sourceType: "route", daylight: false },
+    }] : [], error: null };
+  }
   if (name === "memory_story_list") return { data: qa.stories ?? [], error: null };
   if (name === "append_memory_story_item") {
     const target = qa.stories.find((story: { id: string }) => story.id === args.p_story);

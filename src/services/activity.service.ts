@@ -1,8 +1,10 @@
+import type { ActivityStart } from "../lib/activityStart";
 import type { FeelingDuring } from "../lib/feelings";
 import { supabase } from "../supabaseClient";
 
 export type UpdateActivityInput = {
   id: string;
+  start?: Partial<ActivityStart>;
   title?: string;
   distance_km?: number | null;
   duration_min?: number | null;
@@ -20,6 +22,7 @@ export async function updateActivity(input: UpdateActivityInput) {
     .from("activities")
     .update({
       title: input.title,
+      ...input.start,
       distance_km: input.distance_km,
       duration_min: input.duration_min,
       date: input.date,
@@ -39,4 +42,8 @@ export async function updateActivity(input: UpdateActivityInput) {
 export async function deleteActivity(id: string) {
   const { error } = await supabase.from("activities").delete().eq("id", id);
   return { error };
+}
+
+export async function readActivityStart(id: string) {
+  return supabase.from("activities").select("started_at,weather_start_lat,weather_start_lon").eq("id", id).single();
 }

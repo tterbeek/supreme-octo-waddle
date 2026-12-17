@@ -438,3 +438,6 @@ verify_jwt = false # Public status uses an opaque receipt. Confirmation requires
 [functions.plus]
 # User JWT, RevenueCat bearer token or private cleanup token checked in handler.
 verify_jwt = false
+
+[functions.activity-weather]
+verify_jwt = false

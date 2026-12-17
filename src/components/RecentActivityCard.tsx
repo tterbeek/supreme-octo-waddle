@@ -1,3 +1,5 @@
+import ActivityWeatherIndicator from "./ActivityWeather";
+import type { ActivityWeather } from "../services/activityWeather.service";
 import AddToStoryIcon from "../features/stories/AddToStoryIcon";
 import { useStoryActions } from "../features/stories/storyActions";
 import ImportingActivityCard from './ImportingActivityCard';
@@ -29,6 +31,7 @@ import ActivityMeasurements from "./ActivityMeasurements";
 type RecentActivityCardProps = {
   imageLoading?: "lazy" | "eager";
   activity: any;
+  weather?: ActivityWeather;
   signedNoteThumbs: Record<string, string>;
   onEdit: (activity: any) => void;
   onShareImage?: (activity: any) => void;
@@ -52,6 +55,7 @@ export default function RecentActivityCard(props: RecentActivityCardProps) {
 
 function ReadyActivityCard({
   activity,
+  weather,
   signedNoteThumbs,
   onEdit,
   onShareImage,
@@ -192,6 +196,8 @@ function ReadyActivityCard({
 
         <ActivityMeasurements distanceKm={activity.distance_km} durationMin={activity.duration_min}
           moveMiles={activity.move_miles} unitSystem={unitSystem}
+          weather={weather && (weather.temperatureC !== null || weather.condition !== null)
+            ? <ActivityWeatherIndicator weather={weather} unitSystem={unitSystem} /> : null}
           className="mb-1 flex flex-wrap items-center justify-center gap-2 text-sm text-gray-700 md:text-base" />
 
         {equipmentName && (

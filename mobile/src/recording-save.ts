@@ -9,6 +9,7 @@ export type RecordingDraft = {
   distance: number | null;
   duration: number;
   startedAt: number;
+  startPoint?: { lat: number; lon: number };
   route: string | null;
   title: string;
 };
@@ -26,6 +27,8 @@ export async function saveRecording(draft: RecordingDraft, input: SaveQuickLogIn
   const insert = await supabase.from("activities").insert({
     id: draft.id, user_id: draft.owner, type: input.activityType, date: input.date,
     started_at: new Date(draft.startedAt).toISOString(),
+    ...(draft.startPoint && { weather_start_lat: draft.startPoint.lat,
+      weather_start_lon: draft.startPoint.lon, weather_start_is_gps: true }),
     distance_km: input.distanceValue ?? draft.distance, duration_min: input.durationValue ?? draft.duration,
     effort: input.effortValue,
     title: input.title, route_polyline: draft.route,

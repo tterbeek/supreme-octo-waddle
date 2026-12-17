@@ -1,3 +1,4 @@
+import ActivityWeatherSettings from "../components/ActivityWeatherSettings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconGripVertical } from "@tabler/icons-react";
 import { supabase } from "../supabaseClient";
@@ -347,6 +348,8 @@ export default function ActivityPreferencesPage({
             </p>
           </>
         )}
+
+        {!embedded && <ActivityWeatherSettings />}
 
         {error && (
           <div role="alert" className="mn-error">
