@@ -2,6 +2,8 @@
 
 Weather is an optional outdoor estimate for free and Plus accounts. The shared PWA supplies the Journal, detail sheet and settings on web and Android. The implementation is independent of billing, Social and Stories AI.
 
+Manual logging and editing show only the activity date. Weather requires a recorded timestamp from an import or GPS recording, or one already present on a historical activity. A preset route alone does not provide a timestamp.
+
 ## Local verification and screenshots
 
 The Chromium demonstration used the actual MoveNotes Journal and settings with synthetic Supabase responses and the deterministic weather provider. It checked the before-sunrise icon, missing measurements, opt-in, visibility and historical confirmation, pause and resume at mobile and desktop widths. The synthetic user and activities have no connection to real accounts. Generated screenshots are in `/tmp/movenotes-activity-weather`:
@@ -90,6 +92,6 @@ Run `npm test`, `npm run build` and `npm --prefix mobile run web:build`. In a da
 
 - Journal and private weather detail: `src/pages/Home.tsx`, `src/hooks/useJournalWeather.ts`, `src/components/RecentActivityCard.tsx`, `src/components/ActivityMeasurements.tsx`, `src/components/ActivityWeather.tsx`, `src/assets/openweather-logo.svg`.
 - Consent and historical controls: `src/pages/ActivityPreferencesPage.tsx`, `src/components/ActivityWeatherSettings.tsx`, `src/pages/Privacy.tsx`.
-- Recorded starts: `src/components/quick-log/ActivityStartFields.tsx`, `src/lib/activityStart.ts`, the shared Quick Log and Edit activity forms, hooks and services, `mobile/src/MovementRecorder.tsx`, `mobile/src/recording-save.ts` and `supabase/functions/_shared/stravaImport.ts`.
+- Recorded starts: `mobile/src/MovementRecorder.tsx`, `mobile/src/recording-save.ts` and `supabase/functions/_shared/stravaImport.ts`.
 - Storage and service: `src/database.types.ts`, `src/services/activityWeather.service.ts`, the Activity Weather migration, `supabase/config.toml`, the `activity-weather` Edge Function and `_shared/activityWeather*.ts`.
-- Verification: the weather SQL, activity start and weather provider/worker tests, plus `scripts/form-browser-check.cjs` and its fixture.
+- Verification: the weather SQL and weather provider/worker tests, plus `scripts/form-browser-check.cjs` and its fixture.

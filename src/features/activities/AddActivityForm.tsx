@@ -1,4 +1,3 @@
-import ActivityStartFields from "../../components/quick-log/ActivityStartFields";
 import { DiscoveryHint } from "../onboarding/DiscoveryHint";
 import EquipmentSuggestions from "../../components/EquipmentSuggestions";
 import { useState } from "react";
@@ -80,8 +79,6 @@ export default function AddActivityForm({
     saveError,
     ready,
     saving,
-    activityStart,
-    setActivityStart,
   } = useQuickLogForm({
     initialType: existingActivity?.type ?? initialType,
     initialDate,
@@ -132,7 +129,7 @@ export default function AddActivityForm({
         onClose={onClose}
         ready={ready}
         busy={saving}
-        draft={{ title, date, activityStart, displayDistance, duration, effort, selectedEquipmentIds, saveAsPreset, presetName: saveAsPreset ? presetName : null }}
+        draft={{ title, date, displayDistance, duration, effort, selectedEquipmentIds, saveAsPreset, presetName: saveAsPreset ? presetName : null }}
       >
         <div className="space-y-4">
           {existingActivity && (
@@ -199,10 +196,6 @@ export default function AddActivityForm({
                   showOptionalDistance={false} showOptionalDuration={false} />
               </ActivityFieldsDisclosure>}
             </> : <DistanceDurationFields {...metricProps} defaultFields={defaultFields} optionalFields={optionalFields} mode="optionalOnly" />}
-
-            {!existingActivity && !recordedMetrics && <ActivityFieldsDisclosure label="Start time and location">
-              <ActivityStartFields draft={activityStart} onChange={setActivityStart} />
-            </ActivityFieldsDisclosure>}
 
             <EquipmentSuggestions activityType={activityType} equipment={equipment}
               selected={selectedEquipmentIds} onChange={setSelectedEquipmentIds}

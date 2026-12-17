@@ -1,4 +1,3 @@
-import type { ActivityStart } from "../lib/activityStart";
 import { supabase } from "../supabaseClient";
 import type { Preset } from "../types";
 import { replaceActivityEquipment } from "./equipment.service";
@@ -57,7 +56,6 @@ export async function fetchPresets(userId: string) {
 
 export type SaveQuickLogInput = {
   routePolyline?: string | null;
-  start?: Partial<ActivityStart>;
   userId: string;
   activityType: string;
   date: string;
@@ -78,7 +76,6 @@ export async function saveQuickLog(input: SaveQuickLogInput, savedActivityId?: s
     effort: input.effortValue,
     title: input.title,
     route_polyline: input.routePolyline ?? null,
-    ...input.start,
   };
   const activities = supabase.from("activities");
   const query = savedActivityId
