@@ -1,3 +1,4 @@
+import ExternalActivityConnections from "../components/ExternalActivityConnections";
 import { useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import FormPage from "../components/forms/FormPage";
@@ -152,6 +153,8 @@ export default function ConnectionsPage() {
 
   return (
     <FormPage title="Manage connections" busy={polarBusy || connectingStrava || disconnectingStrava || importingStrava}>
+
+      <ExternalActivityConnections />
 
       <section id="polar" className="w-full bg-warm-100 border border-warm-200 px-4 py-3 rounded-xl mb-4">
         <h2 className="font-semibold text-movenotes-text">Polar Flow</h2>

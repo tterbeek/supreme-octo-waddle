@@ -21,7 +21,7 @@ export function useActivityImports(userId: string | null, onCompleted: () => unk
     const canRead = () => document.visibilityState === 'visible' && navigator.onLine;
     const baseQuery = () => supabase.from('activities')
       .select('id,external_source,import_status,import_updated_at,imported_at,route_polyline')
-      .eq('user_id', userId).in('external_source', ['polar', 'strava']);
+      .eq('user_id', userId).neq('source', 'manual');
 
     const load = async () => {
       if (stopped || !canRead()) return;

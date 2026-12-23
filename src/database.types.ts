@@ -1188,6 +1188,11 @@ export type Database = {
           photos: number
         }[]
       }
+      external_activity_connections: {
+        Args: never
+        Returns: { app_id: string; app_name: string; expires_at: string | null }[]
+      }
+      manage_external_activity_connection: { Args: { p_app: string; p_action: string }; Returns: Json }
       activity_weather_settings: { Args: { p_action?: string }; Returns: Json }
       read_activity_weather: {
         Args: { p_ids: string[] }

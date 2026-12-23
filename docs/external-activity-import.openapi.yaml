@@ -1,0 +1,68 @@
+openapi: 3.1.0
+info:
+  title: MoveNotes External Activity Import
+  version: 1.0.0
+paths:
+  /functions/v1/external-activity-import:
+    post:
+      operationId: importActivity
+      description: Import one private activity using a key issued by the MoveNotes account owner. Retry with the same externalId.
+      security:
+        - importKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, externalId, date]
+              properties:
+                version: { const: 1 }
+                externalId: { type: string, pattern: '^[a-zA-Z0-9._:/-]{1,128}$' }
+                date: { type: string, format: date }
+                startedAt: { type: [string, 'null'], format: date-time }
+                title: { type: [string, 'null'], maxLength: 120 }
+                type: { type: [string, 'null'], pattern: '^[a-z_]{1,40}$' }
+                distanceKm: { type: [number, 'null'], minimum: 0, maximum: 5000 }
+                durationMinutes: { type: [number, 'null'], minimum: 0, maximum: 10080 }
+                routePolyline: { type: [string, 'null'], maxLength: 5000 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResult'
+        '200':
+          description: Existing import for this account and application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResult'
+        '400': { description: Invalid activity }
+        '401': { description: Invalid, expired or revoked import key }
+        '405': { description: Method other than POST }
+        '410':
+          description: Previously deleted activity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { const: deleted }
+        '413': { description: Request exceeds 16 KiB }
+        '415': { description: Content type must be application/json }
+        '503': { description: Temporary failure }
+components:
+  securitySchemes:
+    importKey:
+      type: http
+      scheme: bearer
+  schemas:
+    ImportResult:
+      type: object
+      required: [status, activityId]
+      properties:
+        status: { enum: [created, duplicate] }
+        activityId: { type: string, format: uuid }

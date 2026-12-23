@@ -441,3 +441,6 @@ verify_jwt = false
 
 [functions.activity-weather]
 verify_jwt = false
+
+[functions.external-activity-import]
+verify_jwt = false # The import RPC verifies a write-only app connection key.
