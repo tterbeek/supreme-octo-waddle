@@ -9,7 +9,7 @@ do $$ begin
   assert not has_function_privilege(current_user,
     'public.import_external_activity(text,text,text,date,timestamptz,text,numeric,numeric,text)','execute'),
     'Ordinary sessions cannot call the privileged import RPC';
-  assert (select expires_at is null from public.external_activity_connections() where app_id='cycling_app');
+  assert (select expires_at is null from public.external_activity_connections() where app_id='cycling_app' and app_name='Voomio');
   perform set_config('external_test.key_a',public.manage_external_activity_connection('cycling_app','issue')->>'token',true);
   assert (select expires_at > now() from public.external_activity_connections() where app_id='cycling_app');
 end $$;
@@ -29,21 +29,22 @@ declare
   a_id uuid;
 begin
   assert public.import_external_activity('bad','workout-1',null,current_date,null,null,0,45,null)->>'status'='unauthorized';
-  a_import := public.import_external_activity(a,'workout-1',null,current_date,null,'Original ride',0,45,null);
+  a_import := public.import_external_activity(a,'workout-1',null,current_date,null,'Original ride',12.46,45,null);
   assert a_import->>'status'='created';
   a_id := (a_import->>'activityId')::uuid;
   assert exists(select 1 from public.activities where id=a_id
     and user_id='ea230000-0000-4000-8000-000000000001' and source='external' and type='ride'
-    and user_enrichment_status='pending' and import_status='ready' and social_private and distance_km=0),
+    and user_enrichment_status='pending' and import_status='ready' and social_private and distance_km=12.5 and effort is null),
     'Import creates a private ready Journal activity with pending details';
   update public.activities set notes='Fixture reflection',title='Edited title',user_enrichment_status='completed' where id=a_id;
   assert public.import_external_activity(a,'workout-1',null,current_date,null,'Retry title',10,10,null)
     = jsonb_build_object('status','duplicate','activityId',a_id);
   assert exists(select 1 from public.activities where id=a_id and notes='Fixture reflection' and title='Edited title'
     and duration_min=45 and user_enrichment_status='completed');
-  b_import := public.import_external_activity(b,'workout-1','run',current_date,null,null,null,20,null);
+  b_import := public.import_external_activity(b,'workout-1','run',current_date,null,null,0,20,null);
   assert b_import->>'status'='created' and b_import->>'activityId'<>a_import->>'activityId',
     'Two owners may use the same external ID';
+  assert (select distance_km=0 and effort is null from public.activities where id=(b_import->>'activityId')::uuid);
   perform set_config('external_test.activity_a',a_id::text,true);
 end $$;
 

@@ -59,7 +59,7 @@ export default function ExternalActivityConnections() {
         </div>
         {connected && <p className="mt-2 text-xs text-gray-600">Key active until {new Date(app.expires_at!).toLocaleDateString()}</p>}
         {shown?.app === app.app_id && <div className="mt-3 space-y-2">
-          <p className="text-sm">Copy this key into the cycling app. It is shown once.</p>
+          <p className="text-sm">Copy this key into {app.app_name}. It is shown once.</p>
           <input aria-label="External activity import key" className="w-full" readOnly value={shown.token} autoComplete="off" />
           <div className="flex flex-wrap gap-3">
             <button type="button" className="mn-form-cancel" onClick={() => {

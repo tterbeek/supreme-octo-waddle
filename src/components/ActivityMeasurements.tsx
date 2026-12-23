@@ -31,15 +31,16 @@ function MoveMilesMeasurement({ distance, matchesActual }: { distance: string; m
   );
 }
 
-export default function ActivityMeasurements({ distanceKm, durationMin, moveMiles, unitSystem, className, weather }: {
+export default function ActivityMeasurements({ distanceKm, durationMin, moveMiles, unitSystem, className, weather, distanceDecimals }: {
   distanceKm?: number | string | null;
+  distanceDecimals?: 0 | 1;
   durationMin?: number | string | null;
   moveMiles?: number | string | null;
   unitSystem: UnitSystem;
   className: string;
   weather?: ReactNode;
 }) {
-  const actual = distanceKm == null ? null : formatDistance(Number(distanceKm), unitSystem);
+  const actual = distanceKm == null ? null : formatDistance(Number(distanceKm), unitSystem, distanceDecimals);
   const duration = durationMin == null ? null : formatDurationMinutes(Number(durationMin));
   const contribution = moveMiles != null && Number(moveMiles) > 0
     ? formatMoveMilesCount(moveMiles, unitSystem) : null;

@@ -195,6 +195,7 @@ function ReadyActivityCard({
         )}
 
         <ActivityMeasurements distanceKm={activity.distance_km} durationMin={activity.duration_min}
+          distanceDecimals={importedSource === "cycling_app" ? 1 : 0}
           moveMiles={activity.move_miles} unitSystem={unitSystem}
           weather={weather && (weather.temperatureC !== null || weather.condition !== null)
             ? <ActivityWeatherIndicator weather={weather} unitSystem={unitSystem} /> : null}
