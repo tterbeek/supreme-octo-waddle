@@ -13,3 +13,10 @@
 - [x] Final normal APK installed; Journal screenshot final-journal.png.
 
 Owner authorized emulator-5554 only. Five real upload scenarios pass against local Supabase. PWA regression:312 tests/44 files. Boundary check unchanged outside mobile. The API37/WebView145 background-trim crash is addressed by an exact-version active-picker compatibility guard; logs confirm levels20/40 deferred and long cancellation passes. See MEDIA.md for remaining device limits.
+
+## Live and Motion Photo uploads
+
+- [x] On Android 9 and later, convert HEIC/HEIF stills and JPEGs with trailing motion data to a standard JPEG before handing the result to the WebView.
+- [x] Extract GPS from the selected source only when the existing consent permits it. The converted JPEG carries no EXIF or video.
+- [x] Built the debug APK at `mobile/artifacts/MoveNotes-capacitor-debug.apk` and passed the mobile media and native unit tests, including the JPEG trailer and HEIF sequence cases.
+- [ ] Verify a camera-generated Motion Photo and an imported iPhone Live Photo on a physical Android device, with and without photo-location consent.
