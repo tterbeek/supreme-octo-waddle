@@ -11,7 +11,7 @@ curl --request POST "${MOVENOTES_URL}/functions/v1/external-activity-import" \
   --data '{"version":1,"externalId":"ride-42","date":"2026-12-23","startedAt":"2026-12-23T09:00:00+01:00","type":"indoor_cycling","durationMinutes":45,"distanceKm":0}'
 ```
 
-- Send distance in kilometres and duration in minutes. MoveNotes stores the imported distance to one decimal place in kilometres. Zero is valid. Omit an unknown measurement.
+- Send distance in kilometres and duration in minutes. MoveNotes stores the imported distance to one decimal place in kilometres. Journal and Circle show the usual whole-unit distance. Edit activity exposes the stored precision. Zero is valid. Omit an unknown measurement.
 - Supply the activity's local calendar date as `YYYY-MM-DD`. When a start time is available, send a timestamp with seconds and its offset. The timestamp's local date must match `date`. For date-only activities omit `startedAt`.
 - Omit `type` to use the Voomio's `ride` default. `cycling`, `bike`, `indoor_cycling` and `virtual_ride` map to `ride`. Other supported types use MoveNotes' existing IDs. An unknown well-formed type maps to `other`.
 - The optional `routePolyline` is an encoded Google polyline with precision 5. Send at most 5,000 characters. MoveNotes limits stored routes to 250 points. The API accepts a single JSON activity of up to 16 KiB.

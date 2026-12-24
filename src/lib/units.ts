@@ -8,10 +8,11 @@ export function milesToKm(mi: number): number {
   return mi / 0.621371;
 }
 
-export function formatDistance(km: number, unit: UnitSystem, decimals: 0 | 1 = 0) {
-  const distance = unit === "imperial" ? kmToMiles(km) : km;
-  const value = distance.toFixed(decimals).replace(/\.0$/, "");
-  return `${value} ${unit === "imperial" ? "mi" : "km"}`;
+export function formatDistance(km: number, unit: UnitSystem) {
+  if (unit === "imperial") {
+    return `${kmToMiles(km).toFixed(0)} mi`;
+  }
+  return `${km.toFixed(0)} km`;
 }
 
 export function roundDurationMinutes(minutes: number): number {

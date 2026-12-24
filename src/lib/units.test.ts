@@ -24,9 +24,8 @@ describe("units", () => {
   it("formats distance and duration for display", () => {
     expect(formatDistance(10, "metric")).toBe("10 km");
     expect(formatDistance(10, "imperial")).toBe("6 mi");
-    expect(formatDistance(12.5, "metric", 1)).toBe("12.5 km");
-    expect(formatDistance(12.5, "imperial", 1)).toBe("7.8 mi");
-    expect(formatDistance(12, "metric", 1)).toBe("12 km");
+    expect(formatDistance(12.5, "metric")).toBe("13 km");
+    expect(formatDistance(12.5, "imperial")).toBe("8 mi");
     expect(formatDurationMinutes(45)).toBe("45min");
     expect(formatDurationMinutes(120)).toBe("2h");
     expect(formatDurationMinutes(125)).toBe("2h5min");
