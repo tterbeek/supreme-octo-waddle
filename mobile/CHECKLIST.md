@@ -145,3 +145,5 @@ changes still require APK updates; backend migrations remain separate.
 - [x] `npm --prefix mobile run android:build` passed all 19 mobile checks, the web build, type checking and Gradle debug assembly.
 - [x] Installed `mobile/artifacts/MoveNotes-capacitor-debug.apk` on the Pixel 8. The local-backend debug welcome screen rendered between the system bars.
 - [ ] Verify the signed build on the Play test track when preparing the next release.
+- [x] Built signed Play bundle `mobile/artifacts/MoveNotes-play-1.5.11-v17.aab`. Mobile tests, Gradle release build, upload certificate, checksum, package, billing permission and RevenueCat plugin checks passed.
+- [ ] Record the new native update channel after installing version 1.5.11 from Play. The published version 1.5.10 remains the recorded release until then.
