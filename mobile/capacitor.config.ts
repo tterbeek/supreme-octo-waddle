@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
   },
   plugins: {
     CapacitorHttp: { enabled: false },
-    SystemBars: { style: "DARK", hidden: false, insetsHandling: "native" },
+    SystemBars: { style: "DARK", hidden: false, insetsHandling: "disable" },
     CapacitorUpdater: { autoUpdate: false, statsUrl: "", channelUrl: "", updateUrl: "",
       appReadyTimeout: 60000, autoDeleteFailed: true, autoDeletePrevious: true,
       shakeMenu: false, allowShakeChannelSelector: false, httpsOnly: true },

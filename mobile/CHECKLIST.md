@@ -138,3 +138,10 @@ changes still require APK updates; backend migrations remain separate.
 - [ ] Owner uploads `artifacts/MoveNotes-play-release.aab` to the existing
   Closed testing → Pre-Launch track and installs its opt-in update. No Console
   upload, release, track deletion or production rollout performed.
+
+## Android system bar spacing — 2026-12-24
+
+- [x] Reserve system bar, display cutout and keyboard space in the Android content container.
+- [x] `npm --prefix mobile run android:build` passed all 19 mobile checks, the web build, type checking and Gradle debug assembly.
+- [x] Installed `mobile/artifacts/MoveNotes-capacitor-debug.apk` on the Pixel 8. The local-backend debug welcome screen rendered between the system bars.
+- [ ] Verify the signed build on the Play test track when preparing the next release.
